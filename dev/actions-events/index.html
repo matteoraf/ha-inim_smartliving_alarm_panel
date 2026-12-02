@@ -530,6 +530,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#automations-on-the-panels-events" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Automations on the panel's events
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#actions" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -838,6 +849,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#automations-on-the-panels-events" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Automations on the panel's events
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#actions" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1012,7 +1034,7 @@
 <summary>Which commands are checked, and the panel's own rule</summary>
 <ul>
 <li><strong>Checked</strong>: the area switch, the arming mode select and <strong>Arm area</strong> (arming an area), and the scenario button, the alarm panel and <strong>Activate scenario</strong> (running a scenario).</li>
-<li>Zones the panel bypasses by itself when arming (autobypassable zones) are not listed.</li>
+<li>Zones the panel bypasses by itself when arming (autobypassable zones) are not listed: each comes as a <a href="#automations-on-the-panels-events"><em>Bypass</em> event</a> once the panel has logged it.</li>
 <li>The installer can also set the panel itself not to allow arming with zones not ready. The integration reads that setting with the panel configuration and shows it in the <em>Refuses arming with zones not ready</em> sensor (and as <code>panel_refuses_not_ready</code> in the event). When it is on, the panel refuses such a command even when you arm anyway or use <code>force</code>: the integration still sends it, the message says the panel refused it, and the event's <code>action</code> is <code>refused_by_panel</code>.</li>
 <li>The panel's own rule depends on each zone's programming (for example, delayed zones do not stop total arming, and zones with <code>no_arming_if_not_ready</code> stop every mode), so it may let through zones the integration lists. When the setting is off, the panel arms whatever the zones' programming says.</li>
 </ul>
@@ -1028,6 +1050,42 @@
 <span class="w">  </span><span class="no">{% endfor %}</span>
 </code></pre></div>
 <p>The repository's <a href="https://github.com/matteoraf/ha-inim_smartliving_alarm_panel/tree/main/Examples">Examples</a> folder has a larger dashboard, made for version 0.3: its entity IDs and some cards may need changes.</p>
+<h2 id="automations-on-the-panels-events">Automations on the panel's events<a class="headerlink" href="#automations-on-the-panels-events" title="Permanent link">&para;</a></h2>
+<p>The panel's <a href="../entities/#panel-events">event entities</a> (<em>Alarms</em>, <em>Tamper</em>, <em>Faults</em>, <em>Arming</em>, <em>Bypass</em>, <em>Access</em>) trigger automations when the panel logs something. In the automation editor, add a trigger on the entity's state and, as a condition, the event type you want; the event's data are the entity's attributes. Replace <code>home</code> with your panel's name in the entity IDs below.</p>
+<p>A notification for each zone alarm, with the zone:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">triggers</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">trigger</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">state</span>
+<span class="w">    </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">event.home_events_alarms</span>
+<span class="w">    </span><span class="nt">not_from</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">unavailable</span>
+<span class="nt">conditions</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">condition</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">state</span>
+<span class="w">    </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">event.home_events_alarms</span>
+<span class="w">    </span><span class="nt">attribute</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">event_type</span>
+<span class="w">    </span><span class="nt">state</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">zone_alarm</span>
+<span class="nt">actions</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">notify.notify</span>
+<span class="w">    </span><span class="nt">data</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">message</span><span class="p">:</span><span class="w"> </span><span class="s">"Alarm:</span><span class="nv"> </span><span class="s">{{</span><span class="nv"> </span><span class="s">state_attr('event.home_events_alarms',</span><span class="nv"> </span><span class="s">'zone')</span><span class="nv"> </span><span class="s">}}"</span>
+</code></pre></div>
+<p>When a fault is over, its end comes with <code>_ended</code>, for example <code>mains_failure_ended</code> on <em>Faults</em>.</p>
+<p>Zones the panel bypassed by itself when arming (autobypassable zones that were not at rest) come on <em>Bypass</em>, with <code>via: automatic</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">triggers</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">trigger</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">state</span>
+<span class="w">    </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">event.home_events_bypass</span>
+<span class="w">    </span><span class="nt">not_from</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">unavailable</span>
+<span class="nt">conditions</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">condition</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">template</span>
+<span class="w">    </span><span class="nt">value_template</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">&gt;-</span>
+<span class="w">      </span><span class="no">{{ trigger.to_state.attributes.event_type == 'zone_bypassed'</span>
+<span class="w">         </span><span class="no">and trigger.to_state.attributes.via == 'automatic' }}</span>
+<span class="nt">actions</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">notify.notify</span>
+<span class="w">    </span><span class="nt">data</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">message</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">&gt;-</span>
+<span class="w">        </span><span class="no">{{ trigger.to_state.attributes.zone }} was bypassed by the panel</span>
+<span class="w">        </span><span class="no">when {{ trigger.to_state.attributes.areas | join(', ') }} armed</span>
+</code></pre></div>
+<p>Keep <code>not_from: unavailable</code> in the trigger: when Home Assistant starts or the integration is reloaded, each entity comes back from <em>unavailable</em> with its last event, which is not a new one. Events arrive within the event log's reading interval (see <a href="../entities/#panel-events">Panel events</a>).</p>
 <h2 id="actions">Actions<a class="headerlink" href="#actions" title="Permanent link">&para;</a></h2>
 <p>None of the actions returns a response. If a command is not carried out, the action fails with a message that says why (see <a href="../troubleshooting/#when-the-panel-refuses-a-command">When the panel refuses a command</a>).</p>
 <h3 id="action-arm-area">Arm area<a class="headerlink" href="#action-arm-area" title="Permanent link">&para;</a></h3>
@@ -1174,7 +1232,7 @@
 </code></pre></div>
 <p>It fails, and keeps the stored configuration, when the panel cannot be reached, is in programming mode, or returns an incomplete configuration.</p>
 <h2 id="events">Events<a class="headerlink" href="#events" title="Permanent link">&para;</a></h2>
-<p>Automations can react to these events with an event trigger.</p>
+<p>Automations can react to these events with an event trigger. They come from the integration's own commands; what the panel logs comes through the <a href="../entities/#panel-events">event entities</a>.</p>
 <h3 id="event-zones-not-ready">Zones not ready<a class="headerlink" href="#event-zones-not-ready" title="Permanent link">&para;</a></h3>
 <p><code>inim_smartliving_alarm_zones_not_ready</code> fires each time an area is armed or a scenario is run with zones not ready, whether the command was refused or sent anyway.</p>
 <table>

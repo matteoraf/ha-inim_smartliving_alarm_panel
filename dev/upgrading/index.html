@@ -1045,7 +1045,7 @@
 
 <h1 id="upgrading">Upgrading<a class="headerlink" href="#upgrading" title="Permanent link">&para;</a></h1>
 <h2 id="from-04">From 0.4<a class="headerlink" href="#from-04" title="Permanent link">&para;</a></h2>
-<p>This version keeps the panel configuration in a new format. Your entity IDs and options stay as they are, and your configuration entry is updated automatically. Coming from 0.4.0b1 or 0.4.0b2, read also <a href="#from-040b1-or-040b2">the section below</a>.</p>
+<p>This version keeps the panel configuration in a new format. Your entity IDs and options stay as they are, and your configuration entry is updated automatically. Coming from 0.4.0b1 or 0.4.0b2, read also <a href="#from-040b1-or-040b2">the section below</a>. Coming from 0.5.0a1, only the panel's event entities are new.</p>
 <h3 id="before-you-update">Before you update<a class="headerlink" href="#before-you-update" title="Permanent link">&para;</a></h3>
 <ol>
 <li><strong>Take a Home Assistant backup</strong> (<strong>Settings</strong> → <strong>System</strong> → <strong>Backups</strong>). <strong>To go back to 0.4, restore that backup</strong>: 0.4 does not load a configuration entry in the new format.</li>
@@ -1111,6 +1111,10 @@
 <td>Keypad thermostats: a climate entity and a temperature sensor for each keypad that reports a room temperature; the keypads are checked once, in the background after the first start, and their thermostats added</td>
 <td><em>Untick</em> the thermostats you don't use, under <strong>Areas, zones, scenarios, outputs and thermostats</strong> in the options</td>
 </tr>
+<tr>
+<td>Six event entities per panel tell the panel's events as it logs them</td>
+<td>Nothing; use them in automations if you like</td>
+</tr>
 </tbody>
 </table>
 <details class="note">
@@ -1128,6 +1132,7 @@
 <li><strong>System reports read the SmartLAN/SI board's details from the board itself</strong> (its network settings and firmware), so they are included when Home Assistant is on another subnet too. A <strong>Full confidential</strong> report also shows the panel's installer code (see <a href="../system-report/#finding-the-installer-code">Finding the installer code</a>), and the board's dynamic-DNS user name now shows only at <em>Full confidential</em>, like its passwords.</li>
 <li><strong>Keypad thermostats are new</strong> (<a href="../entities/#thermostats">Thermostats</a>): each keypad that reports a room temperature gets a climate entity (off, heat or cool; the panel's manual, daily program, weekly program and antifreeze modes as presets) and a temperature sensor. At the first start, once the integration is running, it checks which keypads report a temperature, ticks their thermostats in the options and adds their entities. A keypad whose thermostat you don't use gets one too: untick it in the options to remove its entities. Changes from Home Assistant set only the mode, the season and the manual setpoint; the programs are not changed.</li>
 <li><strong>The event log names every event</strong> (<a href="../entities/#sensors">Sensors</a>). Before, only the most common ones had a description and the others showed as <em>Unknown Action</em>. <code>description</code> now uses the names the panel gives its events, in English: for example <em>Area armed in away mode</em> (was <em>Area(s) Armed</em>), <em>Area disarmed</em> (<em>Area(s) Disarmed</em>), <em>Zone bypassed (ended)</em> (<em>End of Zone Excluded</em>), <em>Scenario activated</em> (<em>Scenario Activated</em>). New keys tell the event's key (<code>event</code>, the same in every language), its code, whether it ended, how it happened (<code>via</code>), and what it is about (a keypad, a timer, an expander…); <code>description_local</code> gives the description in Home Assistant's language. An area armed by a command zone or a timer now says so, where before the zone's number was shown as a user code or the timer as a reader. When an event has no user code, key, keypad or reader, <code>authorized_by</code>, <code>device</code>, <code>authorized_id</code> and <code>device_id</code> are left out: before, they read <code>-</code> or <code>ff</code>. The <code>event_log</code> list itself is no longer kept in Home Assistant's history.</li>
+<li><strong>The panel's events reach Home Assistant as they happen</strong> (<a href="../entities/#panel-events">Panel events</a>): six event entities per panel (<em>Alarms</em>, <em>Tamper</em>, <em>Faults</em>, <em>Arming</em>, <em>Bypass</em>, <em>Access</em>) tell each event the panel logs, with the zone, the areas and who did it, and can trigger automations. Only events logged from then on are told; the event log sensor and the two existing events do not change.</li>
 </ul>
 </details>
 <h2 id="from-040b1-or-040b2">From 0.4.0b1 or 0.4.0b2<a class="headerlink" href="#from-040b1-or-040b2" title="Permanent link">&para;</a></h2>
