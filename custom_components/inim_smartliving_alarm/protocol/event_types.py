@@ -193,6 +193,75 @@ RESET_CODES = frozenset((AREA_RESET, OVERTIME_REQUEST))
 NUMBERED_CODES = frozenset((PANIC, PERIODIC_EVENT))
 
 
+class EventGroup(StrEnum):
+    """The kinds of events Home Assistant is told about as they happen."""
+
+    ALARMS = "alarms"
+    TAMPER = "tamper"
+    FAULTS = "faults"
+    ARMING = "arming"
+    BYPASS = "bypass"
+    ACCESS = "access"
+
+
+PROGRAMMING_MODE = 66
+
+# The codes of each group (firmware 6 numbering). The others are only
+# listed: the exit, entry and pre-arm times, the chime, the real-time zone,
+# the thermostat calling, timers, programmable and periodic events, calls
+# and messages, the date and time changed, credit and the free events.
+_GROUP_CODES: dict[EventGroup, tuple[int, ...]] = {
+    EventGroup.ALARMS: (0, 2, 3, 32, PANIC, 101, 102, 103, 104),
+    EventGroup.TAMPER: (1, 4, 35, 36, *range(41, 48)),
+    EventGroup.FAULTS: (
+        *range(37, 41),  # fuses, battery, mains
+        *range(48, 58),  # peripheral losses, jamming, wireless zones
+        *range(61, 65),  # Nexus, telephone line, date and time lost, calls
+        OUTPUT_FAULT,
+        *range(72, 95),  # power supply and outputs
+        *range(98, 101),  # IP, GPRS, SIA IP
+    ),
+    EventGroup.ARMING: (
+        7,
+        *ARMING_CODES,
+        AREA_RESET,
+        OVERTIME_REQUEST,
+        20,
+        30,
+    ),
+    EventGroup.BYPASS: (ZONE_BYPASSED,),
+    EventGroup.ACCESS: (*range(21, 27), 58, 59, 60, PROGRAMMING_MODE),
+}
+EVENT_GROUPS: dict[int, EventGroup] = {
+    code: group for group, codes in _GROUP_CODES.items() for code in codes
+}
+# Codes whose event's end is a fact of its own: a zone, area or perimeter
+# alarm restored, a tamper or a fault over, a zone included again, the end
+# of programming mode. The panel logs an arming as the end of the last
+# disarming and the other way round, which tells nothing new.
+_CODES_WITH_ENDS = frozenset(
+    (
+        0,  # zone alarm
+        2,  # area alarm
+        3,  # perimeter alarm
+        *_GROUP_CODES[EventGroup.TAMPER],
+        *_GROUP_CODES[EventGroup.FAULTS],
+        ZONE_BYPASSED,
+        PROGRAMMING_MODE,
+    )
+)
+
+
+def event_group(code: int | None) -> EventGroup | None:
+    """The group of a firmware 6 event code; None for one only listed."""
+    return None if code is None else EVENT_GROUPS.get(code)
+
+
+def fires_end(code: int) -> bool:
+    """Whether the end of this code's event is told as an event of its own."""
+    return code in _CODES_WITH_ENDS
+
+
 def event_type(code: int | None) -> EventType | None:
     """The type of a firmware 6 event code; None for a code without one."""
     if code is None or not 0 <= code < len(EVENT_TYPES):

@@ -47,6 +47,27 @@ def name_item(entity: Entity, key: str, kind: str, number: int, label: str) -> N
         entity._attr_translation_placeholders = {"number": str(number)}
 
 
+class OncePerData:
+    """Whether a coordinator's data is new to an entity.
+
+    The coordinator also calls back after a failed poll, with the last
+    poll's data: an entity takes each poll's events once, telling a poll by
+    its data object (ring indexes wrap around, so they cannot tell a new
+    event from an old one).
+    """
+
+    def __init__(self) -> None:
+        """Nothing taken yet."""
+        self._taken: object | None = None
+
+    def take(self, data: object | None) -> bool:
+        """True the first time this data is seen, then False."""
+        if data is None or data is self._taken:
+            return False
+        self._taken = data
+        return True
+
+
 class InimCoordinatorEntity(CoordinatorEntity[InimDataUpdateCoordinator]):
     """An entity that shows the panel's live status.
 

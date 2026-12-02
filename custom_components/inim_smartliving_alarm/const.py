@@ -10,6 +10,7 @@ PLATFORMS = [
     "binary_sensor",
     "button",
     "climate",
+    "event",
     "light",
     "select",
     "sensor",

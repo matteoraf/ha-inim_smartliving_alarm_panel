@@ -57,7 +57,7 @@ Before it arms an area or runs a scenario, the integration asks the panel which 
 ??? note "Which commands are checked, and the panel's own rule"
 
     *   **Checked**: the area switch, the arming mode select and **Arm area** (arming an area), and the scenario button, the alarm panel and **Activate scenario** (running a scenario).
-    *   Zones the panel bypasses by itself when arming (autobypassable zones) are not listed.
+    *   Zones the panel bypasses by itself when arming (autobypassable zones) are not listed: each comes as a [*Bypass* event](#automations-on-the-panels-events) once the panel has logged it.
     *   The installer can also set the panel itself not to allow arming with zones not ready. The integration reads that setting with the panel configuration and shows it in the *Refuses arming with zones not ready* sensor (and as `panel_refuses_not_ready` in the event). When it is on, the panel refuses such a command even when you arm anyway or use `force`: the integration still sends it, the message says the panel refused it, and the event's `action` is `refused_by_panel`.
     *   The panel's own rule depends on each zone's programming (for example, delayed zones do not stop total arming, and zones with `no_arming_if_not_ready` stop every mode), so it may let through zones the integration lists. When the setting is off, the panel arms whatever the zones' programming says.
 
@@ -76,6 +76,52 @@ content: >-
 ```
 
 The repository's [Examples](https://github.com/matteoraf/ha-inim_smartliving_alarm_panel/tree/main/Examples) folder has a larger dashboard, made for version 0.3: its entity IDs and some cards may need changes.
+
+## Automations on the panel's events { #automations-on-the-panels-events }
+
+The panel's [event entities](entities.md#panel-events) (*Alarms*, *Tamper*, *Faults*, *Arming*, *Bypass*, *Access*) trigger automations when the panel logs something. In the automation editor, add a trigger on the entity's state and, as a condition, the event type you want; the event's data are the entity's attributes. Replace `home` with your panel's name in the entity IDs below.
+
+A notification for each zone alarm, with the zone:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: event.home_events_alarms
+    not_from: unavailable
+conditions:
+  - condition: state
+    entity_id: event.home_events_alarms
+    attribute: event_type
+    state: zone_alarm
+actions:
+  - action: notify.notify
+    data:
+      message: "Alarm: {{ state_attr('event.home_events_alarms', 'zone') }}"
+```
+
+When a fault is over, its end comes with `_ended`, for example `mains_failure_ended` on *Faults*.
+
+Zones the panel bypassed by itself when arming (autobypassable zones that were not at rest) come on *Bypass*, with `via: automatic`:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: event.home_events_bypass
+    not_from: unavailable
+conditions:
+  - condition: template
+    value_template: >-
+      {{ trigger.to_state.attributes.event_type == 'zone_bypassed'
+         and trigger.to_state.attributes.via == 'automatic' }}
+actions:
+  - action: notify.notify
+    data:
+      message: >-
+        {{ trigger.to_state.attributes.zone }} was bypassed by the panel
+        when {{ trigger.to_state.attributes.areas | join(', ') }} armed
+```
+
+Keep `not_from: unavailable` in the trigger: when Home Assistant starts or the integration is reloaded, each entity comes back from *unavailable* with its last event, which is not a new one. Events arrive within the event log's reading interval (see [Panel events](entities.md#panel-events)).
 
 ## Actions { #actions }
 
@@ -145,7 +191,7 @@ It fails, and keeps the stored configuration, when the panel cannot be reached, 
 
 ## Events { #events }
 
-Automations can react to these events with an event trigger.
+Automations can react to these events with an event trigger. They come from the integration's own commands; what the panel logs comes through the [event entities](entities.md#panel-events).
 
 ### Zones not ready { #event-zones-not-ready }
 

@@ -13,6 +13,7 @@ La tua centrale compare in Home Assistant come un dispositivo, con il nome che h
 | [Ogni uscita](#outputs) | un interruttore, o una luce per i dimmer | Accendere e spegnere l'uscita, o regolarla |
 | [Il termostato di ogni tastiera](#thermostats) | un'entità clima, un sensore di temperatura | Impostare la temperatura, il riscaldamento o il raffrescamento, il programma; vedere la temperatura ambiente |
 | [Lo stato della centrale](#sensors) | sensori | Il registro eventi, lo scenario attivo, firmware e modello |
+| [Gli eventi della centrale](#panel-events) | sei entità evento | Allarmi, manomissioni, guasti, inserimenti, esclusioni e accessi, come la centrale li registra: attivatori per le automazioni |
 | [Diagnostica](#diagnostic-and-configuration-entities) | sensori, sensori binari, un selettore, un pulsante, un interruttore | Il codice utente, i dispositivi trovati, la modalità programmazione, i report di sistema, la rilettura della configurazione, la modalità aggiornamento lento |
 
 Per esempio, le schede riquadro di un'area: la sua modalità di inserimento, il suo interruttore e la sua memoria allarmi.
@@ -339,3 +340,45 @@ La temperatura ambiente della tastiera è anche la temperatura attuale del termo
     *   **Ogni tastiera con sensore** riceve così un termostato, anche quella di cui non usi il termostato. Deselezionala nelle opzioni in **Aree, zone, scenari, uscite e termostati** per rimuoverne le entità.
     *   Una tastiera che smette di rispondere mantiene il suo termostato; la sua temperatura è sconosciuta finché non risponde di nuovo, e nel frattempo viene interrogata meno spesso.
     *   Provato su una SmartLiving 1050 con firmware 6.07 tramite SmartLAN/SI, dove queste modifiche non riavviano la centrale. Non provato su una scheda SmartLAN/G, né con il firmware 5.1.
+
+## Eventi della centrale { #panel-events }
+
+Quello che la centrale registra arriva a Home Assistant mentre accade, tramite sei entità evento. Ognuna riporta gli eventi di un tipo, con la zona, le aree e chi è stato, e può attivare automazioni (vedi [Automazioni sugli eventi della centrale](actions-events.md#automations-on-the-panels-events)).
+
+| L'ID finisce con | Nome | Eventi |
+|---|---|---|
+| `event.…_events_alarms` | Allarmi | allarmi di zona, di area e perimetrali e la loro fine, panico, chiavi di emergenza, allarmi delle telecamere |
+| `event.…_events_tamper` | Manomissioni | manomissioni di terminali, aree, centrale, espansioni, tastiere, lettori, sirene, Nexus, alimentatori e sensori video, e la loro fine |
+| `event.…_events_faults` | Guasti | fusibili, batteria, rete, alimentatore e uscite, periferiche perse, disturbo radio, zone radio, il Nexus, linea telefonica, data e ora perse, coda chiamate piena, connessioni di rete, e la loro fine |
+| `event.…_events_arming` | Inserimenti | richieste di inserimento, aree inserite, inserimento forzato, inserimento fallito, area non pronta, disinserimento, reset delle memorie, richiesta di straordinario, scenario attivato |
+| `event.…_events_bypass` | Esclusioni | una zona esclusa, da un utente o dalla centrale stessa, e di nuovo inclusa |
+| `event.…_events_access` | Accessi | codici e chiavi validi e non validi, il codice installatore, la modalità programmazione e la sua fine |
+
+*   **Lo stato** è l'ora in cui Home Assistant ha ricevuto l'ultimo evento; l'evento e i suoi dati sono gli attributi. La scheda dell'entità e il registro di Home Assistant mostrano l'evento nella tua lingua.
+*   **Vengono riportati solo gli eventi nuovi**, una volta ciascuno, nell'ordine in cui la centrale li ha registrati. Gli eventi letti all'avvio di Home Assistant o al ricaricamento dell'integrazione, e quelli registrati mentre Home Assistant non era in funzione, sono solo nel [registro eventi](#sensors). Se l'installatore cancella il registro della centrale, anche gli eventi che contiene in quel momento sono solo elencati.
+*   **Arrivano entro l'intervallo di lettura del registro eventi** (ogni 10 secondi, se non lo cambi, nelle opzioni di [Aggiornamento](options.md#polling)), e subito dopo un comando inviato da Home Assistant. Aree, zone e memorie allarmi mostrano i cambiamenti prima: usale per le automazioni che devono agire subito.
+*   **La fine di un evento** (`…_ended`) viene riportata per allarmi di zona, di area e perimetrali, manomissioni, guasti, esclusioni e modalità programmazione: l'allarme o il guasto ripristinato, la zona di nuovo inclusa. La centrale registra anche ogni inserimento come fine dell'ultimo disinserimento, e ogni disinserimento come fine dell'ultimo inserimento; queste fini non vengono riportate.
+*   **Solo nel registro eventi**: i tempi di uscita, di ingresso e di preavviso, il campanello, le zone in tempo reale, il termostato in chiamata, i timer, gli eventi programmabili e periodici, chiamate e messaggi, la modifica di data e ora, il credito e gli eventi liberi.
+*   Se tra due letture vengono registrati più di 50 eventi, vengono riportati i 50 più recenti e il log dice quanti ne sono stati tralasciati.
+
+L'ultimo evento e i suoi dati sono negli attributi dell'entità: apri l'entità, poi il menu (⋮) → **Dettagli**:
+
+![I dettagli dell'entità Inserimenti: il tipo dell'ultimo evento, lo scenario, le aree per nome e numero, il codice e l'ora della centrale](images/panel-event-details.webp){ width="480" }
+
+??? note "Gli eventi della centrale nel dettaglio"
+
+    Il tipo di evento (`event_type`) è la chiave dell'evento, per esempio `zone_alarm`, o `zone_alarm_ended` per la sua fine: le chiavi `event` del registro eventi, con `detector_dusty` per un guasto uscita che l'installatore ha impostato per segnalare un rivelatore di fumo sporco. I dati dell'evento:
+
+    | Attributo | Valore |
+    |---|---|
+    | `code` | il codice dell'evento, nella numerazione del firmware 6 |
+    | `via` | come è avvenuto, come nel registro eventi: `keypad_code`, `remote`, `automatic` per una zona che la centrale ha escluso da sola, … |
+    | `zone`, `zone_number` | la zona, per nome e numero |
+    | `areas`, `area_numbers` | le aree interessate, per nome e numero |
+    | `authorized_by` | il codice utente o la chiave che l'ha fatto, per nome |
+    | `device` | la tastiera o il lettore, per nome; `Remote`; `From telephone`; `Location N` quando la centrale registra un luogo che questo evento non usa |
+    | `scenario`, `keypad`, `reader`, `expander`, `siren`, `timer`, `phone_number`, `emergency_key`, `programmable_event` | l'oggetto a cui si riferisce l'evento, per nome, come nel registro eventi |
+    | `number` | il numero di un evento di panico, come lo mostra la centrale, per esempio `001` |
+    | `panel_time` | quando la centrale l'ha registrato, secondo l'orologio della centrale |
+
+    Le chiavi che non riguardano un evento non sono presenti. I testi del registro eventi (`description`) non sono inclusi: Home Assistant mostra il tipo di evento tradotto.

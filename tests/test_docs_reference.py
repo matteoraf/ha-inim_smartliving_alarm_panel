@@ -63,6 +63,7 @@ BLOCK_TITLES_IT = {
     "The active scenario in detail": "Lo scenario attivo nel dettaglio",
     "Details and attributes": "Dettagli e attributi",
     "Attributes of the outputs": "Attributi delle uscite",
+    "The panel events in detail": "Gli eventi della centrale nel dettaglio",
 }
 SERVICES = yaml.safe_load((INTEGRATION / "services.yaml").read_text(encoding="utf-8"))
 SOURCE = "\n".join(
@@ -83,6 +84,9 @@ HA_ATTRIBUTES = {
     "color_mode",
     "supported_color_modes",
     "restored",
+    # Event entities: the last event's type and the types it can have
+    "event_type",
+    "event_types",
     # Climate entities and sensors with a unit
     "hvac_modes",
     "hvac_action",
@@ -464,6 +468,7 @@ ATTRIBUTE_TABLES = {
     "_user_code": ("entities", "Details and attributes"),
     "_peripherals": ("entities", "Details and attributes"),
     "_slow_polling": ("entities", "Details and attributes"),
+    "_events_": ("entities", "The panel events in detail"),
 }
 
 

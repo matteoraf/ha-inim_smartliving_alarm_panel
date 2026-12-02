@@ -57,7 +57,7 @@ Prima di inserire un'area o attivare uno scenario, l'integrazione chiede alla ce
 ??? note "Quali comandi vengono controllati, e la regola della centrale"
 
     *   **Controllati**: l'interruttore dell'area, il selettore della modalità di inserimento e **Inserisci area** (inserimento di un'area), e il pulsante dello scenario, il pannello di allarme e **Attiva scenario** (attivazione di uno scenario).
-    *   Le zone che la centrale esclude da sola all'inserimento (zone ad autoesclusione) non vengono elencate.
+    *   Le zone che la centrale esclude da sola all'inserimento (zone ad autoesclusione) non vengono elencate: ognuna arriva come [evento *Esclusioni*](#automations-on-the-panels-events) quando la centrale l'ha registrata.
     *   L'installatore può anche impostare la centrale stessa per non consentire l'inserimento con zone non pronte. L'integrazione legge questa impostazione con la configurazione della centrale e la mostra nel sensore *Rifiuta l'inserimento con zone non pronte* (e come `panel_refuses_not_ready` nell'evento). Quando è attiva, la centrale rifiuta un comando del genere anche quando inserisci comunque o usi `force`: l'integrazione lo invia lo stesso, il messaggio dice che la centrale l'ha rifiutato, e l'`action` dell'evento è `refused_by_panel`. Questa impostazione sulla centrale non può essere bypassata dall'integrazione.
     *   La regola della centrale dipende dalla programmazione di ogni zona (per esempio, le zone ritardate non bloccano l'inserimento totale, e le zone con `no_arming_if_not_ready` bloccano ogni modalità), quindi può lasciar passare zone che l'integrazione elenca. Quando l'impostazione è disattivata, la centrale inserisce qualunque cosa dica la programmazione delle zone.
 
@@ -76,6 +76,52 @@ content: >-
 ```
 
 La cartella [Examples](https://github.com/matteoraf/ha-inim_smartliving_alarm_panel/tree/main/Examples) del repository contiene una plancia più grande, fatta per la versione 0.3: i suoi ID delle entità e alcune schede possono richiedere modifiche.
+
+## Automazioni sugli eventi della centrale { #automations-on-the-panels-events }
+
+Le [entità evento](entities.md#panel-events) della centrale (*Allarmi*, *Manomissioni*, *Guasti*, *Inserimenti*, *Esclusioni*, *Accessi*) attivano le automazioni quando la centrale registra qualcosa. Nell'editor delle automazioni, aggiungi un attivatore sullo stato dell'entità e, come condizione, il tipo di evento che ti interessa; i dati dell'evento sono gli attributi dell'entità. Negli ID delle entità qui sotto, sostituisci `home` con il nome della tua centrale.
+
+Una notifica per ogni allarme di zona, con la zona:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: event.home_events_alarms
+    not_from: unavailable
+conditions:
+  - condition: state
+    entity_id: event.home_events_alarms
+    attribute: event_type
+    state: zone_alarm
+actions:
+  - action: notify.notify
+    data:
+      message: "Allarme: {{ state_attr('event.home_events_alarms', 'zone') }}"
+```
+
+Quando un guasto finisce, la sua fine arriva con `_ended`, per esempio `mains_failure_ended` su *Guasti*.
+
+Le zone che la centrale ha escluso da sola all'inserimento (zone ad autoesclusione che non erano a riposo) arrivano su *Esclusioni*, con `via: automatic`:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: event.home_events_bypass
+    not_from: unavailable
+conditions:
+  - condition: template
+    value_template: >-
+      {{ trigger.to_state.attributes.event_type == 'zone_bypassed'
+         and trigger.to_state.attributes.via == 'automatic' }}
+actions:
+  - action: notify.notify
+    data:
+      message: >-
+        La centrale ha escluso {{ trigger.to_state.attributes.zone }}
+        all'inserimento di {{ trigger.to_state.attributes.areas | join(', ') }}
+```
+
+Lascia `not_from: unavailable` nell'attivatore: quando Home Assistant si avvia o l'integrazione viene ricaricata, ogni entità torna da *non disponibile* con il suo ultimo evento, che non è nuovo. Gli eventi arrivano entro l'intervallo di lettura del registro eventi (vedi [Eventi della centrale](entities.md#panel-events)).
 
 ## Azioni { #actions }
 
@@ -145,7 +191,7 @@ Non riesce, e mantiene la configurazione salvata, quando la centrale non è ragg
 
 ## Eventi { #events }
 
-Le automazioni possono reagire a questi eventi con un attivatore di tipo evento.
+Le automazioni possono reagire a questi eventi con un attivatore di tipo evento. Nascono dai comandi dell'integrazione stessa; quello che la centrale registra arriva tramite le [entità evento](entities.md#panel-events).
 
 ### Zone non pronte { #event-zones-not-ready }
 

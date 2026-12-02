@@ -1435,6 +1435,48 @@
     "state": "unknown"
   },
   {
+    "platform": "event",
+    "unique_id": "_events_access",
+    "original_name": "Access",
+    "device_class": null,
+    "state": "unknown"
+  },
+  {
+    "platform": "event",
+    "unique_id": "_events_alarms",
+    "original_name": "Alarms",
+    "device_class": null,
+    "state": "unknown"
+  },
+  {
+    "platform": "event",
+    "unique_id": "_events_arming",
+    "original_name": "Arming",
+    "device_class": null,
+    "state": "unknown"
+  },
+  {
+    "platform": "event",
+    "unique_id": "_events_bypass",
+    "original_name": "Bypass",
+    "device_class": null,
+    "state": "unknown"
+  },
+  {
+    "platform": "event",
+    "unique_id": "_events_faults",
+    "original_name": "Faults",
+    "device_class": null,
+    "state": "unknown"
+  },
+  {
+    "platform": "event",
+    "unique_id": "_events_tamper",
+    "original_name": "Tamper",
+    "device_class": null,
+    "state": "unknown"
+  },
+  {
     "platform": "select",
     "unique_id": "_area_mode_select_1",
     "original_name": "Area 1 arming mode",

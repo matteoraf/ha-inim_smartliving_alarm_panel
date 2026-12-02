@@ -62,9 +62,11 @@ from .protocol.events import (
     decode_event_pointers,
     decode_event_record,
     event_address,
+    events_written_since,
     indexes_to_read,
     newest_indexes,
     normalized_event_record,
+    ring_restarted,
 )
 from .protocol.frames import (
     active_scenario_request,
@@ -239,6 +241,11 @@ class EventBatch:
 
     events: tuple[LoggedEvent, ...]
     latest_index: int | None  # None when the log is empty
+    # The log started again since the index asked for (it was cleared): the
+    # events are its newest ones, not those written since that index
+    restarted: bool = False
+    # Events written since that index but not read: more than the limit
+    skipped: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -1126,14 +1133,22 @@ class SmartLivingPanel:
         """The newest count events, or those written after a ring index.
 
         At most limit events, newest first. A record that cannot be read
-        ends the read: the events read until then are returned. Raises if
-        the ring pointers cannot be read.
+        ends the read: the events read until then are returned. If the log
+        started again since that index (it was cleared), its newest events
+        up to limit are returned, marked restarted. Raises if the ring
+        pointers cannot be read.
         """
         data = await self.read_ram(reg.EVENT_POINTERS, reg.EVENT_POINTERS_LENGTH)
         model = self.model
         pointers = decode_event_pointers(data, model)
         newest = newest_indexes(pointers, model, 1)
         events: list[LoggedEvent] = []
+        restarted = after is not None and ring_restarted(pointers, model, after, limit)
+        if restarted:
+            count, after = limit, None
+        skipped = 0
+        if after is not None:
+            skipped = max(0, events_written_since(pointers, model, after) - limit)
         indexes = indexes_to_read(
             pointers, model, count=count, after=after, limit=limit
         )
@@ -1146,7 +1161,9 @@ class SmartLivingPanel:
             events.append(
                 LoggedEvent(index, read.raw, decode_event_record(read.raw, model))
             )
-        return EventBatch(tuple(events), newest[0] if newest else None)
+        return EventBatch(
+            tuple(events), newest[0] if newest else None, restarted, skipped
+        )
 
     # ---------------------------------------------------------- system report
 

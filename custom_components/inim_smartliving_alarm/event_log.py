@@ -8,20 +8,26 @@ imports.
 """
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import tzinfo
 from typing import Any, Protocol
 
 from .api import LoggedEvent
 from .protocol.event_types import (
+    EVENT_GROUPS,
+    EVENT_TYPES,
     NUMBERED_CODES,
     OUTPUT_FAULT,
+    EventGroup,
     EventRefs,
     ObjectType,
     Place,
     Ref,
+    event_group,
     event_number,
     event_refs,
     event_type,
+    fires_end,
 )
 from .protocol.events import NO_LOCATION, fw51_free_event, raw_event_code
 from .protocol.model import FALLBACK_MODEL, PanelModel
@@ -55,6 +61,52 @@ ABOUT_KEYS: dict[ObjectType, str] = {
     ObjectType.EMERGENCY_KEY: "emergency_key",
 }
 _PLACE_NAMES = {Place.REMOTE: "Remote", Place.TELEPHONE: "From telephone"}
+
+
+# The event type of an event's end, after its key
+ENDED_SUFFIX = "_ended"
+# Item keys an event told to Home Assistant leaves out: the event type, the
+# texts (Home Assistant translates the type), the raw bytes, and the time,
+# which it gives as panel_time
+_NOT_TOLD = frozenset(
+    (
+        "timestamp",
+        "description",
+        "description_local",
+        "event",
+        "ended",
+        "affected_areas",
+        "authorized_id",
+        "device_id",
+        "raw_hex_data",
+    )
+)
+
+
+@dataclass(frozen=True, slots=True)
+class EventTrigger:
+    """A panel event as Home Assistant is told about it: on the event entity
+    of its group, with its event type and data."""
+
+    group: EventGroup
+    event_type: str
+    attributes: dict[str, Any]
+
+
+def group_event_types(group: EventGroup) -> list[str]:
+    """Every event type the event entity of a group can be told."""
+    types: list[str] = []
+    for code, code_group in EVENT_GROUPS.items():
+        if code_group is not group:
+            continue
+        keys = [EVENT_TYPES[code].key]
+        if code == OUTPUT_FAULT:  # as the installer may set it to report
+            keys.append(DIRTY_DETECTOR)
+        for key in keys:
+            types.append(key)
+            if fires_end(code):
+                types.append(f"{key}{ENDED_SUFFIX}")
+    return types
 
 
 class EventTexts(Protocol):
@@ -149,6 +201,34 @@ class EventLog:
         _people_and_places(item, refs, logged, self._names)
         item["raw_hex_data"] = logged.raw.hex()
         return item
+
+    def trigger(
+        self, logged: LoggedEvent, time_zone: tzinfo | None
+    ) -> EventTrigger | None:
+        """The event as Home Assistant is told about it; None for an event
+        only listed (or an end that tells nothing new).
+
+        The data are the item's keys that do not depend on the language,
+        with the areas as a list of names, the zone and area numbers, and
+        the panel's time.
+        """
+        event = logged.event
+        group = event_group(event.code)
+        if group is None or not (event.activation or fires_end(event.code)):
+            return None
+        item = self.attributes(logged, time_zone)
+        told = {key: value for key, value in item.items() if key not in _NOT_TOLD}
+        for ref in event_refs(event, self._model).about:
+            if ref.type is ObjectType.ZONE:
+                told["zone_number"] = ref.index + 1
+        kind = event_type(event.code)
+        if kind is not None and kind.areas and event.areas:
+            areas = sorted(event.areas)
+            told["areas"] = [_named(self._areas, area - 1, "Area") for area in areas]
+            told["area_numbers"] = areas
+        told["panel_time"] = item["timestamp"]
+        name = item["event"] if event.activation else f"{item['event']}{ENDED_SUFFIX}"
+        return EventTrigger(group, name, told)
 
     def _description(self, logged: LoggedEvent):
         """The event's key, and its description given the texts of a language."""
