@@ -817,6 +817,212 @@
       }
     },
     "entity": {
+      "event": {
+        "events_alarms": {
+          "name": "Alarms",
+          "state_attributes": {
+            "event_type": {
+              "state": {
+                "zone_alarm": "Zone alarm",
+                "zone_alarm_ended": "Zone alarm (ended)",
+                "area_alarm": "Area alarm",
+                "area_alarm_ended": "Area alarm (ended)",
+                "perimeter_alarm": "Perimeter alarm",
+                "perimeter_alarm_ended": "Perimeter alarm (ended)",
+                "emergency_key": "Emergency key",
+                "panic": "Panic",
+                "onvif_camera_2_alarm": "ONVIF camera 2 alarm",
+                "onvif_camera_3_alarm": "ONVIF camera 3 alarm",
+                "onvif_camera_4_alarm": "ONVIF camera 4 alarm",
+                "onvif_camera_5_alarm": "ONVIF camera 5 alarm"
+              }
+            }
+          }
+        },
+        "events_tamper": {
+          "name": "Tamper",
+          "state_attributes": {
+            "event_type": {
+              "state": {
+                "terminal_tamper": "Terminal tamper",
+                "terminal_tamper_ended": "Terminal tamper (ended)",
+                "area_tamper": "Area tamper",
+                "area_tamper_ended": "Area tamper (ended)",
+                "open_panel_tamper": "Open panel tamper",
+                "open_panel_tamper_ended": "Open panel tamper (ended)",
+                "dislodged_panel_tamper": "Dislodged panel tamper",
+                "dislodged_panel_tamper_ended": "Dislodged panel tamper (ended)",
+                "expander_tamper": "Expander tamper",
+                "expander_tamper_ended": "Expander tamper (ended)",
+                "keypad_tamper": "Keypad tamper",
+                "keypad_tamper_ended": "Keypad tamper (ended)",
+                "reader_tamper": "Reader tamper",
+                "reader_tamper_ended": "Reader tamper (ended)",
+                "siren_tamper": "Siren tamper",
+                "siren_tamper_ended": "Siren tamper (ended)",
+                "nexus_tamper": "Nexus tamper",
+                "nexus_tamper_ended": "Nexus tamper (ended)",
+                "livpwr100_tamper": "LIVPWR100 tamper",
+                "livpwr100_tamper_ended": "LIVPWR100 tamper (ended)",
+                "video_sensor_tamper": "Video sensor tamper",
+                "video_sensor_tamper_ended": "Video sensor tamper (ended)"
+              }
+            }
+          }
+        },
+        "events_faults": {
+          "name": "Faults",
+          "state_attributes": {
+            "event_type": {
+              "state": {
+                "zone_fuse_fault": "Zone fuse fault",
+                "zone_fuse_fault_ended": "Zone fuse fault (ended)",
+                "ibus_fuse_fault": "IBUS fuse fault",
+                "ibus_fuse_fault_ended": "IBUS fuse fault (ended)",
+                "battery_failure": "Battery failure",
+                "battery_failure_ended": "Battery failure (ended)",
+                "mains_failure": "Mains failure",
+                "mains_failure_ended": "Mains failure (ended)",
+                "expander_loss": "Expander loss",
+                "expander_loss_ended": "Expander loss (ended)",
+                "keypad_loss": "Keypad loss",
+                "keypad_loss_ended": "Keypad loss (ended)",
+                "reader_loss": "Reader loss",
+                "reader_loss_ended": "Reader loss (ended)",
+                "siren_loss": "Siren loss",
+                "siren_loss_ended": "Siren loss (ended)",
+                "nexus_loss": "Nexus loss",
+                "nexus_loss_ended": "Nexus loss (ended)",
+                "livpwr100_loss": "LIVPWR100 loss",
+                "livpwr100_loss_ended": "LIVPWR100 loss (ended)",
+                "video_sensor_loss": "Video sensor loss",
+                "video_sensor_loss_ended": "Video sensor loss (ended)",
+                "radio_jamming": "Radio jamming",
+                "radio_jamming_ended": "Radio jamming (ended)",
+                "low_battery_wireless_zone": "Low battery wireless zone",
+                "low_battery_wireless_zone_ended": "Low battery wireless zone (ended)",
+                "wireless_zone_loss": "Wireless zone loss",
+                "wireless_zone_loss_ended": "Wireless zone loss (ended)",
+                "nexus_fault": "Nexus fault",
+                "nexus_fault_ended": "Nexus fault (ended)",
+                "telephone_line_down": "Telephone line down",
+                "telephone_line_down_ended": "Telephone line down (ended)",
+                "date_and_time_lost": "Date and time lost",
+                "date_and_time_lost_ended": "Date and time lost (ended)",
+                "call_queue_full": "Call queue full",
+                "call_queue_full_ended": "Call queue full (ended)",
+                "output_fault": "Output fault",
+                "output_fault_ended": "Output fault (ended)",
+                "detector_dusty": "Detector dusty",
+                "detector_dusty_ended": "Detector dusty (ended)",
+                "battery_internal_resistance": "Battery internal resistance",
+                "battery_internal_resistance_ended": "Battery internal resistance (ended)",
+                "shorted_battery": "Shorted battery",
+                "shorted_battery_ended": "Shorted battery (ended)",
+                "battery_disconnected": "Battery disconnected",
+                "battery_disconnected_ended": "Battery disconnected (ended)",
+                "power_supply_overload": "Power supply overload",
+                "power_supply_overload_ended": "Power supply overload (ended)",
+                "power_supply_overheating": "Power supply overheating",
+                "power_supply_overheating_ended": "Power supply overheating (ended)",
+                "ground_fault": "Ground fault",
+                "ground_fault_ended": "Ground fault (ended)",
+                "overvoltage_output_1": "Overvoltage output 1",
+                "overvoltage_output_1_ended": "Overvoltage output 1 (ended)",
+                "overvoltage_output_2": "Overvoltage output 2",
+                "overvoltage_output_2_ended": "Overvoltage output 2 (ended)",
+                "overvoltage_output_3": "Overvoltage output 3",
+                "overvoltage_output_3_ended": "Overvoltage output 3 (ended)",
+                "overvoltage_bus": "Overvoltage BUS",
+                "overvoltage_bus_ended": "Overvoltage BUS (ended)",
+                "low_voltage_output_1": "Low voltage output 1",
+                "low_voltage_output_1_ended": "Low voltage output 1 (ended)",
+                "low_voltage_output_2": "Low voltage output 2",
+                "low_voltage_output_2_ended": "Low voltage output 2 (ended)",
+                "low_voltage_output_3": "Low voltage output 3",
+                "low_voltage_output_3_ended": "Low voltage output 3 (ended)",
+                "low_voltage_output_bus": "Low voltage output BUS",
+                "low_voltage_output_bus_ended": "Low voltage output BUS (ended)",
+                "short_circuit_output_1": "Short circuit output 1",
+                "short_circuit_output_1_ended": "Short circuit output 1 (ended)",
+                "short_circuit_output_2": "Short circuit output 2",
+                "short_circuit_output_2_ended": "Short circuit output 2 (ended)",
+                "short_circuit_output_3": "Short circuit output 3",
+                "short_circuit_output_3_ended": "Short circuit output 3 (ended)",
+                "short_circuit_output_bus": "Short circuit output BUS",
+                "short_circuit_output_bus_ended": "Short circuit output BUS (ended)",
+                "output_overload_1": "Output overload 1",
+                "output_overload_1_ended": "Output overload 1 (ended)",
+                "output_overload_2": "Output overload 2",
+                "output_overload_2_ended": "Output overload 2 (ended)",
+                "output_overload_3": "Output overload 3",
+                "output_overload_3_ended": "Output overload 3 (ended)",
+                "output_overload_bus": "Output overload BUS",
+                "output_overload_bus_ended": "Output overload BUS (ended)",
+                "communication_with_the_power_supply_failed": "Communication with the power supply failed",
+                "communication_with_the_power_supply_failed_ended": "Communication with the power supply failed (ended)",
+                "ip_connection_lost": "IP connection lost",
+                "ip_connection_lost_ended": "IP connection lost (ended)",
+                "gprs_connection_lost": "GPRS connection lost",
+                "gprs_connection_lost_ended": "GPRS connection lost (ended)",
+                "sia_ip_polling_failed": "SIA-IP polling failed",
+                "sia_ip_polling_failed_ended": "SIA-IP polling failed (ended)"
+              }
+            }
+          }
+        },
+        "events_arming": {
+          "name": "Arming",
+          "state_attributes": {
+            "event_type": {
+              "state": {
+                "area_not_ready_to_arm": "Area not ready to arm",
+                "area_away_arm_request": "Area away arm request",
+                "area_stay_arm_request": "Area stay arm request",
+                "area_armed_in_away_mode": "Area armed in away mode",
+                "area_armed_in_stay_mode": "Area armed in stay mode",
+                "area_disarmed": "Area disarmed",
+                "forced_area_arming": "Forced area arming",
+                "area_alarm_memory_reset": "Area alarm memory reset",
+                "overtime_request": "Overtime request",
+                "area_failed_to_arm": "Area failed to arm",
+                "scenario_activated": "Scenario activated"
+              }
+            }
+          }
+        },
+        "events_bypass": {
+          "name": "Bypass",
+          "state_attributes": {
+            "event_type": {
+              "state": {
+                "zone_bypassed": "Zone bypassed",
+                "zone_bypassed_ended": "Zone bypassed (ended)"
+              }
+            }
+          }
+        },
+        "events_access": {
+          "name": "Access",
+          "state_attributes": {
+            "event_type": {
+              "state": {
+                "valid_user_code": "Valid user code",
+                "valid_key": "Valid key",
+                "valid_code_at_keypad": "Valid code at keypad",
+                "valid_key_at_reader": "Valid key at reader",
+                "valid_code_on_area": "Valid code on area",
+                "valid_key_on_area": "Valid key on area",
+                "valid_installer_code": "Valid installer code",
+                "invalid_code": "Invalid code",
+                "false_key": "False key",
+                "programming_mode": "Programming mode",
+                "programming_mode_ended": "Programming mode (ended)"
+              }
+            }
+          }
+        }
+      },
       "binary_sensor": {
         "zone": {
           "name": "Zone {number} ({label})"

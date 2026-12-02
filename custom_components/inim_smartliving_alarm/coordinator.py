@@ -25,6 +25,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .api import (
+    MAX_EVENTS_PER_READ,
     PANEL_ERRORS,
     LoggedEvent,
     PanelStatus,
@@ -77,6 +78,9 @@ class PanelData:
     latest_event_index: int | None  # newest event in the ring, as last known
     # Imported dimmers' levels: logical terminal (0-based) -> 0-100 or None
     output_levels: Mapping[int, int | None]
+    # Of new_events, those logged since the last read, newest first: not
+    # those read at a start or after the log was cleared, which are only listed
+    events_to_fire: tuple[LoggedEvent, ...] = ()
 
 
 class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
@@ -95,6 +99,8 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
         self.intervals = intervals(entry.options)
         self.schedule = PollSchedule(self.intervals)
         self._latest_event_index: int | None = None
+        # Whether the event log has been read once (its first read only lists)
+        self._events_started = False
         # Whether the last event read failed (it is logged once)
         self._events_failing = False
         self._output_levels: Mapping[int, int | None] = {}
@@ -111,6 +117,8 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
         # Events read but not handed to the entities yet (a later group of
         # the same read failed), newest first
         self._pending_events: tuple[LoggedEvent, ...] = ()
+        # Of those, the ones to tell as events (see PanelData.events_to_fire)
+        self._pending_fire: tuple[LoggedEvent, ...] = ()
         # Whether an unexpected error was logged with its traceback (once,
         # until a read goes through)
         self._unexpected_logged = False
@@ -374,7 +382,10 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
         if self.data is None:
             return
         self.data = replace(
-            self.data, status=self._with_written(self.data.status), new_events=()
+            self.data,
+            status=self._with_written(self.data.status),
+            new_events=(),
+            events_to_fire=(),
         )
         self.async_update_listeners()
 
@@ -422,6 +433,7 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
             self.data,
             status=self._with_written(status),
             new_events=(),
+            events_to_fire=(),
             output_levels=self._output_levels,
         )
         self.async_set_update_error(failure)
@@ -488,7 +500,9 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
         """
         recovered = not self.last_update_success
         if not recovered and not data.new_events and self.data is not None:
-            if replace(data, new_events=()) == replace(self.data, new_events=()):
+            if replace(data, new_events=(), events_to_fire=()) == replace(
+                self.data, new_events=(), events_to_fire=()
+            ):
                 return
         self.data = data
         self.last_update_success = True
@@ -634,40 +648,43 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
     def _panel_data(self, status: PanelStatus) -> PanelData:
         """The data to hand over, with the events not handed over yet."""
         new_events, self._pending_events = self._pending_events, ()
+        events_to_fire, self._pending_fire = self._pending_fire, ()
         return PanelData(
             status=self._with_written(status),
             new_events=new_events,
             latest_event_index=self._latest_event_index,
             output_levels=self._output_levels,
+            events_to_fire=events_to_fire,
         )
 
     async def _read_new_events(self) -> None:
         """Read the events added since the last read.
 
         They wait, newest first, until data is handed to the entities. The
-        first read after startup reads as many as the event log shows.
-        An event read that fails gives none, and the poll goes on: the
-        failure is logged once, and the recovery. A read that stops partway
-        (a record that cannot be read) still moves on to the newest event,
-        so the events not read in that window are not shown.
+        first read after startup reads as many as the event log shows; its
+        events are only listed. After a read that found the log empty, the
+        events in it now are all new. An event read that fails gives none,
+        and the poll goes on: the failure is logged once, and the recovery.
+        A read that stops partway (a record that cannot be read) still moves
+        on to the newest event, so the events not read in that window are
+        not shown.
         """
-        first = self._latest_event_index is None
-        count = (
-            self.config_entry.options.get(CONF_EVENT_LOG_SIZE, DEFAULT_EVENT_LOG_SIZE)
-            if first
-            else None
-        )
+        first = not self._events_started
+        after = None if first else self._latest_event_index
+        count = None
         if first:
+            count = self.config_entry.options.get(
+                CONF_EVENT_LOG_SIZE, DEFAULT_EVENT_LOG_SIZE
+            )
             _LOGGER.info(
-                "First event poll for %s or no last index known, requesting up "
-                "to %s recent events",
+                "First event poll for %s, requesting up to %s recent events",
                 self.name,
                 count,
             )
+        elif after is None:  # the log was empty at the last read
+            count = MAX_EVENTS_PER_READ
         try:
-            batch = await self.panel.read_events(
-                count=count, after=None if first else self._latest_event_index
-            )
+            batch = await self.panel.read_events(count=count, after=after)
         except PANEL_ERRORS as err:
             if self._events_failing:
                 _LOGGER.debug("Cannot read the event pointers: %s", err)
@@ -679,6 +696,7 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
                 )
                 self._events_failing = True
             return
+        self._events_started = True
         if self._events_failing:
             _LOGGER.info("Event pointers of %s read again", self.name)
             self._events_failing = False
@@ -686,8 +704,26 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
             _LOGGER.info(
                 "Fetched %s new compact events for %s", len(batch.events), self.name
             )
-        if batch.latest_index is not None:
+        if batch.restarted:
+            _LOGGER.info(
+                "The event log of %s was cleared: its events are listed, not "
+                "told as new",
+                self.name,
+            )
+            # Empty now (None): what is logged next is new
             self._latest_event_index = batch.latest_index
+        elif batch.latest_index is not None:
+            self._latest_event_index = batch.latest_index
+        if batch.skipped:
+            _LOGGER.warning(
+                "%s events were logged by %s since the last read: the %s "
+                "oldest are left out",
+                batch.skipped + len(batch.events),
+                self.name,
+                batch.skipped,
+            )
+        if not first and not batch.restarted:
+            self._pending_fire = batch.events + self._pending_fire
         self._pending_events = batch.events + self._pending_events
 
     async def _read_dimmer_levels(self) -> dict[int, int | None]:

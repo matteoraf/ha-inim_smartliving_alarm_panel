@@ -817,6 +817,212 @@
       }
     },
     "entity": {
+      "event": {
+        "events_alarms": {
+          "name": "Allarmi",
+          "state_attributes": {
+            "event_type": {
+              "state": {
+                "zone_alarm": "Allarme zona",
+                "zone_alarm_ended": "Allarme zona (ripristino)",
+                "area_alarm": "Allarme area",
+                "area_alarm_ended": "Allarme area (ripristino)",
+                "perimeter_alarm": "Allarme area inserita in modalità perimetrale",
+                "perimeter_alarm_ended": "Allarme area inserita in modalità perimetrale (ripristino)",
+                "emergency_key": "Tasto di emergenza",
+                "panic": "Panico",
+                "onvif_camera_2_alarm": "Allarme telecamera Onvif 2",
+                "onvif_camera_3_alarm": "Allarme telecamera Onvif 3",
+                "onvif_camera_4_alarm": "Allarme telecamera Onvif 4",
+                "onvif_camera_5_alarm": "Allarme telecamera Onvif 5"
+              }
+            }
+          }
+        },
+        "events_tamper": {
+          "name": "Manomissioni",
+          "state_attributes": {
+            "event_type": {
+              "state": {
+                "terminal_tamper": "Sabotaggio terminale",
+                "terminal_tamper_ended": "Sabotaggio terminale (ripristino)",
+                "area_tamper": "Sabotaggio area",
+                "area_tamper_ended": "Sabotaggio area (ripristino)",
+                "open_panel_tamper": "Sabotaggio centrale da antiapertura",
+                "open_panel_tamper_ended": "Sabotaggio centrale da antiapertura (ripristino)",
+                "dislodged_panel_tamper": "Sabotaggio centrale da antistrappo",
+                "dislodged_panel_tamper_ended": "Sabotaggio centrale da antistrappo (ripristino)",
+                "expander_tamper": "Sabotaggio espansione",
+                "expander_tamper_ended": "Sabotaggio espansione (ripristino)",
+                "keypad_tamper": "Sabotaggio tastiera",
+                "keypad_tamper_ended": "Sabotaggio tastiera (ripristino)",
+                "reader_tamper": "Sabotaggio lettore",
+                "reader_tamper_ended": "Sabotaggio lettore (ripristino)",
+                "siren_tamper": "Sabotaggio sirena",
+                "siren_tamper_ended": "Sabotaggio sirena (ripristino)",
+                "nexus_tamper": "Sabotaggio Nexus",
+                "nexus_tamper_ended": "Sabotaggio Nexus (ripristino)",
+                "livpwr100_tamper": "Sabotaggio LIVPWR100",
+                "livpwr100_tamper_ended": "Sabotaggio LIVPWR100 (ripristino)",
+                "video_sensor_tamper": "Sabotaggio sensore video",
+                "video_sensor_tamper_ended": "Sabotaggio sensore video (ripristino)"
+              }
+            }
+          }
+        },
+        "events_faults": {
+          "name": "Guasti",
+          "state_attributes": {
+            "event_type": {
+              "state": {
+                "zone_fuse_fault": "Guasto fusibile zone",
+                "zone_fuse_fault_ended": "Guasto fusibile zone (ripristino)",
+                "ibus_fuse_fault": "Guasto fusibile ibus",
+                "ibus_fuse_fault_ended": "Guasto fusibile ibus (ripristino)",
+                "battery_failure": "Batteria inefficiente",
+                "battery_failure_ended": "Batteria inefficiente (ripristino)",
+                "mains_failure": "Mancanza rete a.c.",
+                "mains_failure_ended": "Mancanza rete a.c. (ripristino)",
+                "expander_loss": "Scomparsa espansione I/O",
+                "expander_loss_ended": "Scomparsa espansione I/O (ripristino)",
+                "keypad_loss": "Scomparsa tastiera",
+                "keypad_loss_ended": "Scomparsa tastiera (ripristino)",
+                "reader_loss": "Scomparsa lettore",
+                "reader_loss_ended": "Scomparsa lettore (ripristino)",
+                "siren_loss": "Scomparsa sirena",
+                "siren_loss_ended": "Scomparsa sirena (ripristino)",
+                "nexus_loss": "Scomparsa Nexus",
+                "nexus_loss_ended": "Scomparsa Nexus (ripristino)",
+                "livpwr100_loss": "Scomparsa LIVPWR100",
+                "livpwr100_loss_ended": "Scomparsa LIVPWR100 (ripristino)",
+                "video_sensor_loss": "Scomparsa sensore video",
+                "video_sensor_loss_ended": "Scomparsa sensore video (ripristino)",
+                "radio_jamming": "Oscuramento Radio",
+                "radio_jamming_ended": "Oscuramento Radio (ripristino)",
+                "low_battery_wireless_zone": "Batteria bassa zona wireless",
+                "low_battery_wireless_zone_ended": "Batteria bassa zona wireless (ripristino)",
+                "wireless_zone_loss": "Scomparsa zona wireless",
+                "wireless_zone_loss_ended": "Scomparsa zona wireless (ripristino)",
+                "nexus_fault": "Guasto GSM",
+                "nexus_fault_ended": "Guasto GSM (ripristino)",
+                "telephone_line_down": "Guasto linea telefonica",
+                "telephone_line_down_ended": "Guasto linea telefonica (ripristino)",
+                "date_and_time_lost": "Perdita datario",
+                "date_and_time_lost_ended": "Perdita datario (ripristino)",
+                "call_queue_full": "Coda telefonica piena",
+                "call_queue_full_ended": "Coda telefonica piena (ripristino)",
+                "output_fault": "Malfunzionamento uscita",
+                "output_fault_ended": "Malfunzionamento uscita (ripristino)",
+                "detector_dusty": "Sensore fumo sporco",
+                "detector_dusty_ended": "Sensore fumo sporco (ripristino)",
+                "battery_internal_resistance": "Resistenza interna batteria",
+                "battery_internal_resistance_ended": "Resistenza interna batteria (ripristino)",
+                "shorted_battery": "Corto circuito batteria",
+                "shorted_battery_ended": "Corto circuito batteria (ripristino)",
+                "battery_disconnected": "Disconnessione batteria",
+                "battery_disconnected_ended": "Disconnessione batteria (ripristino)",
+                "power_supply_overload": "Sovraccarico alimentatore",
+                "power_supply_overload_ended": "Sovraccarico alimentatore (ripristino)",
+                "power_supply_overheating": "Sovratemperatura alimentatore",
+                "power_supply_overheating_ended": "Sovratemperatura alimentatore (ripristino)",
+                "ground_fault": "Difetto di terra",
+                "ground_fault_ended": "Difetto di terra (ripristino)",
+                "overvoltage_output_1": "Sovratensione uscita 1",
+                "overvoltage_output_1_ended": "Sovratensione uscita 1 (ripristino)",
+                "overvoltage_output_2": "Sovratensione uscita 2",
+                "overvoltage_output_2_ended": "Sovratensione uscita 2 (ripristino)",
+                "overvoltage_output_3": "Sovratensione uscita 3",
+                "overvoltage_output_3_ended": "Sovratensione uscita 3 (ripristino)",
+                "overvoltage_bus": "Sovratensione BUS",
+                "overvoltage_bus_ended": "Sovratensione BUS (ripristino)",
+                "low_voltage_output_1": "Tensione bassa uscita 1",
+                "low_voltage_output_1_ended": "Tensione bassa uscita 1 (ripristino)",
+                "low_voltage_output_2": "Tensione bassa uscita 2",
+                "low_voltage_output_2_ended": "Tensione bassa uscita 2 (ripristino)",
+                "low_voltage_output_3": "Tensione bassa uscita 3",
+                "low_voltage_output_3_ended": "Tensione bassa uscita 3 (ripristino)",
+                "low_voltage_output_bus": "Tensione bassa uscita BUS",
+                "low_voltage_output_bus_ended": "Tensione bassa uscita BUS (ripristino)",
+                "short_circuit_output_1": "Corto circuito uscita 1",
+                "short_circuit_output_1_ended": "Corto circuito uscita 1 (ripristino)",
+                "short_circuit_output_2": "Corto circuito uscita 2",
+                "short_circuit_output_2_ended": "Corto circuito uscita 2 (ripristino)",
+                "short_circuit_output_3": "Corto circuito uscita 3",
+                "short_circuit_output_3_ended": "Corto circuito uscita 3 (ripristino)",
+                "short_circuit_output_bus": "Corto circuito uscita BUS",
+                "short_circuit_output_bus_ended": "Corto circuito uscita BUS (ripristino)",
+                "output_overload_1": "Sovraccarico uscita 1",
+                "output_overload_1_ended": "Sovraccarico uscita 1 (ripristino)",
+                "output_overload_2": "Sovraccarico uscita 2",
+                "output_overload_2_ended": "Sovraccarico uscita 2 (ripristino)",
+                "output_overload_3": "Sovraccarico uscita 3",
+                "output_overload_3_ended": "Sovraccarico uscita 3 (ripristino)",
+                "output_overload_bus": "Sovraccarico uscita BUS",
+                "output_overload_bus_ended": "Sovraccarico uscita BUS (ripristino)",
+                "communication_with_the_power_supply_failed": "Mancata comunicazione alimentatore",
+                "communication_with_the_power_supply_failed_ended": "Mancata comunicazione alimentatore (ripristino)",
+                "ip_connection_lost": "Connessione IP persa",
+                "ip_connection_lost_ended": "Connessione IP persa (ripristino)",
+                "gprs_connection_lost": "Connessione GPRS persa",
+                "gprs_connection_lost_ended": "Connessione GPRS persa (ripristino)",
+                "sia_ip_polling_failed": "Fallito polling Sia-IP",
+                "sia_ip_polling_failed_ended": "Fallito polling Sia-IP (ripristino)"
+              }
+            }
+          }
+        },
+        "events_arming": {
+          "name": "Inserimenti",
+          "state_attributes": {
+            "event_type": {
+              "state": {
+                "area_not_ready_to_arm": "Area non pronta all'inserimento",
+                "area_away_arm_request": "Richiesta di inserimento area",
+                "area_stay_arm_request": "Richiesta di inserimento parziale di area",
+                "area_armed_in_away_mode": "Inserimento effettivo di area",
+                "area_armed_in_stay_mode": "Inserimento effettivo parziale di area",
+                "area_disarmed": "Disinserimento di area",
+                "forced_area_arming": "Forzatura inserimento area",
+                "area_alarm_memory_reset": "Reset memorie di area",
+                "overtime_request": "Richiesta straordinario su area",
+                "area_failed_to_arm": "Mancato inserimento area",
+                "scenario_activated": "Applicazione scenario"
+              }
+            }
+          }
+        },
+        "events_bypass": {
+          "name": "Esclusioni",
+          "state_attributes": {
+            "event_type": {
+              "state": {
+                "zone_bypassed": "Esclusione zona",
+                "zone_bypassed_ended": "Esclusione zona (ripristino)"
+              }
+            }
+          }
+        },
+        "events_access": {
+          "name": "Accessi",
+          "state_attributes": {
+            "event_type": {
+              "state": {
+                "valid_user_code": "Riconoscimento codice utente valido",
+                "valid_key": "Riconoscimento chiave valida",
+                "valid_code_at_keypad": "Riconoscimento codice su tastiera",
+                "valid_key_at_reader": "Riconoscimento chiave su lettore",
+                "valid_code_on_area": "Riconoscimento codice su area",
+                "valid_key_on_area": "Riconoscimento chiave su area",
+                "valid_installer_code": "Riconoscimento codice installatore",
+                "invalid_code": "Codice falso",
+                "false_key": "Chiave falsa",
+                "programming_mode": "Ingresso in programmazione",
+                "programming_mode_ended": "Ingresso in programmazione (ripristino)"
+              }
+            }
+          }
+        }
+      },
       "binary_sensor": {
         "zone": {
           "name": "Zona {number} ({label})"

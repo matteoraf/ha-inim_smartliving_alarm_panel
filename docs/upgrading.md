@@ -2,7 +2,7 @@
 
 ## From 0.4 { #from-04 }
 
-This version keeps the panel configuration in a new format. Your entity IDs and options stay as they are, and your configuration entry is updated automatically. Coming from 0.4.0b1 or 0.4.0b2, read also [the section below](#from-040b1-or-040b2).
+This version keeps the panel configuration in a new format. Your entity IDs and options stay as they are, and your configuration entry is updated automatically. Coming from 0.4.0b1 or 0.4.0b2, read also [the section below](#from-040b1-or-040b2). Coming from 0.5.0a1, only the panel's event entities are new.
 
 ### Before you update { #before-you-update }
 
@@ -28,6 +28,7 @@ This version keeps the panel configuration in a new format. Your entity IDs and 
 | The names of the panel's phone numbers are read with the panel configuration, for the event log; the configuration is read again once at the first start | Nothing |
 | The `event_log` list is no longer kept in Home Assistant's history (the panel keeps its log, and the list is read again after a restart); the other attributes of the event log sensor are | Nothing |
 | Keypad thermostats: a climate entity and a temperature sensor for each keypad that reports a room temperature; the keypads are checked once, in the background after the first start, and their thermostats added | *Untick* the thermostats you don't use, under **Areas, zones, scenarios, outputs and thermostats** in the options |
+| Six event entities per panel tell the panel's events as it logs them | Nothing; use them in automations if you like |
 
 ??? note "Details"
 
@@ -43,6 +44,7 @@ This version keeps the panel configuration in a new format. Your entity IDs and 
     *   **System reports read the SmartLAN/SI board's details from the board itself** (its network settings and firmware), so they are included when Home Assistant is on another subnet too. A **Full confidential** report also shows the panel's installer code (see [Finding the installer code](system-report.md#finding-the-installer-code)), and the board's dynamic-DNS user name now shows only at *Full confidential*, like its passwords.
     *   **Keypad thermostats are new** ([Thermostats](entities.md#thermostats)): each keypad that reports a room temperature gets a climate entity (off, heat or cool; the panel's manual, daily program, weekly program and antifreeze modes as presets) and a temperature sensor. At the first start, once the integration is running, it checks which keypads report a temperature, ticks their thermostats in the options and adds their entities. A keypad whose thermostat you don't use gets one too: untick it in the options to remove its entities. Changes from Home Assistant set only the mode, the season and the manual setpoint; the programs are not changed.
     *   **The event log names every event** ([Sensors](entities.md#sensors)). Before, only the most common ones had a description and the others showed as *Unknown Action*. `description` now uses the names the panel gives its events, in English: for example *Area armed in away mode* (was *Area(s) Armed*), *Area disarmed* (*Area(s) Disarmed*), *Zone bypassed (ended)* (*End of Zone Excluded*), *Scenario activated* (*Scenario Activated*). New keys tell the event's key (`event`, the same in every language), its code, whether it ended, how it happened (`via`), and what it is about (a keypad, a timer, an expander…); `description_local` gives the description in Home Assistant's language. An area armed by a command zone or a timer now says so, where before the zone's number was shown as a user code or the timer as a reader. When an event has no user code, key, keypad or reader, `authorized_by`, `device`, `authorized_id` and `device_id` are left out: before, they read `-` or `ff`. The `event_log` list itself is no longer kept in Home Assistant's history.
+    *   **The panel's events reach Home Assistant as they happen** ([Panel events](entities.md#panel-events)): six event entities per panel (*Alarms*, *Tamper*, *Faults*, *Arming*, *Bypass*, *Access*) tell each event the panel logs, with the zone, the areas and who did it, and can trigger automations. Only events logged from then on are told; the event log sensor and the two existing events do not change.
 
 ## From 0.4.0b1 or 0.4.0b2 { #from-040b1-or-040b2 }
 

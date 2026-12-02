@@ -71,6 +71,38 @@ def newest_indexes(pointers: EventPointers, model: PanelModel, count: int) -> li
     return [(pointers.head - 1 - n) % size for n in range(min(count, available))]
 
 
+def events_written_since(pointers: EventPointers, model: PanelModel, after: int) -> int:
+    """How many events were written after the one at ring index after; 0
+    if after is not a ring index.
+
+    Counted from the head around the ring, so also across the end before
+    the panel marks the ring as wrapped. For an index the ring has not
+    restarted since (see ring_restarted).
+    """
+    size = model.event_ring_size
+    if not 0 <= after < size:
+        return 0
+    return (pointers.head - 1 - after) % size
+
+
+def ring_restarted(
+    pointers: EventPointers, model: PanelModel, after: int, window: int
+) -> bool:
+    """Whether the ring started again since the event at index after was
+    read (the log was cleared): it has not wrapped and its head is not past
+    that index.
+
+    Read conservatively around the first wrap: an index among the ring's
+    last window slots with the head among its first window slots is taken
+    for the ring going round, whether or not the panel has set the tail
+    yet. Once the ring has wrapped, a restart cannot be told apart.
+    """
+    if pointers.wrapped or after < pointers.head:
+        return False
+    size = model.event_ring_size
+    return not (after >= size - window and pointers.head <= window)
+
+
 def indexes_to_read(
     pointers: EventPointers,
     model: PanelModel,
@@ -83,17 +115,18 @@ def indexes_to_read(
 
     With count, the newest count events (at least 1, at most limit); with
     after, those written since that index (none if it is not a ring index
-    or the ring is empty), at most limit. The ring wraps around.
+    or the ring restarted since, see ring_restarted), at most limit. The
+    ring wraps around.
     """
     if count is not None:
         return newest_indexes(pointers, model, min(max(1, count), limit))
     if after is None:
         raise ValueError("either count or after is needed")
-    size = model.event_ring_size
-    newest = newest_indexes(pointers, model, 1)
-    if not newest or not 0 <= after < size:
+    if ring_restarted(pointers, model, after, limit):
         return []
-    return newest_indexes(pointers, model, min((newest[0] - after) % size, limit))
+    size = model.event_ring_size
+    written = events_written_since(pointers, model, after)
+    return [(pointers.head - 1 - n) % size for n in range(min(written, limit))]
 
 
 def event_address(index: int, model: PanelModel) -> int:

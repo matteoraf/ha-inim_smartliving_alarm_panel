@@ -13,6 +13,7 @@ Your panel appears in Home Assistant as one device, named as you chose at setup.
 | [Each output](#outputs) | a switch, or a light for dimmers | Switch or dim the output |
 | [Each keypad thermostat](#thermostats) | a climate entity, a temperature sensor | Set the temperature, heat or cool, the program; see the room temperature |
 | [The panel's state](#sensors) | sensors | The event log, the active scenario, firmware and model |
+| [The panel's events](#panel-events) | six event entities | Alarms, tamper, faults, arming, bypass and access, as the panel logs them: triggers for automations |
 | [Diagnostics](#diagnostic-and-configuration-entities) | sensors, binary sensors, a select, a button, a switch | The user code, the devices found, programming mode, system reports, re-reading the configuration, slow polling mode |
 
 For example, the tile cards of an area: its arming mode, its switch and its alarm memory.
@@ -339,3 +340,45 @@ The keypad's room temperature is also the thermostat's current temperature; the 
     *   **Every keypad with a sensor** gets a thermostat this way, also one whose thermostat you don't use. Untick it in the options under **Areas, zones, scenarios, outputs and thermostats** to remove its entities.
     *   A keypad that stops answering keeps its thermostat; its temperature is unknown until it answers again, and it is asked less often meanwhile.
     *   Checked on a SmartLiving 1050 with firmware 6.07 over SmartLAN/SI, where these changes do not restart the panel. Not tested on a SmartLAN/G board, nor on firmware 5.1.
+
+## Panel events { #panel-events }
+
+What the panel logs reaches Home Assistant as it happens, through six event entities. Each one tells the events of one kind, with the zone, the areas and who did it, and can trigger automations (see [Automations on the panel's events](actions-events.md#automations-on-the-panels-events)).
+
+| ID ends with | Name | Events |
+|---|---|---|
+| `event.…_events_alarms` | Alarms | zone, area and perimeter alarms and their end, panic, emergency keys, camera alarms |
+| `event.…_events_tamper` | Tamper | tamper of terminals, areas, the panel, expanders, keypads, readers, sirens, Nexus, power supplies and video sensors, and their end |
+| `event.…_events_faults` | Faults | fuses, battery, mains, power supply and outputs, lost peripherals, radio jamming, wireless zones, the Nexus, telephone line, date and time lost, a full call queue, network connections, and their end |
+| `event.…_events_arming` | Arming | arm requests, areas armed, forced arming, failed to arm, not ready to arm, disarmed, alarm memory reset, overtime request, scenario activated |
+| `event.…_events_bypass` | Bypass | a zone bypassed, by a user or by the panel itself, and included again |
+| `event.…_events_access` | Access | valid and invalid codes and keys, the installer code, programming mode and its end |
+
+*   **The state** is the time Home Assistant was told the last event; the event and its data are the attributes. The entity's card and the logbook show the event in your language.
+*   **Only new events are told**, once each, in the order the panel logged them. The events read when Home Assistant starts or the integration is reloaded, and those logged while Home Assistant was not running, are only in the [event log](#sensors). If the installer clears the panel's log, the events it holds then are only listed too.
+*   **They arrive within the event log's reading interval** (every 10 seconds by default, in the [Polling](options.md#polling) options), and at once after a command sent from Home Assistant. Areas, zones and alarm memories show changes sooner: use them for automations that must act at once.
+*   **The end of an event** (`…_ended`) is told for zone, area and perimeter alarms, tamper, faults, bypass and programming mode: the alarm or fault restored, the zone included again. The panel also logs each arming as the end of the last disarming, and each disarming as the end of the last arming; those ends are not told.
+*   **Only in the event log**: the exit, entry and pre-arm times, the chime, real-time zones, the thermostat calling, timers, programmable and periodic events, calls and messages, the date and time changed, credit, and the free events.
+*   If more than 50 events are logged between two reads, the newest 50 are told and the log says how many were left out.
+
+The last event and its data are in the entity's attributes: open the entity, then the menu (⋮) → **Details**:
+
+![The Arming entity's details: the last event's type, the scenario, the areas by name and number, its code and the panel's time](images/panel-event-details.webp){ width="480" }
+
+??? note "The panel events in detail"
+
+    The event type (`event_type`) is the event's key, for example `zone_alarm`, or `zone_alarm_ended` for its end: the event log's `event` keys, with `detector_dusty` for an output fault the installer set to report a dirty smoke detector. The event's data:
+
+    | Attribute | Value |
+    |---|---|
+    | `code` | the event's code, in firmware 6 numbering |
+    | `via` | how it happened, as in the event log: `keypad_code`, `remote`, `automatic` for a zone the panel bypassed by itself, … |
+    | `zone`, `zone_number` | the zone, by name and number |
+    | `areas`, `area_numbers` | the areas concerned, by name and number |
+    | `authorized_by` | the user code or key that did it, by name |
+    | `device` | the keypad or reader, by name; `Remote`; `From telephone`; `Location N` when the panel logs a place this event does not use |
+    | `scenario`, `keypad`, `reader`, `expander`, `siren`, `timer`, `phone_number`, `emergency_key`, `programmable_event` | the object the event is about, by name, as in the event log |
+    | `number` | the number of a panic event, as the panel shows it, for example `001` |
+    | `panel_time` | when the panel logged it, by the panel's clock |
+
+    Keys that do not apply to an event are left out. The event log's texts (`description`) are not included: Home Assistant shows the event type translated.

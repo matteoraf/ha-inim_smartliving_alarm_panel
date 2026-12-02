@@ -87,6 +87,9 @@ def snapshot(hass: HomeAssistant, entry: ConfigEntry) -> dict:
     entities = []
     for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
         state = hass.states.get(entity.entity_id)
+        shown = None if state is None else state.state
+        if entity.domain == "event" and shown not in (None, "unknown", "unavailable"):
+            shown = "<time told>"  # when Home Assistant was told the last event
         entities.append(
             {
                 "platform": entity.domain,
@@ -98,7 +101,7 @@ def snapshot(hass: HomeAssistant, entry: ConfigEntry) -> dict:
                 "entity_category": entity.entity_category,
                 "disabled_by": entity.disabled_by,
                 "hidden_by": entity.hidden_by,
-                "state": None if state is None else state.state,
+                "state": shown,
                 "attributes": None if state is None else dict(state.attributes),
             }
         )

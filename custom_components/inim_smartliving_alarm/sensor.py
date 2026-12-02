@@ -29,8 +29,7 @@ from .const import (
     SENSOR_LAST_EVENT_LOG_SUFFIX,
     SYSTEM_MAX_EVENT_LOG_SIZE,
 )
-from .coordinator import PanelData
-from .entity import InimCoordinatorEntity, name_item, panel_device_info
+from .entity import InimCoordinatorEntity, OncePerData, name_item, panel_device_info
 from .event_log import EventLog
 from .notifications import ENGLISH, async_texts
 from .peripherals import enabled_peripherals
@@ -406,8 +405,8 @@ class InimEventLogSensor(BaseInimSensorEntity):
             SYSTEM_MAX_EVENT_LOG_SIZE,  # Cap with system max
         )
 
-        # The poll whose events are in the log
-        self._processed_data: PanelData | None = None
+        # Each poll's events are added once
+        self._polls = OncePerData()
         # How events are shown, built when the sensor is added (once the
         # texts are loaded); events wait for it
         self._events: EventLog | None = None
@@ -468,13 +467,9 @@ class InimEventLogSensor(BaseInimSensorEntity):
         if data is not None:
             if data.latest_event_index is not None:
                 current_panel_latest_index_state = str(data.latest_event_index)
-            # Each poll's events are added once: the coordinator also calls
-            # back after a failed poll, with the last poll's data. A poll is
-            # told by its data object (ring indexes wrap around, so they cannot
-            # tell a new event from an old one).
-            fresh = data is not self._processed_data and self._events is not None
-            if fresh:
-                self._processed_data = data
+            # Each poll's events are added once (see OncePerData), once the
+            # texts are loaded
+            fresh = self._events is not None and self._polls.take(data)
             if fresh and data.new_events:  # the log keeps its events between polls
                 _LOGGER.debug(
                     "Processing %s new raw events for event log sensor",
