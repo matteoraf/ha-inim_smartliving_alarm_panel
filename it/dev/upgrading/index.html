@@ -1045,7 +1045,7 @@
 
 <h1 id="upgrading">Aggiornare la versione<a class="headerlink" href="#upgrading" title="Permanent link">&para;</a></h1>
 <h2 id="from-04">Dalla 0.4<a class="headerlink" href="#from-04" title="Permanent link">&para;</a></h2>
-<p>Questa versione conserva la configurazione della centrale in un nuovo formato. I tuoi ID delle entità e le opzioni restano come sono, e la voce di configurazione viene aggiornata automaticamente. Se arrivi dalla 0.4.0b1 o dalla 0.4.0b2, leggi anche <a href="#from-040b1-or-040b2">la sezione qui sotto</a>.</p>
+<p>Questa versione conserva la configurazione della centrale in un nuovo formato. I tuoi ID delle entità e le opzioni restano come sono, e la voce di configurazione viene aggiornata automaticamente. Se arrivi dalla 0.4.0b1 o dalla 0.4.0b2, leggi anche <a href="#from-040b1-or-040b2">la sezione qui sotto</a>. Se arrivi dalla 0.5.0a1, sono nuove solo le entità evento della centrale.</p>
 <h3 id="before-you-update">Prima di aggiornare<a class="headerlink" href="#before-you-update" title="Permanent link">&para;</a></h3>
 <ol>
 <li><strong>Fai un backup di Home Assistant</strong> (<strong>Impostazioni</strong> → <strong>Sistema</strong> → <strong>Backup</strong>). <strong>Per tornare alla 0.4, ripristina quel backup</strong>: la 0.4 non carica una voce di configurazione nel nuovo formato.</li>
@@ -1111,6 +1111,10 @@
 <td>Termostati delle tastiere: un'entità clima e un sensore di temperatura per ogni tastiera che riporta una temperatura ambiente; le tastiere vengono controllate una volta, in background dopo il primo avvio, e i loro termostati aggiunti</td>
 <td><em>Deseleziona</em> i termostati che non usi, in <strong>Aree, zone, scenari, uscite e termostati</strong> nelle opzioni</td>
 </tr>
+<tr>
+<td>Sei entità evento per centrale riportano gli eventi della centrale man mano che li registra</td>
+<td>Nulla; usale nelle automazioni se vuoi</td>
+</tr>
 </tbody>
 </table>
 <details class="note">
@@ -1128,6 +1132,7 @@
 <li><strong>I report di sistema leggono i dati della scheda SmartLAN/SI dalla scheda stessa</strong> (le sue impostazioni di rete e il firmware), quindi sono inclusi anche quando Home Assistant è in un'altra sottorete. Un report <strong>Completo riservato</strong> mostra anche il codice installatore della centrale (vedi <a href="../system-report/#finding-the-installer-code">Trovare il codice installatore</a>), e il nome utente del DNS dinamico della scheda ora compare solo con <em>Completo riservato</em>, come le sue password.</li>
 <li><strong>I termostati delle tastiere sono nuovi</strong> (<a href="../entities/#thermostats">Termostati</a>): ogni tastiera che riporta una temperatura ambiente riceve un'entità clima (spento, riscaldamento o freddo; le modalità manuale, programma giornaliero, programma settimanale e antigelo della centrale come preimpostazioni) e un sensore di temperatura. Al primo avvio, quando l'integrazione è in funzione, controlla quali tastiere riportano una temperatura, ne seleziona i termostati nelle opzioni e ne aggiunge le entità. Anche una tastiera di cui non usi il termostato ne riceve uno: deselezionalo nelle opzioni per rimuoverne le entità. Le modifiche da Home Assistant impostano solo la modalità, la stagione e il valore manuale; i programmi non vengono cambiati.</li>
 <li><strong>Il registro eventi dà un nome a ogni evento</strong> (<a href="../entities/#sensors">Sensori</a>). Prima, solo i più comuni avevano una descrizione e gli altri comparivano come <em>Unknown Action</em>. <code>description</code> ora usa i nomi che la centrale dà ai suoi eventi, in inglese: per esempio <em>Area armed in away mode</em> (era <em>Area(s) Armed</em>), <em>Area disarmed</em> (<em>Area(s) Disarmed</em>), <em>Zone bypassed (ended)</em> (<em>End of Zone Excluded</em>), <em>Scenario activated</em> (<em>Scenario Activated</em>). Nuove chiavi indicano la chiave dell'evento (<code>event</code>, uguale in ogni lingua), il suo codice, se è terminato, come è avvenuto (<code>via</code>), e di cosa si tratta (una tastiera, un timer, un'espansione…); <code>description_local</code> dà la descrizione nella lingua di Home Assistant. Un'area inserita da una zona di comando o da un timer ora lo dice, dove prima il numero della zona compariva come codice utente o il timer come lettore. Quando un evento non ha codice utente, chiave, tastiera o lettore, <code>authorized_by</code>, <code>device</code>, <code>authorized_id</code> e <code>device_id</code> non sono presenti: prima valevano <code>-</code> o <code>ff</code>. L'elenco <code>event_log</code> non viene più conservato nello storico di Home Assistant.</li>
+<li><strong>Gli eventi della centrale arrivano a Home Assistant mentre accadono</strong> (<a href="../entities/#panel-events">Eventi della centrale</a>): sei entità evento per centrale (<em>Allarmi</em>, <em>Manomissioni</em>, <em>Guasti</em>, <em>Inserimenti</em>, <em>Esclusioni</em>, <em>Accessi</em>) riportano ogni evento che la centrale registra, con la zona, le aree e chi è stato, e possono attivare automazioni. Vengono riportati solo gli eventi registrati da quel momento; il sensore del registro eventi e i due eventi già esistenti non cambiano.</li>
 </ul>
 </details>
 <h2 id="from-040b1-or-040b2">Dalla 0.4.0b1 o dalla 0.4.0b2<a class="headerlink" href="#from-040b1-or-040b2" title="Permanent link">&para;</a></h2>

@@ -546,6 +546,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#panel-events" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Eventi della centrale
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -814,6 +825,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#panel-events" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Eventi della centrale
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -877,6 +899,11 @@
 <td><a href="#sensors">Lo stato della centrale</a></td>
 <td>sensori</td>
 <td>Il registro eventi, lo scenario attivo, firmware e modello</td>
+</tr>
+<tr>
+<td><a href="#panel-events">Gli eventi della centrale</a></td>
+<td>sei entità evento</td>
+<td>Allarmi, manomissioni, guasti, inserimenti, esclusioni e accessi, come la centrale li registra: attivatori per le automazioni</td>
 </tr>
 <tr>
 <td><a href="#diagnostic-and-configuration-entities">Diagnostica</a></td>
@@ -1818,6 +1845,110 @@
 <li>Una tastiera che smette di rispondere mantiene il suo termostato; la sua temperatura è sconosciuta finché non risponde di nuovo, e nel frattempo viene interrogata meno spesso.</li>
 <li>Provato su una SmartLiving 1050 con firmware 6.07 tramite SmartLAN/SI, dove queste modifiche non riavviano la centrale. Non provato su una scheda SmartLAN/G, né con il firmware 5.1.</li>
 </ul>
+</details>
+<h2 id="panel-events">Eventi della centrale<a class="headerlink" href="#panel-events" title="Permanent link">&para;</a></h2>
+<p>Quello che la centrale registra arriva a Home Assistant mentre accade, tramite sei entità evento. Ognuna riporta gli eventi di un tipo, con la zona, le aree e chi è stato, e può attivare automazioni (vedi <a href="../actions-events/#automations-on-the-panels-events">Automazioni sugli eventi della centrale</a>).</p>
+<table>
+<thead>
+<tr>
+<th>L'ID finisce con</th>
+<th>Nome</th>
+<th>Eventi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>event.…_events_alarms</code></td>
+<td>Allarmi</td>
+<td>allarmi di zona, di area e perimetrali e la loro fine, panico, chiavi di emergenza, allarmi delle telecamere</td>
+</tr>
+<tr>
+<td><code>event.…_events_tamper</code></td>
+<td>Manomissioni</td>
+<td>manomissioni di terminali, aree, centrale, espansioni, tastiere, lettori, sirene, Nexus, alimentatori e sensori video, e la loro fine</td>
+</tr>
+<tr>
+<td><code>event.…_events_faults</code></td>
+<td>Guasti</td>
+<td>fusibili, batteria, rete, alimentatore e uscite, periferiche perse, disturbo radio, zone radio, il Nexus, linea telefonica, data e ora perse, coda chiamate piena, connessioni di rete, e la loro fine</td>
+</tr>
+<tr>
+<td><code>event.…_events_arming</code></td>
+<td>Inserimenti</td>
+<td>richieste di inserimento, aree inserite, inserimento forzato, inserimento fallito, area non pronta, disinserimento, reset delle memorie, richiesta di straordinario, scenario attivato</td>
+</tr>
+<tr>
+<td><code>event.…_events_bypass</code></td>
+<td>Esclusioni</td>
+<td>una zona esclusa, da un utente o dalla centrale stessa, e di nuovo inclusa</td>
+</tr>
+<tr>
+<td><code>event.…_events_access</code></td>
+<td>Accessi</td>
+<td>codici e chiavi validi e non validi, il codice installatore, la modalità programmazione e la sua fine</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Lo stato</strong> è l'ora in cui Home Assistant ha ricevuto l'ultimo evento; l'evento e i suoi dati sono gli attributi. La scheda dell'entità e il registro di Home Assistant mostrano l'evento nella tua lingua.</li>
+<li><strong>Vengono riportati solo gli eventi nuovi</strong>, una volta ciascuno, nell'ordine in cui la centrale li ha registrati. Gli eventi letti all'avvio di Home Assistant o al ricaricamento dell'integrazione, e quelli registrati mentre Home Assistant non era in funzione, sono solo nel <a href="#sensors">registro eventi</a>. Se l'installatore cancella il registro della centrale, anche gli eventi che contiene in quel momento sono solo elencati.</li>
+<li><strong>Arrivano entro l'intervallo di lettura del registro eventi</strong> (ogni 10 secondi, se non lo cambi, nelle opzioni di <a href="../options/#polling">Aggiornamento</a>), e subito dopo un comando inviato da Home Assistant. Aree, zone e memorie allarmi mostrano i cambiamenti prima: usale per le automazioni che devono agire subito.</li>
+<li><strong>La fine di un evento</strong> (<code>…_ended</code>) viene riportata per allarmi di zona, di area e perimetrali, manomissioni, guasti, esclusioni e modalità programmazione: l'allarme o il guasto ripristinato, la zona di nuovo inclusa. La centrale registra anche ogni inserimento come fine dell'ultimo disinserimento, e ogni disinserimento come fine dell'ultimo inserimento; queste fini non vengono riportate.</li>
+<li><strong>Solo nel registro eventi</strong>: i tempi di uscita, di ingresso e di preavviso, il campanello, le zone in tempo reale, il termostato in chiamata, i timer, gli eventi programmabili e periodici, chiamate e messaggi, la modifica di data e ora, il credito e gli eventi liberi.</li>
+<li>Se tra due letture vengono registrati più di 50 eventi, vengono riportati i 50 più recenti e il log dice quanti ne sono stati tralasciati.</li>
+</ul>
+<p>L'ultimo evento e i suoi dati sono negli attributi dell'entità: apri l'entità, poi il menu (⋮) → <strong>Dettagli</strong>:</p>
+<p><img alt="I dettagli dell'entità Inserimenti: il tipo dell'ultimo evento, lo scenario, le aree per nome e numero, il codice e l'ora della centrale" src="../images/panel-event-details.webp" width="480" /></p>
+<details class="note">
+<summary>Gli eventi della centrale nel dettaglio</summary>
+<p>Il tipo di evento (<code>event_type</code>) è la chiave dell'evento, per esempio <code>zone_alarm</code>, o <code>zone_alarm_ended</code> per la sua fine: le chiavi <code>event</code> del registro eventi, con <code>detector_dusty</code> per un guasto uscita che l'installatore ha impostato per segnalare un rivelatore di fumo sporco. I dati dell'evento:</p>
+<table>
+<thead>
+<tr>
+<th>Attributo</th>
+<th>Valore</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>code</code></td>
+<td>il codice dell'evento, nella numerazione del firmware 6</td>
+</tr>
+<tr>
+<td><code>via</code></td>
+<td>come è avvenuto, come nel registro eventi: <code>keypad_code</code>, <code>remote</code>, <code>automatic</code> per una zona che la centrale ha escluso da sola, …</td>
+</tr>
+<tr>
+<td><code>zone</code>, <code>zone_number</code></td>
+<td>la zona, per nome e numero</td>
+</tr>
+<tr>
+<td><code>areas</code>, <code>area_numbers</code></td>
+<td>le aree interessate, per nome e numero</td>
+</tr>
+<tr>
+<td><code>authorized_by</code></td>
+<td>il codice utente o la chiave che l'ha fatto, per nome</td>
+</tr>
+<tr>
+<td><code>device</code></td>
+<td>la tastiera o il lettore, per nome; <code>Remote</code>; <code>From telephone</code>; <code>Location N</code> quando la centrale registra un luogo che questo evento non usa</td>
+</tr>
+<tr>
+<td><code>scenario</code>, <code>keypad</code>, <code>reader</code>, <code>expander</code>, <code>siren</code>, <code>timer</code>, <code>phone_number</code>, <code>emergency_key</code>, <code>programmable_event</code></td>
+<td>l'oggetto a cui si riferisce l'evento, per nome, come nel registro eventi</td>
+</tr>
+<tr>
+<td><code>number</code></td>
+<td>il numero di un evento di panico, come lo mostra la centrale, per esempio <code>001</code></td>
+</tr>
+<tr>
+<td><code>panel_time</code></td>
+<td>quando la centrale l'ha registrato, secondo l'orologio della centrale</td>
+</tr>
+</tbody>
+</table>
+<p>Le chiavi che non riguardano un evento non sono presenti. I testi del registro eventi (<code>description</code>) non sono inclusi: Home Assistant mostra il tipo di evento tradotto.</p>
 </details>
 
 
