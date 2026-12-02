@@ -116,7 +116,7 @@ class InimThermostat(InimCoordinatorEntity, ClimateEntity, RestoreEntity):
         | ClimateEntityFeature.TURN_ON
         | ClimateEntityFeature.TURN_OFF
     )
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_precision = PRECISION_TENTHS
     _attr_target_temperature_step = TARGET_STEP
     _attr_min_temp = SETPOINT_MIN
@@ -216,7 +216,7 @@ class InimThermostat(InimCoordinatorEntity, ClimateEntity, RestoreEntity):
         return None if state is None else PRESETS.get(state.head.mode)
 
     @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         """The setpoint the thermostat regulates to now.
 
         Off: the manual setpoint (a temperature set while off is kept for
@@ -238,10 +238,16 @@ class InimThermostat(InimCoordinatorEntity, ClimateEntity, RestoreEntity):
         return None
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         """The keypad's room temperature."""
         state = self._state
         return None if state is None else state.temperature
+
+    # Home Assistant before 2026.11 reads the temperatures under these names;
+    # from 2026.11 on it reads the native ones above
+    _attr_temperature_unit = _attr_native_temperature_unit
+    target_temperature = native_target_temperature
+    current_temperature = native_current_temperature
 
     # -------------------------------------------------------------- changes
 

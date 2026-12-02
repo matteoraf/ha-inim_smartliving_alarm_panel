@@ -8,6 +8,7 @@ no thermostat test may cause one.
 import asyncio
 from collections.abc import AsyncGenerator
 from datetime import datetime
+import importlib.util
 import logging
 import time
 from unittest.mock import AsyncMock
@@ -23,25 +24,33 @@ from homeassistant.components.climate import (
     SERVICE_SET_TEMPERATURE,
     SERVICE_TURN_OFF,
     SERVICE_TURN_ON,
+    ClimateEntity,
     HVACAction,
     HVACMode,
 )
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
-from homeassistant.const import ATTR_ENTITY_ID, ATTR_TEMPERATURE, STATE_UNAVAILABLE
+from homeassistant.const import (
+    ATTR_ENTITY_ID,
+    ATTR_TEMPERATURE,
+    STATE_UNAVAILABLE,
+    UnitOfTemperature,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.inim_smartliving_alarm import thermostats
+from custom_components.inim_smartliving_alarm import climate, thermostats
 from custom_components.inim_smartliving_alarm.api import (
     ProgrammingModeError,
     SmartLivingPanel,
     ThermostatNotSetError,
     create_panel,
 )
+from custom_components.inim_smartliving_alarm.climate import InimThermostat
 from custom_components.inim_smartliving_alarm.const import (
     DATA_COORDINATOR,
     DATA_INITIAL_PANEL_CONFIG,
@@ -788,6 +797,83 @@ async def test_no_action_on_firmware_51(hass: HomeAssistant, socket_enabled) -> 
         await unload_all(hass)
     finally:
         await fake.stop()
+
+
+# Each temperature member under its old name, which Home Assistant reads
+# before 2026.11, and its native name, which it reads from 2026.11 on
+TEMPERATURE_NAMES = [
+    ("_attr_temperature_unit", "_attr_native_temperature_unit"),
+    ("target_temperature", "native_target_temperature"),
+    ("current_temperature", "native_current_temperature"),
+]
+# Old names the thermostat has no use for (no temperature range)
+UNUSED_OLD_NAMES = [
+    "target_temperature_high",
+    "_attr_target_temperature_high",
+    "target_temperature_low",
+    "_attr_target_temperature_low",
+]
+
+
+def test_temperatures_under_both_names() -> None:
+    """Home Assistant 2026.11 and later warns about a class that provides an
+    old temperature name without its native one; earlier versions read only
+    the old names."""
+    members = vars(InimThermostat)
+    for old, native in TEMPERATURE_NAMES:
+        assert native in members, native
+        assert old in members, old
+    for old in UNUSED_OLD_NAMES:
+        assert old not in members, old
+
+
+@pytest.mark.skipif(
+    not hasattr(ClimateEntity, "native_temperature_unit"),
+    reason="Home Assistant before 2026.11 has no native temperature members",
+)
+def test_no_deprecation_warning(caplog: pytest.LogCaptureFixture) -> None:
+    """The check Home Assistant runs when a climate class is created finds
+    nothing deprecated.
+
+    The module is run again under another name, so that the class is
+    created while the log is captured: the check moves what it finds to the
+    native names, so running it again on the existing class would not tell.
+    """
+    spec = importlib.util.spec_from_file_location(
+        f"{climate.__package__}.climate_check", climate.__file__
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    with caplog.at_level(logging.WARNING):
+        spec.loader.exec_module(module)
+    assert "deprecated" not in caplog.text
+
+
+@pytest.mark.parametrize("mode", [0, 1, 2, 3, 4])
+async def test_native_temperatures(
+    hass: HomeAssistant, thermostats_fake: FakePanel, mode: int
+) -> None:
+    """Both names give the temperatures the state shows, in every mode."""
+    entry = await add_with_thermostats(hass, thermostats_fake, [1])
+    hour, weekday = program_time(dt_util.now())
+    thermostats_fake.state.thermostat_blocks[0] = block(
+        mode=mode,
+        setpoint=21.5,
+        daily=[10.0 + h for h in range(24)],
+        weekly={(hour, weekday): 30.5},
+    )
+    await refresh(hass, entry)
+    target = entity_id(hass, entry, CLIMATE, "thermostat_1")
+    entity = hass.data[DATA_INSTANCES][CLIMATE].get_entity(target)
+    state = hass.states.get(target)
+    assert entity._attr_native_temperature_unit == UnitOfTemperature.CELSIUS
+    assert entity.native_target_temperature == state.attributes[ATTR_TEMPERATURE]
+    assert (
+        entity.native_current_temperature == state.attributes[ATTR_CURRENT_TEMPERATURE]
+    )
+    for old, native in TEMPERATURE_NAMES:
+        assert getattr(entity, old) == getattr(entity, native), old
+    await unload_all(hass)
 
 
 async def setup_one(hass: HomeAssistant, fake: FakePanel, **values) -> tuple:
