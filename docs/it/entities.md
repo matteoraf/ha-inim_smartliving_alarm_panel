@@ -14,6 +14,7 @@ La tua centrale compare in Home Assistant come un dispositivo, con il nome che h
 | [Il termostato di ogni tastiera](#thermostats) | un'entità clima, un sensore di temperatura | Impostare la temperatura, il riscaldamento o il raffrescamento, il programma; vedere la temperatura ambiente |
 | [Lo stato della centrale](#sensors) | sensori | Il registro eventi, lo scenario attivo, firmware e modello |
 | [I guasti della centrale](#faults) | sensori binari, un sensore | Vedere i guasti della centrale, la manomissione del suo contenitore e la sua tensione di alimentazione |
+| [Sirene e chiamate](#sirens-and-calls) | due pulsanti | Fermare le sirene e fare il reset degli allarmi; cancellare la coda telefonica |
 | [Gli eventi della centrale](#panel-events) | sei entità evento | Allarmi, manomissioni, guasti, inserimenti, esclusioni e accessi, come la centrale li registra: attivatori per le automazioni |
 | [Diagnostica](#diagnostic-and-configuration-entities) | sensori, sensori binari, un selettore, un pulsante, un interruttore | Il codice utente, i dispositivi trovati, la modalità programmazione, i report di sistema, la rilettura della configurazione, la modalità aggiornamento lento |
 
@@ -264,6 +265,39 @@ Ogni guasto ha anche un suo sensore, acceso mentre la centrale lo riporta: *Guas
 
     *   **Installatore abilitato**: il codice installatore funziona solo mentre un utente lo consente (da una tastiera o dall'app Inim).
     *   Queste entità non vengono create per le centrali gestite con lo schema della SmartLiving 1050 (altri modelli, firmware 5.0x).
+
+## Sirene e chiamate { #sirens-and-calls }
+
+Due pulsanti inviano i comandi della centrale per le sirene e le chiamate telefoniche, come fa l'app Inim. Sono nella sezione *Controlli* della pagina del dispositivo; aggiungili a una plancia o premili da un'automazione o da uno script con l'azione `button.press`.
+
+| L'ID finisce con | Nome | Cosa fa |
+|---|---|---|
+| `button.…_stop_sirens` | Stop sirene e reset allarmi | fa il reset dell'allarme di ogni area che il tuo codice utente può usare: un allarme in corso termina e le sirene si spengono; la memoria allarmi viene cancellata. È lo stesso comando di *Stop sirene* nell'app Inim |
+| `button.…_clear_call_queue` | Cancella coda telefonica | cancella le chiamate telefoniche che la centrale deve ancora fare, per esempio dopo un falso allarme |
+
+??? note "Dettagli"
+
+    *   **Solo le aree del tuo codice utente** vengono azzerate (vedi il sensore *Codice utente*); le altre restano come sono, senza errori. Le aree restano inserite o disinserite come sono.
+    *   **La centrale registra il reset**: il [registro eventi](#sensors) e l'[entità evento](#panel-events) *Inserimenti* mostrano *Reset memorie di area* per le aree del tuo codice utente. Cancellare la coda telefonica non registra nulla.
+    *   **Se la causa dell'allarme è ancora presente**, per esempio una zona ancora aperta in un'area inserita, la centrale può dare di nuovo l'allarme.
+    *   **Stop sirene e reset allarmi o l'azione Reset allarme**: entrambi fanno il reset delle memorie allarmi; vedi [Reset delle memorie allarmi](actions-events.md#resetting-the-alarm-memory) per la differenza.
+    *   **La coda telefonica non può essere letta**, quindi niente mostra se ci sono chiamate in attesa. Il [registro eventi](#sensors) mostra le chiamate che la centrale fa, e l'[entità evento](#panel-events) *Guasti* segnala quando la coda telefonica è piena. Se l'installatore ha impostato un'area perché cancelli la coda telefonica al disinserimento (l'attributo `clear_call_queue_on_disarm` dell'area), anche disinserire quell'area la cancella.
+    *   **Chiedere conferma prima di premere**: un pulsante agisce appena viene premuto. In una plancia, una scheda può chiedere prima:
+
+        ```yaml
+        type: button
+        entity: button.home_stop_sirens
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.home_stop_sirens
+          confirmation: true
+        ```
+
+        Sostituisci `button.home_stop_sirens` con l'ID entità del tuo pulsante.
+
+    *   Se la centrale rifiuta il comando (il PIN non è più un codice utente valido), o è in programmazione, un errore ne dice il motivo.
 
 ## Entità di diagnostica e di configurazione { #diagnostic-and-configuration-entities }
 

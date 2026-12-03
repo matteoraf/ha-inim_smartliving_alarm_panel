@@ -4653,6 +4653,22 @@
   },
   {
    "attributes": {
+    "friendly_name": "Test Panel Clear call queue",
+    "icon": "mdi:phone-cancel"
+   },
+   "disabled_by": null,
+   "entity_category": null,
+   "entity_id": "button.test_panel_clear_call_queue",
+   "hidden_by": null,
+   "original_device_class": null,
+   "original_icon": "mdi:phone-cancel",
+   "original_name": "Clear call queue",
+   "platform": "button",
+   "state": "unknown",
+   "unique_id": "_clear_call_queue"
+  },
+  {
+   "attributes": {
     "friendly_name": "Test Panel Re-read panel configuration",
     "icon": "mdi:database-refresh"
    },
@@ -5566,6 +5582,22 @@
    "platform": "button",
    "state": "unknown",
    "unique_id": "_scenario_button_9"
+  },
+  {
+   "attributes": {
+    "friendly_name": "Test Panel Stop sirens and reset alarms",
+    "icon": "mdi:alarm-light-off"
+   },
+   "disabled_by": null,
+   "entity_category": null,
+   "entity_id": "button.test_panel_stop_sirens",
+   "hidden_by": null,
+   "original_device_class": null,
+   "original_icon": "mdi:alarm-light-off",
+   "original_name": "Stop sirens and reset alarms",
+   "platform": "button",
+   "state": "unknown",
+   "unique_id": "_stop_sirens"
   },
   {
    "attributes": {

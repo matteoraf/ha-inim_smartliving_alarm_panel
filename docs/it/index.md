@@ -31,6 +31,7 @@ Arrivi da una versione precedente? Leggi prima [Aggiornare la versione](upgradin
 | Uscite | Comandare luci, cancelli e altre uscite; regolare i dimmer | [Entità](entities.md#outputs) |
 | Termostati delle tastiere | Impostare la temperatura e la modalità del termostato di ogni tastiera; vedere la temperatura ambiente | [Entità](entities.md#thermostats) |
 | Guasti della centrale | Vedere i suoi guasti, la manomissione del suo contenitore e la sua tensione di alimentazione | [Entità](entities.md#faults) |
+| Sirene e chiamate | Fermare le sirene e fare il reset degli allarmi; cancellare la coda telefonica | [Entità](entities.md#sirens-and-calls) |
 | Registro eventi | Vedere gli eventi recenti della centrale, con i dettagli completi | [Entità](entities.md#sensors) |
 | Automazioni | Inserire aree, attivare scenari e fare il reset delle memorie allarmi con le azioni; reagire agli eventi | [Azioni ed eventi](actions-events.md) |
 

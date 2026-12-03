@@ -26,9 +26,11 @@ from .protocol.commands import (
     activate_scenario,
     arm_areas,
     bypass_zone,
+    clear_call_queue,
     encode_pin,
     reset_alarm_memory,
     set_output,
+    stop_sirens,
 )
 from .protocol.config import (
     FIXED_OUTPUT_RECORD_LENGTH,
@@ -1344,6 +1346,17 @@ class SmartLivingPanel:
         return await self._command(
             lambda model: reset_alarm_memory(self._pin, areas, model)
         )
+
+    async def stop_sirens(self) -> CommandResult:
+        """Reset the alarm of every area the user code may use.
+
+        The vendor's "stop sirens": ending the alarms turns the sirens off.
+        """
+        return await self._command(lambda _model: stop_sirens(self._pin))
+
+    async def clear_call_queue(self) -> CommandResult:
+        """Clear the queue of telephone calls the panel has still to make."""
+        return await self._command(lambda _model: clear_call_queue(self._pin))
 
     async def bypass_zone(
         self, slot: int, *, bypass: bool, second_zone: bool = False

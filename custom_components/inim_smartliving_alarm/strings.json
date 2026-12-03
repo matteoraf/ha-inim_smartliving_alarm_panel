@@ -1139,6 +1139,12 @@
         },
         "reread_panel_configuration": {
           "name": "Re-read panel configuration"
+        },
+        "stop_sirens": {
+          "name": "Stop sirens and reset alarms"
+        },
+        "clear_call_queue": {
+          "name": "Clear call queue"
         }
       },
       "select": {

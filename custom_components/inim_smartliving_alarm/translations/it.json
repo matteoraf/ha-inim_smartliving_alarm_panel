@@ -1139,6 +1139,12 @@
         },
         "reread_panel_configuration": {
           "name": "Rileggi la configurazione della centrale"
+        },
+        "stop_sirens": {
+          "name": "Stop sirene e reset allarmi"
+        },
+        "clear_call_queue": {
+          "name": "Cancella coda telefonica"
         }
       },
       "select": {
