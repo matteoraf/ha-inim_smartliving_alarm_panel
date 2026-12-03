@@ -514,6 +514,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#faults" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Faults and supply voltage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#diagnostic-and-configuration-entities" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -793,6 +804,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#faults" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Faults and supply voltage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#diagnostic-and-configuration-entities" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -899,6 +921,11 @@
 <td><a href="#sensors">The panel's state</a></td>
 <td>sensors</td>
 <td>The event log, the active scenario, firmware and model</td>
+</tr>
+<tr>
+<td><a href="#faults">The panel's faults</a></td>
+<td>binary sensors, a sensor</td>
+<td>See the panel's faults, the tamper of its own box and its supply voltage</td>
 </tr>
 <tr>
 <td><a href="#panel-events">The panel's events</a></td>
@@ -1546,6 +1573,73 @@
 </tbody>
 </table>
 </details>
+<h2 id="faults">Faults and supply voltage<a class="headerlink" href="#faults" title="Permanent link">&para;</a></h2>
+<p>What the panel reports about itself: its faults, the tamper of its own box and its supply voltage. They are read with the panel state (every 60 seconds by default, see <a href="../options/#polling">Polling</a>) and after each command sent from Home Assistant.</p>
+<table>
+<thead>
+<tr>
+<th>ID ends with</th>
+<th>Name</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>binary_sensor.…_fault</code></td>
+<td>Fault</td>
+<td>on while the panel reports any of its faults</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_panel_open</code></td>
+<td>Panel open</td>
+<td>on while the panel's cover is open</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_panel_dislodged</code></td>
+<td>Panel dislodged</td>
+<td>on while the panel is off the wall</td>
+</tr>
+</tbody>
+</table>
+<p>Each fault also has a sensor of its own, on while the panel reports it: <em>Zone fuse fault</em>, <em>IBUS fuse fault</em>, <em>Battery failure</em>, <em>Mains failure</em>, <em>Telephone line down</em>, <em>Radio jamming</em>, <em>Low battery wireless zone</em>, <em>Wireless zone loss</em>, <em>GSM fault</em>, <em>Detector dusty</em>, <em>Zone fault</em>, <em>Siren fault</em>, <em>Tamper or device loss</em>, <em>Power supply fault</em> and <em>IP connection lost</em>. They are in the <em>Diagnostic</em> section of the device page, with <em>Supply voltage</em> and <em>Installer enabled</em> (see <a href="#diagnostic-and-configuration-entities">Diagnostic and configuration entities</a>).</p>
+<details class="note">
+<summary>The faults in detail</summary>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th>On</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>faults</code></td>
+<td>Fault</td>
+<td>the keys of the faults the panel reports, for example <code>[battery_failure, mains_failure]</code>; empty when there are none. They are the ends of the sensors' IDs, and the same keys as the <em>Faults</em> event entity's events where one exists</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>These sensors and the <em>Faults</em> event entity</strong>: the <a href="#panel-events">event entity</a> tells each fault when the panel logs it, when it starts and when it ends, within the event log's reading interval (10 seconds by default). These sensors show what the panel reports now. Trigger an automation on the event entity to act at once; use these sensors in conditions and on dashboards. The two can differ for a while: the installer may have turned off the logging of some events, and a fault that starts and ends between two reads only shows as events.</li>
+<li><strong>Telephone line down</strong> is reported only when the installer has turned on the supervision of the telephone line; <strong>GSM fault</strong> only on a panel with a GSM module. <strong>Low battery wireless zone</strong> and <strong>Wireless zone loss</strong> are on while at least one wireless zone has a low battery or is lost; <strong>Zone fault</strong> while zones of the <em>fault</em> type have a fault memory.</li>
+<li><strong>Tamper or device loss</strong> is on while the tamper or the loss of the panel or of a peripheral goes on; <strong>Panel open</strong> and <strong>Panel dislodged</strong> tell the panel's own tamper.</li>
+<li>
+<p><strong>Supply voltage</strong> is shown with one decimal and kept in the long-term statistics. The panel itself reports <em>Battery failure</em> and <em>Power supply fault</em>; for a threshold of your own, use a numeric state trigger, for example:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">triggers</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">trigger</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">numeric_state</span>
+<span class="w">    </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sensor.home_supply_voltage</span>
+<span class="w">    </span><span class="nt">below</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">12.5</span>
+<span class="w">    </span><span class="nt">for</span><span class="p">:</span><span class="w"> </span><span class="s">"00:10:00"</span>
+</code></pre></div>
+<p>Replace <code>sensor.home_supply_voltage</code> with your sensor's entity ID.</p>
+</li>
+<li>
+<p><strong>Installer enabled</strong>: the installer code works only while a user allows it (from a keypad or the Inim app).</p>
+</li>
+<li>These entities are not created for panels handled with the SmartLiving 1050's layout (other models, firmware 5.0x).</li>
+</ul>
+</details>
 <h2 id="diagnostic-and-configuration-entities">Diagnostic and configuration entities<a class="headerlink" href="#diagnostic-and-configuration-entities" title="Permanent link">&para;</a></h2>
 <p>These are shown in the <em>Diagnostic</em> and <em>Configuration</em> sections of the device page.</p>
 <table>
@@ -1591,6 +1685,91 @@
 <td><code>binary_sensor.…_refuses_arming_with_zones_not_ready</code></td>
 <td>Refuses arming with zones not ready</td>
 <td>on when the installer set the panel to refuse arming with zones not ready</td>
+</tr>
+<tr>
+<td><code>sensor.…_supply_voltage</code></td>
+<td>Supply voltage</td>
+<td>the panel's supply voltage, in volts</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_installer_enabled</code></td>
+<td>Installer enabled</td>
+<td>on while the user allows the installer code</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_zone_fuse_fault</code></td>
+<td>Zone fuse fault</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_ibus_fuse_fault</code></td>
+<td>IBUS fuse fault</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_battery_failure</code></td>
+<td>Battery failure</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_mains_failure</code></td>
+<td>Mains failure</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_telephone_line_down</code></td>
+<td>Telephone line down</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_radio_jamming</code></td>
+<td>Radio jamming</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_low_battery_wireless_zone</code></td>
+<td>Low battery wireless zone</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_wireless_zone_loss</code></td>
+<td>Wireless zone loss</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_gsm_fault</code></td>
+<td>GSM fault</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_detector_dusty</code></td>
+<td>Detector dusty</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_zone_fault</code></td>
+<td>Zone fault</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_siren_fault</code></td>
+<td>Siren fault</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_tamper_or_device_loss</code></td>
+<td>Tamper or device loss</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_power_supply_fault</code></td>
+<td>Power supply fault</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_ip_connection_lost</code></td>
+<td>IP connection lost</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
 </tr>
 <tr>
 <td><code>select.…_diagnostics_level</code></td>

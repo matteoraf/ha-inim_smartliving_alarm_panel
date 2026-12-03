@@ -1115,6 +1115,10 @@
 <td>Six event entities per panel tell the panel's events as it logs them</td>
 <td>Nothing; use them in automations if you like</td>
 </tr>
+<tr>
+<td>New sensors for the panel's faults, the tamper of its own box, its supply voltage and whether the installer code is allowed</td>
+<td>Nothing</td>
+</tr>
 </tbody>
 </table>
 <details class="note">
@@ -1133,6 +1137,7 @@
 <li><strong>Keypad thermostats are new</strong> (<a href="../entities/#thermostats">Thermostats</a>): each keypad that reports a room temperature gets a climate entity (off, heat or cool; the panel's manual, daily program, weekly program and antifreeze modes as presets) and a temperature sensor. At the first start, once the integration is running, it checks which keypads report a temperature, ticks their thermostats in the options and adds their entities. A keypad whose thermostat you don't use gets one too: untick it in the options to remove its entities. Changes from Home Assistant set only the mode, the season and the manual setpoint; the programs are not changed.</li>
 <li><strong>The event log names every event</strong> (<a href="../entities/#sensors">Sensors</a>). Before, only the most common ones had a description and the others showed as <em>Unknown Action</em>. <code>description</code> now uses the names the panel gives its events, in English: for example <em>Area armed in away mode</em> (was <em>Area(s) Armed</em>), <em>Area disarmed</em> (<em>Area(s) Disarmed</em>), <em>Zone bypassed (ended)</em> (<em>End of Zone Excluded</em>), <em>Scenario activated</em> (<em>Scenario Activated</em>). New keys tell the event's key (<code>event</code>, the same in every language), its code, whether it ended, how it happened (<code>via</code>), and what it is about (a keypad, a timer, an expander…); <code>description_local</code> gives the description in Home Assistant's language. An area armed by a command zone or a timer now says so, where before the zone's number was shown as a user code or the timer as a reader. When an event has no user code, key, keypad or reader, <code>authorized_by</code>, <code>device</code>, <code>authorized_id</code> and <code>device_id</code> are left out: before, they read <code>-</code> or <code>ff</code>. The <code>event_log</code> list itself is no longer kept in Home Assistant's history.</li>
 <li><strong>The panel's events reach Home Assistant as they happen</strong> (<a href="../entities/#panel-events">Panel events</a>): six event entities per panel (<em>Alarms</em>, <em>Tamper</em>, <em>Faults</em>, <em>Arming</em>, <em>Bypass</em>, <em>Access</em>) tell each event the panel logs, with the zone, the areas and who did it, and can trigger automations. Only events logged from then on are told; the event log sensor and the two existing events do not change.</li>
+<li><strong>The panel's faults are new sensors</strong> (<a href="../entities/#faults">Faults and supply voltage</a>): <em>Fault</em>, on while the panel reports any fault, one diagnostic sensor per fault (such as <em>Mains failure</em> or <em>Battery failure</em>), <em>Panel open</em> and <em>Panel dislodged</em> for the tamper of the panel's own box, <em>Supply voltage</em> and <em>Installer enabled</em>. They are read with the panel state, every 60 seconds by default. They are not created for panels handled with the SmartLiving 1050's layout (other models, firmware 5.0x).</li>
 </ul>
 </details>
 <h2 id="from-040b1-or-040b2">From 0.4.0b1 or 0.4.0b2<a class="headerlink" href="#from-040b1-or-040b2" title="Permanent link">&para;</a></h2>
