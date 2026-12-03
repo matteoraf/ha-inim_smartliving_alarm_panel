@@ -514,6 +514,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#faults" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Guasti e tensione di alimentazione
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#diagnostic-and-configuration-entities" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -793,6 +804,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#faults" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Guasti e tensione di alimentazione
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#diagnostic-and-configuration-entities" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -899,6 +921,11 @@
 <td><a href="#sensors">Lo stato della centrale</a></td>
 <td>sensori</td>
 <td>Il registro eventi, lo scenario attivo, firmware e modello</td>
+</tr>
+<tr>
+<td><a href="#faults">I guasti della centrale</a></td>
+<td>sensori binari, un sensore</td>
+<td>Vedere i guasti della centrale, la manomissione del suo contenitore e la sua tensione di alimentazione</td>
 </tr>
 <tr>
 <td><a href="#panel-events">Gli eventi della centrale</a></td>
@@ -1546,6 +1573,73 @@
 </tbody>
 </table>
 </details>
+<h2 id="faults">Guasti e tensione di alimentazione<a class="headerlink" href="#faults" title="Permanent link">&para;</a></h2>
+<p>Quello che la centrale riporta su sé stessa: i suoi guasti, la manomissione del suo contenitore e la sua tensione di alimentazione. Vengono letti con lo stato della centrale (ogni 60 secondi per impostazione predefinita, vedi <a href="../options/#polling">Aggiornamento</a>) e dopo ogni comando inviato da Home Assistant.</p>
+<table>
+<thead>
+<tr>
+<th>L'ID finisce con</th>
+<th>Nome</th>
+<th>Stato</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>binary_sensor.…_fault</code></td>
+<td>Guasto</td>
+<td>acceso mentre la centrale riporta uno qualsiasi dei suoi guasti</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_panel_open</code></td>
+<td>Centrale aperta</td>
+<td>acceso mentre il coperchio della centrale è aperto</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_panel_dislodged</code></td>
+<td>Centrale rimossa (antistrappo)</td>
+<td>acceso mentre la centrale è staccata dal muro</td>
+</tr>
+</tbody>
+</table>
+<p>Ogni guasto ha anche un suo sensore, acceso mentre la centrale lo riporta: <em>Guasto fusibile zone</em>, <em>Guasto fusibile IBUS</em>, <em>Batteria inefficiente</em>, <em>Mancanza rete a.c.</em>, <em>Guasto linea telefonica</em>, <em>Oscuramento radio</em>, <em>Batteria bassa zona wireless</em>, <em>Scomparsa zona wireless</em>, <em>Guasto GSM</em>, <em>Sensore fumo sporco</em>, <em>Guasto zona</em>, <em>Guasto sirena</em>, <em>Manomissione o scomparsa periferica</em>, <em>Guasto alimentatore</em> e <em>Connessione IP persa</em>. Sono nella sezione <em>Diagnostica</em> della pagina del dispositivo, con <em>Tensione di alimentazione</em> e <em>Installatore abilitato</em> (vedi <a href="#diagnostic-and-configuration-entities">Entità di diagnostica e di configurazione</a>).</p>
+<details class="note">
+<summary>I guasti nel dettaglio</summary>
+<table>
+<thead>
+<tr>
+<th>Attributo</th>
+<th>Su</th>
+<th>Valori</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>faults</code></td>
+<td>Guasto</td>
+<td>le chiavi dei guasti che la centrale riporta, per esempio <code>[battery_failure, mains_failure]</code>; vuoto quando non ce ne sono. Sono le parti finali degli ID dei sensori, e le stesse chiavi degli eventi dell'entità evento <em>Guasti</em> dove ne esiste uno</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Questi sensori e l'entità evento <em>Guasti</em></strong>: l'<a href="#panel-events">entità evento</a> riporta ogni guasto quando la centrale lo registra, quando inizia e quando finisce, entro l'intervallo di lettura del registro eventi (10 secondi per impostazione predefinita). Questi sensori mostrano quello che la centrale riporta adesso. Usa l'entità evento come attivatore di un'automazione per agire subito; usa questi sensori nelle condizioni e nelle dashboard. I due possono differire per un po': l'installatore può aver disattivato la registrazione di alcuni eventi, e un guasto che inizia e finisce tra due letture compare solo come eventi.</li>
+<li><strong>Guasto linea telefonica</strong> viene riportato solo quando l'installatore ha attivato la supervisione della linea telefonica; <strong>Guasto GSM</strong> solo su una centrale con un modulo GSM. <strong>Batteria bassa zona wireless</strong> e <strong>Scomparsa zona wireless</strong> sono accesi mentre almeno una zona wireless ha la batteria bassa o è scomparsa; <strong>Guasto zona</strong> mentre zone di tipo <em>guasto</em> hanno una memoria di guasto.</li>
+<li><strong>Manomissione o scomparsa periferica</strong> è acceso mentre è in corso la manomissione o la scomparsa della centrale o di una periferica; <strong>Centrale aperta</strong> e <strong>Centrale rimossa (antistrappo)</strong> riportano la manomissione della centrale stessa.</li>
+<li>
+<p><strong>Tensione di alimentazione</strong> è mostrata con un decimale e conservata nelle statistiche a lungo termine. La centrale stessa riporta <em>Batteria inefficiente</em> e <em>Guasto alimentatore</em>; per una soglia tua, usa un attivatore di stato numerico, per esempio:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">triggers</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">trigger</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">numeric_state</span>
+<span class="w">    </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sensor.home_supply_voltage</span>
+<span class="w">    </span><span class="nt">below</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">12.5</span>
+<span class="w">    </span><span class="nt">for</span><span class="p">:</span><span class="w"> </span><span class="s">"00:10:00"</span>
+</code></pre></div>
+<p>Sostituisci <code>sensor.home_supply_voltage</code> con l'ID entità del tuo sensore.</p>
+</li>
+<li>
+<p><strong>Installatore abilitato</strong>: il codice installatore funziona solo mentre un utente lo consente (da una tastiera o dall'app Inim).</p>
+</li>
+<li>Queste entità non vengono create per le centrali gestite con lo schema della SmartLiving 1050 (altri modelli, firmware 5.0x).</li>
+</ul>
+</details>
 <h2 id="diagnostic-and-configuration-entities">Entità di diagnostica e di configurazione<a class="headerlink" href="#diagnostic-and-configuration-entities" title="Permanent link">&para;</a></h2>
 <p>Compaiono nelle sezioni <em>Diagnostica</em> e <em>Configurazione</em> della pagina del dispositivo.</p>
 <table>
@@ -1591,6 +1685,91 @@
 <td><code>binary_sensor.…_refuses_arming_with_zones_not_ready</code></td>
 <td>Rifiuta l'inserimento con zone non pronte</td>
 <td>acceso quando l'installatore ha impostato la centrale per rifiutare l'inserimento con zone non pronte</td>
+</tr>
+<tr>
+<td><code>sensor.…_supply_voltage</code></td>
+<td>Tensione di alimentazione</td>
+<td>la tensione di alimentazione della centrale, in volt</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_installer_enabled</code></td>
+<td>Installatore abilitato</td>
+<td>acceso mentre l'utente consente il codice installatore</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_zone_fuse_fault</code></td>
+<td>Guasto fusibile zone</td>
+<td>acceso mentre la centrale riporta questo guasto (vedi <a href="#faults">Guasti e tensione di alimentazione</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_ibus_fuse_fault</code></td>
+<td>Guasto fusibile IBUS</td>
+<td>acceso mentre la centrale riporta questo guasto (vedi <a href="#faults">Guasti e tensione di alimentazione</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_battery_failure</code></td>
+<td>Batteria inefficiente</td>
+<td>acceso mentre la centrale riporta questo guasto (vedi <a href="#faults">Guasti e tensione di alimentazione</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_mains_failure</code></td>
+<td>Mancanza rete a.c.</td>
+<td>acceso mentre la centrale riporta questo guasto (vedi <a href="#faults">Guasti e tensione di alimentazione</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_telephone_line_down</code></td>
+<td>Guasto linea telefonica</td>
+<td>acceso mentre la centrale riporta questo guasto (vedi <a href="#faults">Guasti e tensione di alimentazione</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_radio_jamming</code></td>
+<td>Oscuramento radio</td>
+<td>acceso mentre la centrale riporta questo guasto (vedi <a href="#faults">Guasti e tensione di alimentazione</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_low_battery_wireless_zone</code></td>
+<td>Batteria bassa zona wireless</td>
+<td>acceso mentre la centrale riporta questo guasto (vedi <a href="#faults">Guasti e tensione di alimentazione</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_wireless_zone_loss</code></td>
+<td>Scomparsa zona wireless</td>
+<td>acceso mentre la centrale riporta questo guasto (vedi <a href="#faults">Guasti e tensione di alimentazione</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_gsm_fault</code></td>
+<td>Guasto GSM</td>
+<td>acceso mentre la centrale riporta questo guasto (vedi <a href="#faults">Guasti e tensione di alimentazione</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_detector_dusty</code></td>
+<td>Sensore fumo sporco</td>
+<td>acceso mentre la centrale riporta questo guasto (vedi <a href="#faults">Guasti e tensione di alimentazione</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_zone_fault</code></td>
+<td>Guasto zona</td>
+<td>acceso mentre la centrale riporta questo guasto (vedi <a href="#faults">Guasti e tensione di alimentazione</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_siren_fault</code></td>
+<td>Guasto sirena</td>
+<td>acceso mentre la centrale riporta questo guasto (vedi <a href="#faults">Guasti e tensione di alimentazione</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_tamper_or_device_loss</code></td>
+<td>Manomissione o scomparsa periferica</td>
+<td>acceso mentre la centrale riporta questo guasto (vedi <a href="#faults">Guasti e tensione di alimentazione</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_power_supply_fault</code></td>
+<td>Guasto alimentatore</td>
+<td>acceso mentre la centrale riporta questo guasto (vedi <a href="#faults">Guasti e tensione di alimentazione</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_ip_connection_lost</code></td>
+<td>Connessione IP persa</td>
+<td>acceso mentre la centrale riporta questo guasto (vedi <a href="#faults">Guasti e tensione di alimentazione</a>)</td>
 </tr>
 <tr>
 <td><code>select.…_diagnostics_level</code></td>
