@@ -13,6 +13,7 @@ Your panel appears in Home Assistant as one device, named as you chose at setup.
 | [Each output](#outputs) | a switch, or a light for dimmers | Switch or dim the output |
 | [Each keypad thermostat](#thermostats) | a climate entity, a temperature sensor | Set the temperature, heat or cool, the program; see the room temperature |
 | [The panel's state](#sensors) | sensors | The event log, the active scenario, firmware and model |
+| [The panel's faults](#faults) | binary sensors, a sensor | See the panel's faults, the tamper of its own box and its supply voltage |
 | [The panel's events](#panel-events) | six event entities | Alarms, tamper, faults, arming, bypass and access, as the panel logs them: triggers for automations |
 | [Diagnostics](#diagnostic-and-configuration-entities) | sensors, binary sensors, a select, a button, a switch | The user code, the devices found, programming mode, system reports, re-reading the configuration, slow polling mode |
 
@@ -228,6 +229,42 @@ The events and their keys are in the sensor's attributes: open the sensor, then 
     | `active_scenario_index` | the index alone; empty when no scenario matches |
     | `raw_active_scenario_hex` | the panel's raw value |
 
+## Faults and supply voltage { #faults }
+
+What the panel reports about itself: its faults, the tamper of its own box and its supply voltage. They are read with the panel state (every 60 seconds by default, see [Polling](options.md#polling)) and after each command sent from Home Assistant.
+
+| ID ends with | Name | State |
+|---|---|---|
+| `binary_sensor.…_fault` | Fault | on while the panel reports any of its faults |
+| `binary_sensor.…_panel_open` | Panel open | on while the panel's cover is open |
+| `binary_sensor.…_panel_dislodged` | Panel dislodged | on while the panel is off the wall |
+
+Each fault also has a sensor of its own, on while the panel reports it: *Zone fuse fault*, *IBUS fuse fault*, *Battery failure*, *Mains failure*, *Telephone line down*, *Radio jamming*, *Low battery wireless zone*, *Wireless zone loss*, *GSM fault*, *Detector dusty*, *Zone fault*, *Siren fault*, *Tamper or device loss*, *Power supply fault* and *IP connection lost*. They are in the *Diagnostic* section of the device page, with *Supply voltage* and *Installer enabled* (see [Diagnostic and configuration entities](#diagnostic-and-configuration-entities)).
+
+??? note "The faults in detail"
+
+    | Attribute | On | Values |
+    |---|---|---|
+    | `faults` | Fault | the keys of the faults the panel reports, for example `[battery_failure, mains_failure]`; empty when there are none. They are the ends of the sensors' IDs, and the same keys as the *Faults* event entity's events where one exists |
+
+    *   **These sensors and the *Faults* event entity**: the [event entity](#panel-events) tells each fault when the panel logs it, when it starts and when it ends, within the event log's reading interval (10 seconds by default). These sensors show what the panel reports now. Trigger an automation on the event entity to act at once; use these sensors in conditions and on dashboards. The two can differ for a while: the installer may have turned off the logging of some events, and a fault that starts and ends between two reads only shows as events.
+    *   **Telephone line down** is reported only when the installer has turned on the supervision of the telephone line; **GSM fault** only on a panel with a GSM module. **Low battery wireless zone** and **Wireless zone loss** are on while at least one wireless zone has a low battery or is lost; **Zone fault** while zones of the *fault* type have a fault memory.
+    *   **Tamper or device loss** is on while the tamper or the loss of the panel or of a peripheral goes on; **Panel open** and **Panel dislodged** tell the panel's own tamper.
+    *   **Supply voltage** is shown with one decimal and kept in the long-term statistics. The panel itself reports *Battery failure* and *Power supply fault*; for a threshold of your own, use a numeric state trigger, for example:
+
+        ```yaml
+        triggers:
+          - trigger: numeric_state
+            entity_id: sensor.home_supply_voltage
+            below: 12.5
+            for: "00:10:00"
+        ```
+
+        Replace `sensor.home_supply_voltage` with your sensor's entity ID.
+
+    *   **Installer enabled**: the installer code works only while a user allows it (from a keypad or the Inim app).
+    *   These entities are not created for panels handled with the SmartLiving 1050's layout (other models, firmware 5.0x).
+
 ## Diagnostic and configuration entities { #diagnostic-and-configuration-entities }
 
 These are shown in the *Diagnostic* and *Configuration* sections of the device page.
@@ -241,6 +278,23 @@ These are shown in the *Diagnostic* and *Configuration* sections of the device p
 | `sensor.…_peripherals` | Peripherals | how many keypads, readers, expanders and sirens are enabled |
 | `binary_sensor.…_programming_mode` | Programming mode | on while the panel is in programming mode |
 | `binary_sensor.…_refuses_arming_with_zones_not_ready` | Refuses arming with zones not ready | on when the installer set the panel to refuse arming with zones not ready |
+| `sensor.…_supply_voltage` | Supply voltage | the panel's supply voltage, in volts |
+| `binary_sensor.…_installer_enabled` | Installer enabled | on while the user allows the installer code |
+| `binary_sensor.…_zone_fuse_fault` | Zone fuse fault | on while the panel reports this fault (see [Faults and supply voltage](#faults)) |
+| `binary_sensor.…_ibus_fuse_fault` | IBUS fuse fault | on while the panel reports this fault (see [Faults and supply voltage](#faults)) |
+| `binary_sensor.…_battery_failure` | Battery failure | on while the panel reports this fault (see [Faults and supply voltage](#faults)) |
+| `binary_sensor.…_mains_failure` | Mains failure | on while the panel reports this fault (see [Faults and supply voltage](#faults)) |
+| `binary_sensor.…_telephone_line_down` | Telephone line down | on while the panel reports this fault (see [Faults and supply voltage](#faults)) |
+| `binary_sensor.…_radio_jamming` | Radio jamming | on while the panel reports this fault (see [Faults and supply voltage](#faults)) |
+| `binary_sensor.…_low_battery_wireless_zone` | Low battery wireless zone | on while the panel reports this fault (see [Faults and supply voltage](#faults)) |
+| `binary_sensor.…_wireless_zone_loss` | Wireless zone loss | on while the panel reports this fault (see [Faults and supply voltage](#faults)) |
+| `binary_sensor.…_gsm_fault` | GSM fault | on while the panel reports this fault (see [Faults and supply voltage](#faults)) |
+| `binary_sensor.…_detector_dusty` | Detector dusty | on while the panel reports this fault (see [Faults and supply voltage](#faults)) |
+| `binary_sensor.…_zone_fault` | Zone fault | on while the panel reports this fault (see [Faults and supply voltage](#faults)) |
+| `binary_sensor.…_siren_fault` | Siren fault | on while the panel reports this fault (see [Faults and supply voltage](#faults)) |
+| `binary_sensor.…_tamper_or_device_loss` | Tamper or device loss | on while the panel reports this fault (see [Faults and supply voltage](#faults)) |
+| `binary_sensor.…_power_supply_fault` | Power supply fault | on while the panel reports this fault (see [Faults and supply voltage](#faults)) |
+| `binary_sensor.…_ip_connection_lost` | IP connection lost | on while the panel reports this fault (see [Faults and supply voltage](#faults)) |
 | `select.…_diagnostics_level` | Diagnostics level | Redacted, Full, Full confidential; disabled by default |
 | `switch.…_slow_polling_mode` | Slow polling mode | on while the panel is read every 30 seconds by default (**Reading interval in slow polling mode**), so that other apps can connect to the board; SmartLAN/SI only (see [Slow polling mode](options.md#slow-polling-mode)) |
 

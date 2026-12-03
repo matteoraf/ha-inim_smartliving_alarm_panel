@@ -202,8 +202,120 @@ def test_panel_state(
     assert state.voice_board_present is voice_board
 
 
+_PANEL_STATE_FLAGS = (
+    "installer_enabled",
+    "panel_dislodged",
+    "panel_open",
+    "restart_unacknowledged",
+    "no_area_armed",
+    "internet_enabled",
+    "service_jumper",
+    "programming",
+)
+
+
+@pytest.mark.parametrize(
+    ("byte", "bit", "flag"),
+    [
+        (0, 1, "installer_enabled"),
+        (0, 4, "panel_dislodged"),
+        (0, 5, "panel_open"),
+        (1, 2, "restart_unacknowledged"),
+        (1, 3, "no_area_armed"),
+        (1, 4, "internet_enabled"),
+        (1, 5, "service_jumper"),
+        (1, 6, "programming"),
+    ],
+)
+def test_panel_state_each_flag(byte: int, bit: int, flag: str) -> None:
+    """Each flag alone sets only its own field (bit 7 of byte 1 is clear:
+    the voice board is present)."""
+    data = bytearray(2)
+    data[byte] = 1 << bit
+    state = decode_panel_state(bytes(data))
+    assert {f for f in _PANEL_STATE_FLAGS if getattr(state, f)} == {flag}
+    assert state.voice_board_present
+
+
+@pytest.mark.parametrize(
+    "bit", [(0, 0), (0, 2), (0, 3), (0, 6), (0, 7), (1, 0), (1, 1)]
+)
+def test_panel_state_other_bits_decode_nothing(bit: tuple[int, int]) -> None:
+    """Bits never set by firmware 6, the start-up sample and the bus exchange
+    bit set no flag; they stay in raw."""
+    data = bytearray(2)
+    data[bit[0]] = 1 << bit[1]
+    state = decode_panel_state(bytes(data))
+    assert not any(getattr(state, f) for f in _PANEL_STATE_FLAGS)
+    assert state.voice_board_present
+    assert state.raw == bytes(data)
+
+
+def test_panel_state_as_read_on_a_real_panel() -> None:
+    """0a 1c, read on a 1050 with firmware 6.07 at rest: the installer
+    enabled, a restart after programming not acknowledged, no area armed,
+    the internet option on; 0a 14 with an area armed."""
+    idle = decode_panel_state(bytes.fromhex("0a1c"))
+    assert idle.installer_enabled
+    assert idle.restart_unacknowledged
+    assert idle.no_area_armed
+    assert idle.internet_enabled
+    assert not idle.panel_open
+    assert not idle.panel_dislodged
+    assert not idle.service_jumper
+    assert not idle.programming
+    armed = decode_panel_state(bytes.fromhex("0a14"))
+    assert not armed.no_area_armed
+    assert armed.installer_enabled
+
+
+# Each fault's (byte, bit) in the faults register
+_FAULT_POSITIONS = {
+    Fault.ZONE_FUSE_FAULT: (0, 0),
+    Fault.IBUS_FUSE_FAULT: (0, 1),
+    Fault.BATTERY_FAILURE: (0, 2),
+    Fault.MAINS_FAILURE: (0, 3),
+    Fault.TELEPHONE_LINE_DOWN: (0, 4),
+    Fault.RADIO_JAMMING: (0, 5),
+    Fault.LOW_BATTERY_WIRELESS_ZONE: (0, 6),
+    Fault.WIRELESS_ZONE_LOSS: (0, 7),
+    Fault.GSM_FAULT: (1, 0),
+    Fault.DETECTOR_DUSTY: (1, 1),
+    Fault.ZONE_FAULT: (1, 2),
+    Fault.SIREN_FAULT: (1, 3),
+    Fault.TAMPER_OR_DEVICE_LOSS: (1, 4),
+    Fault.POWER_SUPPLY_FAULT: (1, 5),
+    Fault.IP_CONNECTION_LOST: (1, 6),
+    Fault.KEYPAD_FAULT: (1, 7),
+}
+
+
+def test_every_fault_has_a_position() -> None:
+    """The 16 bits of bytes 0-1, one fault each."""
+    assert set(_FAULT_POSITIONS) == set(Fault)
+    assert len(set(_FAULT_POSITIONS.values())) == 16
+
+
+@pytest.mark.parametrize(("fault", "position"), list(_FAULT_POSITIONS.items()))
+def test_each_fault_bit(fault: Fault, position: tuple[int, int]) -> None:
+    """One bit set gives exactly its fault."""
+    data = bytearray(6)
+    data[position[0]] = 1 << position[1]
+    assert decode_faults(bytes(data)).active == {fault}
+
+
+@pytest.mark.parametrize("byte", [4, 5])
+def test_panel_state_bytes_are_not_faults(byte: int) -> None:
+    """Bytes 4-5 are the panel state flags: no bit there is a fault, also
+    not the bits older tools read as reader, keypad or expansion tamper,
+    which firmware 6 never sets."""
+    data = bytearray(6)
+    data[byte] = 0xFF
+    assert decode_faults(bytes(data)).active == frozenset()
+
+
 def test_faults_and_voltage() -> None:
-    """Fault bits from bytes 0, 1, 4 and 5; supply voltage from bytes 2-3."""
+    """Faults from bytes 0-1; supply voltage from bytes 2-3."""
     idle = decode_faults(panel_1050().ram_read(c.RAM_FAULTS, c.FAULTS_LENGTH))
     assert idle.active == frozenset()
     assert idle.supply_voltage == 13.8
@@ -211,14 +323,20 @@ def test_faults_and_voltage() -> None:
     data = bytes((0b1001, 0b100000)) + (800).to_bytes(2, "little") + bytes((0x30, 0x01))
     faults = decode_faults(data)
     assert faults.active == {
-        Fault.ZONE_FUSE,
-        Fault.MAINS,
-        Fault.POWER_SUPPLY,
-        Fault.PANEL_DISLODGED,
-        Fault.PANEL_OPEN,
-        Fault.EXPANSION_TAMPER,
+        Fault.ZONE_FUSE_FAULT,
+        Fault.MAINS_FAILURE,
+        Fault.POWER_SUPPLY_FAULT,
     }
     assert faults.supply_voltage == 12.13
+
+
+@pytest.mark.parametrize(
+    ("raw", "volts"), [(0, 0.0), (910, 13.8), (800, 12.13), (0xFFFF, 993.51)]
+)
+def test_supply_voltage(raw: int, volts: float) -> None:
+    """Bytes 2-3, little endian, times 0.01516 V, to two decimals."""
+    data = bytes(2) + raw.to_bytes(2, "little") + bytes(2)
+    assert decode_faults(data).supply_voltage == volts
 
 
 @pytest.mark.parametrize(

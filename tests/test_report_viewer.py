@@ -738,7 +738,7 @@ def test_header_and_headline() -> None:
         "status": {
             "areas": {"modes": {"1": "disarmed", "2": "total"}},
             "zone_states": ["standby", "alarm"],
-            "faults": {"active": ["battery"]},
+            "faults": {"active": ["battery_failure"]},
             "cloud": {"configured": "yes"},
         },
     }

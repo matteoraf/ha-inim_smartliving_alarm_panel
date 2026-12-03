@@ -25,6 +25,8 @@ At a glance
 
 *   The keypads' thermostats: mode, season and temperature, and each keypad's room temperature.
 
+*   The panel's faults, the tamper of its own box and its supply voltage.
+
 *   The panel's event log, with the names programmed on the panel.
 
 *   Local connection through a SmartLAN/SI board, or a SmartLAN/G board.

@@ -65,7 +65,7 @@ The integration reads the panel's state in parts, each at its own interval, in s
 | **Areas and active scenario** | the alarm panel, area switches and sensors, arming mode selects, the active scenario sensors | 2 |
 | **Zone bypass and dimmer levels** | *Zone N included* switches, the zones' `test` attribute, the brightness of dimmers | 30 |
 | **Event log** | the event log sensor | 10 |
-| **Panel state** | the *Programming mode* sensor | 60 |
+| **Panel state** | the *Programming mode*, fault, panel tamper, *Installer enabled* and *Supply voltage* sensors | 60 |
 | **Thermostats** | the thermostats and the keypad temperature sensors | 60 |
 
 *   After a command sent from Home Assistant (arming, a scenario, a bypass, an output), every part is read at once, whatever its interval.
@@ -130,7 +130,7 @@ With a SmartLAN/SI board, the panel's device page has a **Slow polling mode** sw
 | **Areas and active scenario** | Polling | 0.5 to 60 | 2 | Seconds between reads of the areas and the active scenario. |
 | **Zone bypass and dimmer levels** | Polling | 5 to 300 | 30 | Seconds between reads of the zone bypass and test flags and the dimmer levels. |
 | **Event log** | Polling | 1 to 300 | 10 | Seconds between reads of the event log. |
-| **Panel state** | Polling | 10 to 600 | 60 | Seconds between reads of the panel state (programming mode). |
+| **Panel state** | Polling | 10 to 600 | 60 | Seconds between reads of the panel state (programming mode, faults, the panel's tamper, supply voltage). |
 | **Thermostats** | Polling | 10 to 600 | 60 | Seconds between reads of the keypads' thermostats and temperatures; only with a thermostat imported. |
 | **Reading interval in slow polling mode** | Polling (SmartLAN/SI) | 10 to 300 | 30 | Seconds between reads of the whole panel while [slow polling mode](#slow-polling-mode) is on. |
 | **Turn off slow polling mode after** | Polling (SmartLAN/SI) | 0 to 1440 | 60 | Minutes after which slow polling mode turns itself off; 0 keeps it on until you turn it off. |

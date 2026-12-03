@@ -13,6 +13,7 @@ La tua centrale compare in Home Assistant come un dispositivo, con il nome che h
 | [Ogni uscita](#outputs) | un interruttore, o una luce per i dimmer | Accendere e spegnere l'uscita, o regolarla |
 | [Il termostato di ogni tastiera](#thermostats) | un'entità clima, un sensore di temperatura | Impostare la temperatura, il riscaldamento o il raffrescamento, il programma; vedere la temperatura ambiente |
 | [Lo stato della centrale](#sensors) | sensori | Il registro eventi, lo scenario attivo, firmware e modello |
+| [I guasti della centrale](#faults) | sensori binari, un sensore | Vedere i guasti della centrale, la manomissione del suo contenitore e la sua tensione di alimentazione |
 | [Gli eventi della centrale](#panel-events) | sei entità evento | Allarmi, manomissioni, guasti, inserimenti, esclusioni e accessi, come la centrale li registra: attivatori per le automazioni |
 | [Diagnostica](#diagnostic-and-configuration-entities) | sensori, sensori binari, un selettore, un pulsante, un interruttore | Il codice utente, i dispositivi trovati, la modalità programmazione, i report di sistema, la rilettura della configurazione, la modalità aggiornamento lento |
 
@@ -228,6 +229,42 @@ Gli eventi e le loro chiavi sono negli attributi del sensore: apri il sensore, p
     | `active_scenario_index` | solo l'indice; vuoto quando nessuno scenario corrisponde |
     | `raw_active_scenario_hex` | il valore grezzo della centrale |
 
+## Guasti e tensione di alimentazione { #faults }
+
+Quello che la centrale riporta su sé stessa: i suoi guasti, la manomissione del suo contenitore e la sua tensione di alimentazione. Vengono letti con lo stato della centrale (ogni 60 secondi per impostazione predefinita, vedi [Aggiornamento](options.md#polling)) e dopo ogni comando inviato da Home Assistant.
+
+| L'ID finisce con | Nome | Stato |
+|---|---|---|
+| `binary_sensor.…_fault` | Guasto | acceso mentre la centrale riporta uno qualsiasi dei suoi guasti |
+| `binary_sensor.…_panel_open` | Centrale aperta | acceso mentre il coperchio della centrale è aperto |
+| `binary_sensor.…_panel_dislodged` | Centrale rimossa (antistrappo) | acceso mentre la centrale è staccata dal muro |
+
+Ogni guasto ha anche un suo sensore, acceso mentre la centrale lo riporta: *Guasto fusibile zone*, *Guasto fusibile IBUS*, *Batteria inefficiente*, *Mancanza rete a.c.*, *Guasto linea telefonica*, *Oscuramento radio*, *Batteria bassa zona wireless*, *Scomparsa zona wireless*, *Guasto GSM*, *Sensore fumo sporco*, *Guasto zona*, *Guasto sirena*, *Manomissione o scomparsa periferica*, *Guasto alimentatore* e *Connessione IP persa*. Sono nella sezione *Diagnostica* della pagina del dispositivo, con *Tensione di alimentazione* e *Installatore abilitato* (vedi [Entità di diagnostica e di configurazione](#diagnostic-and-configuration-entities)).
+
+??? note "I guasti nel dettaglio"
+
+    | Attributo | Su | Valori |
+    |---|---|---|
+    | `faults` | Guasto | le chiavi dei guasti che la centrale riporta, per esempio `[battery_failure, mains_failure]`; vuoto quando non ce ne sono. Sono le parti finali degli ID dei sensori, e le stesse chiavi degli eventi dell'entità evento *Guasti* dove ne esiste uno |
+
+    *   **Questi sensori e l'entità evento *Guasti***: l'[entità evento](#panel-events) riporta ogni guasto quando la centrale lo registra, quando inizia e quando finisce, entro l'intervallo di lettura del registro eventi (10 secondi per impostazione predefinita). Questi sensori mostrano quello che la centrale riporta adesso. Usa l'entità evento come attivatore di un'automazione per agire subito; usa questi sensori nelle condizioni e nelle dashboard. I due possono differire per un po': l'installatore può aver disattivato la registrazione di alcuni eventi, e un guasto che inizia e finisce tra due letture compare solo come eventi.
+    *   **Guasto linea telefonica** viene riportato solo quando l'installatore ha attivato la supervisione della linea telefonica; **Guasto GSM** solo su una centrale con un modulo GSM. **Batteria bassa zona wireless** e **Scomparsa zona wireless** sono accesi mentre almeno una zona wireless ha la batteria bassa o è scomparsa; **Guasto zona** mentre zone di tipo *guasto* hanno una memoria di guasto.
+    *   **Manomissione o scomparsa periferica** è acceso mentre è in corso la manomissione o la scomparsa della centrale o di una periferica; **Centrale aperta** e **Centrale rimossa (antistrappo)** riportano la manomissione della centrale stessa.
+    *   **Tensione di alimentazione** è mostrata con un decimale e conservata nelle statistiche a lungo termine. La centrale stessa riporta *Batteria inefficiente* e *Guasto alimentatore*; per una soglia tua, usa un attivatore di stato numerico, per esempio:
+
+        ```yaml
+        triggers:
+          - trigger: numeric_state
+            entity_id: sensor.home_supply_voltage
+            below: 12.5
+            for: "00:10:00"
+        ```
+
+        Sostituisci `sensor.home_supply_voltage` con l'ID entità del tuo sensore.
+
+    *   **Installatore abilitato**: il codice installatore funziona solo mentre un utente lo consente (da una tastiera o dall'app Inim).
+    *   Queste entità non vengono create per le centrali gestite con lo schema della SmartLiving 1050 (altri modelli, firmware 5.0x).
+
 ## Entità di diagnostica e di configurazione { #diagnostic-and-configuration-entities }
 
 Compaiono nelle sezioni *Diagnostica* e *Configurazione* della pagina del dispositivo.
@@ -241,6 +278,23 @@ Compaiono nelle sezioni *Diagnostica* e *Configurazione* della pagina del dispos
 | `sensor.…_peripherals` | Periferiche | quante tastiere, lettori, espansioni e sirene sono abilitati |
 | `binary_sensor.…_programming_mode` | Modalità programmazione | acceso mentre la centrale è in programmazione |
 | `binary_sensor.…_refuses_arming_with_zones_not_ready` | Rifiuta l'inserimento con zone non pronte | acceso quando l'installatore ha impostato la centrale per rifiutare l'inserimento con zone non pronte |
+| `sensor.…_supply_voltage` | Tensione di alimentazione | la tensione di alimentazione della centrale, in volt |
+| `binary_sensor.…_installer_enabled` | Installatore abilitato | acceso mentre l'utente consente il codice installatore |
+| `binary_sensor.…_zone_fuse_fault` | Guasto fusibile zone | acceso mentre la centrale riporta questo guasto (vedi [Guasti e tensione di alimentazione](#faults)) |
+| `binary_sensor.…_ibus_fuse_fault` | Guasto fusibile IBUS | acceso mentre la centrale riporta questo guasto (vedi [Guasti e tensione di alimentazione](#faults)) |
+| `binary_sensor.…_battery_failure` | Batteria inefficiente | acceso mentre la centrale riporta questo guasto (vedi [Guasti e tensione di alimentazione](#faults)) |
+| `binary_sensor.…_mains_failure` | Mancanza rete a.c. | acceso mentre la centrale riporta questo guasto (vedi [Guasti e tensione di alimentazione](#faults)) |
+| `binary_sensor.…_telephone_line_down` | Guasto linea telefonica | acceso mentre la centrale riporta questo guasto (vedi [Guasti e tensione di alimentazione](#faults)) |
+| `binary_sensor.…_radio_jamming` | Oscuramento radio | acceso mentre la centrale riporta questo guasto (vedi [Guasti e tensione di alimentazione](#faults)) |
+| `binary_sensor.…_low_battery_wireless_zone` | Batteria bassa zona wireless | acceso mentre la centrale riporta questo guasto (vedi [Guasti e tensione di alimentazione](#faults)) |
+| `binary_sensor.…_wireless_zone_loss` | Scomparsa zona wireless | acceso mentre la centrale riporta questo guasto (vedi [Guasti e tensione di alimentazione](#faults)) |
+| `binary_sensor.…_gsm_fault` | Guasto GSM | acceso mentre la centrale riporta questo guasto (vedi [Guasti e tensione di alimentazione](#faults)) |
+| `binary_sensor.…_detector_dusty` | Sensore fumo sporco | acceso mentre la centrale riporta questo guasto (vedi [Guasti e tensione di alimentazione](#faults)) |
+| `binary_sensor.…_zone_fault` | Guasto zona | acceso mentre la centrale riporta questo guasto (vedi [Guasti e tensione di alimentazione](#faults)) |
+| `binary_sensor.…_siren_fault` | Guasto sirena | acceso mentre la centrale riporta questo guasto (vedi [Guasti e tensione di alimentazione](#faults)) |
+| `binary_sensor.…_tamper_or_device_loss` | Manomissione o scomparsa periferica | acceso mentre la centrale riporta questo guasto (vedi [Guasti e tensione di alimentazione](#faults)) |
+| `binary_sensor.…_power_supply_fault` | Guasto alimentatore | acceso mentre la centrale riporta questo guasto (vedi [Guasti e tensione di alimentazione](#faults)) |
+| `binary_sensor.…_ip_connection_lost` | Connessione IP persa | acceso mentre la centrale riporta questo guasto (vedi [Guasti e tensione di alimentazione](#faults)) |
 | `select.…_diagnostics_level` | Livello diagnostica | Oscurato, Completo, Completo riservato; disattivata per impostazione predefinita |
 | `switch.…_slow_polling_mode` | Modalità aggiornamento lento | acceso mentre la centrale viene letta ogni 30 secondi per impostazione predefinita (**Intervallo di lettura in modalità aggiornamento lento**), così che le altre app possano collegarsi alla scheda; solo SmartLAN/SI (vedi [Modalità aggiornamento lento](options.md#slow-polling-mode)) |
 

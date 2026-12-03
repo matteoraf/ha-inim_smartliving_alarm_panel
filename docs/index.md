@@ -30,6 +30,7 @@ Coming from an earlier version? Read [Upgrading](upgrading.md) first, and take a
 | Each scenario | Run it with a button; see whether it is active | [Entities](entities.md#scenarios) |
 | Outputs | Switch lights, gates and other outputs; dim dimmers | [Entities](entities.md#outputs) |
 | Keypad thermostats | Set the temperature and the mode of each keypad's thermostat; see the room temperature | [Entities](entities.md#thermostats) |
+| The panel's faults | See its faults, the tamper of its own box and its supply voltage | [Entities](entities.md#faults) |
 | Event log | See the panel's recent events, with names | [Entities](entities.md#sensors) |
 | Automations | Arm areas, run scenarios and reset the alarm memory with actions; react to events | [Actions and events](actions-events.md) |
 

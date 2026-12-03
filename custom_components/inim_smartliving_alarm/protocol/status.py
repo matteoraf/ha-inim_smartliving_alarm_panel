@@ -83,67 +83,94 @@ class ZoneMemory:
 
 @dataclass(frozen=True, slots=True)
 class PanelState:
-    """Panel state flags (stato_centrale)."""
+    """Panel state flags (stato_centrale), a 2-byte word.
 
+    Byte 0 bits 0, 2, 6, 7 and byte 1 bit 0 are never set by firmware 6;
+    byte 0 bit 3 (a level sampled at start-up) and byte 1 bit 1 (set only
+    during an exchange with a peripheral) have no use here: they are kept
+    in raw only.
+    """
+
+    installer_enabled: bool  # byte 0 bit 1: the user allows the installer code
+    panel_dislodged: bool  # byte 0 bit 4: the panel's wall tamper
+    panel_open: bool  # byte 0 bit 5: the panel's cover tamper
+    # byte 1 bit 2: the panel restarted after a programming session and the
+    # installer software has not acknowledged it yet; stays set until then
+    restart_unacknowledged: bool
     no_area_armed: bool  # byte 1 bit 3
+    internet_enabled: bool  # byte 1 bit 4: the user's internet option
+    service_jumper: bool  # byte 1 bit 5: an input level or a panel option
     programming: bool  # byte 1 bit 6
     voice_board_present: bool  # byte 1 bit 7 is set when absent
     raw: bytes
 
 
-class Fault(StrEnum):
-    """Faults reported in the faults register."""
+# (byte, bit) of each flag in the panel state word
+_INSTALLER_ENABLED = (0, 1)
+_PANEL_DISLODGED = (0, 4)
+_PANEL_OPEN = (0, 5)
+_RESTART_UNACKNOWLEDGED = (1, 2)
+_NO_AREA_ARMED = (1, 3)
+_INTERNET_ENABLED = (1, 4)
+_SERVICE_JUMPER = (1, 5)
+_PROGRAMMING = (1, 6)
+_NO_VOICE_BOARD = (1, 7)
 
-    ZONE_FUSE = "zone_fuse"
-    IBUS_FUSE = "ibus_fuse"
-    BATTERY = "battery"
-    MAINS = "mains"
-    TELEPHONE_LINE = "telephone_line"
-    JAMMING = "jamming"
-    WIRELESS_LOW_BATTERY = "wireless_low_battery"
+
+class Fault(StrEnum):
+    """Faults in bytes 0-1 of the faults register.
+
+    The values are the keys of the panel's own events where one exists.
+    """
+
+    ZONE_FUSE_FAULT = "zone_fuse_fault"
+    IBUS_FUSE_FAULT = "ibus_fuse_fault"
+    BATTERY_FAILURE = "battery_failure"
+    MAINS_FAILURE = "mains_failure"
+    # Only while the installer has turned telephone-line supervision on
+    TELEPHONE_LINE_DOWN = "telephone_line_down"
+    RADIO_JAMMING = "radio_jamming"
+    # At least one wireless zone has a low battery / is lost
+    LOW_BATTERY_WIRELESS_ZONE = "low_battery_wireless_zone"
     WIRELESS_ZONE_LOSS = "wireless_zone_loss"
-    GSM = "gsm"
-    DUSTY_DETECTOR = "dusty_detector"
-    ZONE_FAULTS = "zone_faults"
-    SOUNDER_FAULTS = "sounder_faults"
-    PERIPHERAL_LOSS_OR_TAMPER = "peripheral_loss_or_tamper"
-    POWER_SUPPLY = "power_supply"
-    INTERNET_CONNECTION_LOSS = "internet_connection_loss"
-    PANEL_DISLODGED = "panel_dislodged"
-    PANEL_OPEN = "panel_open"
-    READER_TAMPER = "reader_tamper"
-    KEYPAD_TAMPER = "keypad_tamper"
-    EXPANSION_TAMPER = "expansion_tamper"
+    GSM_FAULT = "gsm_fault"
+    DETECTOR_DUSTY = "detector_dusty"
+    ZONE_FAULT = "zone_fault"  # zones in fault memory
+    SIREN_FAULT = "siren_fault"  # a siren reports a fault
+    # Tamper or loss of the panel or of a peripheral, still going on
+    TAMPER_OR_DEVICE_LOSS = "tamper_or_device_loss"
+    POWER_SUPPLY_FAULT = "power_supply_fault"
+    IP_CONNECTION_LOST = "ip_connection_lost"
+    # A keypad reports a problem (which one it reports is not known)
+    KEYPAD_FAULT = "keypad_fault"
 
 
 # (byte, bit) of each fault in the faults register
 _FAULT_BITS: dict[Fault, tuple[int, int]] = {
-    Fault.ZONE_FUSE: (0, 0),
-    Fault.IBUS_FUSE: (0, 1),
-    Fault.BATTERY: (0, 2),
-    Fault.MAINS: (0, 3),
-    Fault.TELEPHONE_LINE: (0, 4),
-    Fault.JAMMING: (0, 5),
-    Fault.WIRELESS_LOW_BATTERY: (0, 6),
+    Fault.ZONE_FUSE_FAULT: (0, 0),
+    Fault.IBUS_FUSE_FAULT: (0, 1),
+    Fault.BATTERY_FAILURE: (0, 2),
+    Fault.MAINS_FAILURE: (0, 3),
+    Fault.TELEPHONE_LINE_DOWN: (0, 4),
+    Fault.RADIO_JAMMING: (0, 5),
+    Fault.LOW_BATTERY_WIRELESS_ZONE: (0, 6),
     Fault.WIRELESS_ZONE_LOSS: (0, 7),
-    Fault.GSM: (1, 0),
-    Fault.DUSTY_DETECTOR: (1, 1),
-    Fault.ZONE_FAULTS: (1, 2),
-    Fault.SOUNDER_FAULTS: (1, 3),
-    Fault.PERIPHERAL_LOSS_OR_TAMPER: (1, 4),
-    Fault.POWER_SUPPLY: (1, 5),
-    Fault.INTERNET_CONNECTION_LOSS: (1, 6),
-    Fault.PANEL_DISLODGED: (4, 4),
-    Fault.PANEL_OPEN: (4, 5),
-    Fault.READER_TAMPER: (4, 6),
-    Fault.KEYPAD_TAMPER: (4, 7),
-    Fault.EXPANSION_TAMPER: (5, 0),
+    Fault.GSM_FAULT: (1, 0),
+    Fault.DETECTOR_DUSTY: (1, 1),
+    Fault.ZONE_FAULT: (1, 2),
+    Fault.SIREN_FAULT: (1, 3),
+    Fault.TAMPER_OR_DEVICE_LOSS: (1, 4),
+    Fault.POWER_SUPPLY_FAULT: (1, 5),
+    Fault.IP_CONNECTION_LOST: (1, 6),
+    Fault.KEYPAD_FAULT: (1, 7),
 }
+
+_VOLTAGE_OFFSET = 2  # bytes 2-3 of the faults register, u16 LE
 
 
 @dataclass(frozen=True, slots=True)
 class Faults:
-    """Active faults and the panel supply voltage."""
+    """Active faults and the panel supply voltage (volts)."""
 
     active: frozenset[Fault]
     supply_voltage: float
@@ -236,22 +263,36 @@ def decode_output_level(data: bytes) -> int | None:
 def decode_panel_state(data: bytes) -> PanelState:
     """Decode the panel state flags (2 bytes)."""
     _check_length(data, 2, "panel state")
-    flags = data[1]
+
+    def flag(position: tuple[int, int]) -> bool:
+        byte, bit = position
+        return bool(data[byte] >> bit & 1)
+
     return PanelState(
-        no_area_armed=bool(flags & 0x08),
-        programming=bool(flags & 0x40),
-        voice_board_present=not flags & 0x80,
+        installer_enabled=flag(_INSTALLER_ENABLED),
+        panel_dislodged=flag(_PANEL_DISLODGED),
+        panel_open=flag(_PANEL_OPEN),
+        restart_unacknowledged=flag(_RESTART_UNACKNOWLEDGED),
+        no_area_armed=flag(_NO_AREA_ARMED),
+        internet_enabled=flag(_INTERNET_ENABLED),
+        service_jumper=flag(_SERVICE_JUMPER),
+        programming=flag(_PROGRAMMING),
+        voice_board_present=not flag(_NO_VOICE_BOARD),
         raw=bytes(data),
     )
 
 
 def decode_faults(data: bytes) -> Faults:
-    """Decode the faults register (6 bytes; bytes 2-3 are the supply voltage)."""
+    """Decode the faults register (6 bytes).
+
+    Bytes 0-1 are the faults, bytes 2-3 the supply voltage; bytes 4-5 are
+    the panel state flags (decode_panel_state).
+    """
     _check_length(data, 6, "faults")
     active = frozenset(
         fault for fault, (byte, bit) in _FAULT_BITS.items() if data[byte] >> bit & 1
     )
-    raw_voltage = int.from_bytes(data[2:4], "little")
+    raw_voltage = int.from_bytes(data[_VOLTAGE_OFFSET : _VOLTAGE_OFFSET + 2], "little")
     return Faults(active, round(raw_voltage * VOLTS_PER_UNIT, 2))
 
 

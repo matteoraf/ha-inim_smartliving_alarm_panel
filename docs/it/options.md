@@ -65,7 +65,7 @@ L'integrazione legge lo stato della centrale a parti, ciascuna con il proprio in
 | **Aree e scenario attivo** | il pannello di allarme, gli interruttori e i sensori delle aree, i selettori della modalità di inserimento, i sensori dello scenario attivo | 2 |
 | **Esclusione zone e livelli dei dimmer** | gli interruttori *Zona N inclusa*, l'attributo `test` delle zone, la luminosità dei dimmer | 30 |
 | **Registro eventi** | il sensore del registro eventi | 10 |
-| **Stato della centrale** | il sensore *Modalità programmazione* | 60 |
+| **Stato della centrale** | i sensori *Modalità programmazione*, dei guasti, della manomissione della centrale, *Installatore abilitato* e *Tensione di alimentazione* | 60 |
 | **Termostati** | i termostati e i sensori di temperatura delle tastiere | 60 |
 
 *   Dopo un comando inviato da Home Assistant (un inserimento, uno scenario, un'esclusione, un'uscita), ogni parte viene letta subito, qualunque sia il suo intervallo.
@@ -131,7 +131,7 @@ Con una scheda SmartLAN/SI, la pagina del dispositivo della centrale ha un inter
 | **Aree e scenario attivo** | Aggiornamento | da 0,5 a 60 | 2 | Secondi tra una lettura e l'altra delle aree e dello scenario attivo. |
 | **Esclusione zone e livelli dei dimmer** | Aggiornamento | da 5 a 300 | 30 | Secondi tra una lettura e l'altra dell'esclusione e del test delle zone e dei livelli dei dimmer. |
 | **Registro eventi** | Aggiornamento | da 1 a 300 | 10 | Secondi tra una lettura e l'altra del registro eventi. |
-| **Stato della centrale** | Aggiornamento | da 10 a 600 | 60 | Secondi tra una lettura e l'altra dello stato della centrale (modalità programmazione). |
+| **Stato della centrale** | Aggiornamento | da 10 a 600 | 60 | Secondi tra una lettura e l'altra dello stato della centrale (modalità programmazione, guasti, manomissione della centrale, tensione di alimentazione). |
 | **Termostati** | Aggiornamento | da 10 a 600 | 60 | Secondi tra una lettura e l'altra dei termostati e delle temperature delle tastiere; solo con un termostato importato. |
 | **Intervallo di lettura in modalità aggiornamento lento** | Aggiornamento (SmartLAN/SI) | da 10 a 300 | 30 | Secondi tra una lettura e l'altra di tutta la centrale mentre la [modalità aggiornamento lento](#slow-polling-mode) è attiva. |
 | **Disattiva la modalità aggiornamento lento dopo** | Aggiornamento (SmartLAN/SI) | da 0 a 1440 | 60 | Minuti dopo i quali la modalità aggiornamento lento si disattiva da sola; 0 la tiene attiva finché non la disattivi tu. |

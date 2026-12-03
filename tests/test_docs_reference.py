@@ -64,6 +64,7 @@ BLOCK_TITLES_IT = {
     "Details and attributes": "Dettagli e attributi",
     "Attributes of the outputs": "Attributi delle uscite",
     "The panel events in detail": "Gli eventi della centrale nel dettaglio",
+    "The faults in detail": "I guasti nel dettaglio",
 }
 SERVICES = yaml.safe_load((INTEGRATION / "services.yaml").read_text(encoding="utf-8"))
 SOURCE = "\n".join(
@@ -385,6 +386,17 @@ def matches(entity_id: str, pattern: str) -> bool:
     return entity_id.startswith(f"{domain}.") and suffix(entity_id).endswith(end)
 
 
+def most_specific(entity_id: str, patterns: set[str]) -> set[str]:
+    """The documented endings that match an ID, keeping only the longest:
+    `…_mains_failure` rather than `…_failure`, any ending rather than the
+    alarm panel's, which matches every ID of its domain."""
+    found = {pattern for pattern in patterns if matches(entity_id, pattern)}
+    if not found:
+        return found
+    longest = max(len(pattern) for pattern in found)
+    return {pattern for pattern in found if len(pattern) == longest}
+
+
 # ---------------------------------------------------------------- entities
 
 
@@ -400,10 +412,7 @@ async def test_every_entity_is_documented(
             text = page("entities", language)
             assert f"`{entry.domain}.…_`" in text, entry.entity_id
             continue
-        found = {pattern for pattern in patterns if matches(entry.entity_id, pattern)}
-        # The alarm panel's pattern matches any ID of its domain
-        if len(found) > 1:
-            found = {pattern for pattern in found if not pattern.endswith(".…")}
+        found = most_specific(entry.entity_id, patterns)
         assert len(found) == 1, (entry.entity_id, found)
         used |= found
     assert used == patterns
@@ -423,11 +432,7 @@ async def test_categories_and_disabled_entities(
     for entry in er.async_entries_for_config_entry(er.async_get(hass), demo.entry_id):
         if is_output(entry):
             continue
-        (pattern,) = [
-            pattern
-            for pattern in documented_ids(language)
-            if matches(entry.entity_id, pattern) and not pattern.endswith(".…")
-        ] or ["alarm_control_panel.…"]
+        (pattern,) = most_specific(entry.entity_id, documented_ids(language))
         assert (pattern in diagnostic) == (entry.entity_category is not None), pattern
         row = row_for(rows, pattern)
         disabled = DISABLED[language] in " ".join(row)
@@ -469,6 +474,8 @@ ATTRIBUTE_TABLES = {
     "_peripherals": ("entities", "Details and attributes"),
     "_slow_polling": ("entities", "Details and attributes"),
     "_events_": ("entities", "The panel events in detail"),
+    # Last: the event entity of the faults has "_fault" in its ID too
+    "_fault": ("entities", "The faults in detail"),
 }
 
 

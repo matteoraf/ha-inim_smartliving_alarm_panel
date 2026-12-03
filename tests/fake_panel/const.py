@@ -48,12 +48,17 @@ RAM_SERIAL_NUMBER = 0xFEA0  # production serial area; 52 bytes reach the brand w
 SERIAL_NUMBER_LENGTH = 16  # ASCII digits at the start of the area
 # Panel state flags (stato_centrale), 2 bytes; also bytes 4-5 of RAM_FAULTS
 RAM_PANEL_STATE = 0x0D28
+PANEL_STATE_INSTALLER_ENABLED = 0x02  # byte 0, bit 1
+PANEL_STATE_PANEL_DISLODGED = 0x10  # byte 0, bit 4
+PANEL_STATE_PANEL_OPEN = 0x20  # byte 0, bit 5
+PANEL_STATE_RESTART_UNACKNOWLEDGED = 0x04  # byte 1, bit 2
 PANEL_STATE_NO_AREA_ARMED = 0x08  # byte 1, bit 3
+PANEL_STATE_INTERNET_ENABLED = 0x10  # byte 1, bit 4
 PANEL_STATE_PROGRAMMING = 0x40  # byte 1, bit 6
 PANEL_STATE_NO_VOICE_BOARD = 0x80  # byte 1, bit 7
-# Bits of unknown meaning, as read on a 1050 with firmware 6.07 while idle
-PANEL_STATE_UNKNOWN_BYTE_0 = 0x0A
-PANEL_STATE_UNKNOWN_BITS = 0x14
+# Byte 0 bit 3, a level the panel samples at start-up, as read on a 1050
+# with firmware 6.07 (with the installer enabled: 0x0A)
+PANEL_STATE_BOOT_SAMPLE = 0x08
 RAM_AREA_STATUS = 0x2000
 RAM_ZONE_STATE = 0x2001
 RAM_ZONE_INCLUSION = 0x2002

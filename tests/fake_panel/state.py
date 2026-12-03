@@ -186,6 +186,15 @@ class PanelState:
     # Enter programming mode when the next command arrives (before it is run)
     enter_programming_on_command: bool = False
     voice_board: bool = True
+    # Panel state flags read on a 1050 with firmware 6.07 at rest: the
+    # installer enabled, a restart after programming not acknowledged and
+    # the internet option on (encoded 0a 1c with no area armed)
+    installer_enabled: bool = True
+    restart_unacknowledged: bool = True
+    internet_enabled: bool = True
+    # The panel's own tamper: cover open, panel off the wall
+    panel_open: bool = False
+    panel_dislodged: bool = False
     sirens_stopped: int = 0
     calls_cleared: int = 0
 
@@ -269,14 +278,25 @@ class PanelState:
 
     def encode_panel_state(self) -> bytes:
         """Panel state flags (stato_centrale)."""
-        flags = c.PANEL_STATE_UNKNOWN_BITS
-        if not self.armed_areas():
-            flags |= c.PANEL_STATE_NO_AREA_ARMED
-        if self.in_programming:
-            flags |= c.PANEL_STATE_PROGRAMMING
-        if not self.voice_board:
-            flags |= c.PANEL_STATE_NO_VOICE_BOARD
-        return bytes((c.PANEL_STATE_UNKNOWN_BYTE_0, flags))
+        low = c.PANEL_STATE_BOOT_SAMPLE
+        for on, bit in (
+            (self.installer_enabled, c.PANEL_STATE_INSTALLER_ENABLED),
+            (self.panel_dislodged, c.PANEL_STATE_PANEL_DISLODGED),
+            (self.panel_open, c.PANEL_STATE_PANEL_OPEN),
+        ):
+            if on:
+                low |= bit
+        flags = 0
+        for on, bit in (
+            (self.restart_unacknowledged, c.PANEL_STATE_RESTART_UNACKNOWLEDGED),
+            (not self.armed_areas(), c.PANEL_STATE_NO_AREA_ARMED),
+            (self.internet_enabled, c.PANEL_STATE_INTERNET_ENABLED),
+            (self.in_programming, c.PANEL_STATE_PROGRAMMING),
+            (not self.voice_board, c.PANEL_STATE_NO_VOICE_BOARD),
+        ):
+            if on:
+                flags |= bit
+        return bytes((low, flags))
 
     def eeprom_image(self) -> bytearray:
         """Build the EEPROM contents from the configuration and the event log."""

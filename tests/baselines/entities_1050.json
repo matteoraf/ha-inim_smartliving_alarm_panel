@@ -218,6 +218,139 @@
   },
   {
     "platform": "binary_sensor",
+    "unique_id": "_fault",
+    "original_name": "Fault",
+    "device_class": "problem",
+    "state": "off"
+  },
+  {
+    "platform": "binary_sensor",
+    "unique_id": "_fault_battery_failure",
+    "original_name": "Battery failure",
+    "device_class": "problem",
+    "state": "off"
+  },
+  {
+    "platform": "binary_sensor",
+    "unique_id": "_fault_detector_dusty",
+    "original_name": "Detector dusty",
+    "device_class": "problem",
+    "state": "off"
+  },
+  {
+    "platform": "binary_sensor",
+    "unique_id": "_fault_gsm_fault",
+    "original_name": "GSM fault",
+    "device_class": "problem",
+    "state": "off"
+  },
+  {
+    "platform": "binary_sensor",
+    "unique_id": "_fault_ibus_fuse_fault",
+    "original_name": "IBUS fuse fault",
+    "device_class": "problem",
+    "state": "off"
+  },
+  {
+    "platform": "binary_sensor",
+    "unique_id": "_fault_ip_connection_lost",
+    "original_name": "IP connection lost",
+    "device_class": "problem",
+    "state": "off"
+  },
+  {
+    "platform": "binary_sensor",
+    "unique_id": "_fault_low_battery_wireless_zone",
+    "original_name": "Low battery wireless zone",
+    "device_class": "problem",
+    "state": "off"
+  },
+  {
+    "platform": "binary_sensor",
+    "unique_id": "_fault_mains_failure",
+    "original_name": "Mains failure",
+    "device_class": "problem",
+    "state": "off"
+  },
+  {
+    "platform": "binary_sensor",
+    "unique_id": "_fault_power_supply_fault",
+    "original_name": "Power supply fault",
+    "device_class": "problem",
+    "state": "off"
+  },
+  {
+    "platform": "binary_sensor",
+    "unique_id": "_fault_radio_jamming",
+    "original_name": "Radio jamming",
+    "device_class": "problem",
+    "state": "off"
+  },
+  {
+    "platform": "binary_sensor",
+    "unique_id": "_fault_siren_fault",
+    "original_name": "Siren fault",
+    "device_class": "problem",
+    "state": "off"
+  },
+  {
+    "platform": "binary_sensor",
+    "unique_id": "_fault_tamper_or_device_loss",
+    "original_name": "Tamper or device loss",
+    "device_class": "problem",
+    "state": "off"
+  },
+  {
+    "platform": "binary_sensor",
+    "unique_id": "_fault_telephone_line_down",
+    "original_name": "Telephone line down",
+    "device_class": "problem",
+    "state": "off"
+  },
+  {
+    "platform": "binary_sensor",
+    "unique_id": "_fault_wireless_zone_loss",
+    "original_name": "Wireless zone loss",
+    "device_class": "problem",
+    "state": "off"
+  },
+  {
+    "platform": "binary_sensor",
+    "unique_id": "_fault_zone_fault",
+    "original_name": "Zone fault",
+    "device_class": "problem",
+    "state": "off"
+  },
+  {
+    "platform": "binary_sensor",
+    "unique_id": "_fault_zone_fuse_fault",
+    "original_name": "Zone fuse fault",
+    "device_class": "problem",
+    "state": "off"
+  },
+  {
+    "platform": "binary_sensor",
+    "unique_id": "_installer_enabled",
+    "original_name": "Installer enabled",
+    "device_class": null,
+    "state": "on"
+  },
+  {
+    "platform": "binary_sensor",
+    "unique_id": "_panel_dislodged",
+    "original_name": "Panel dislodged",
+    "device_class": "tamper",
+    "state": "off"
+  },
+  {
+    "platform": "binary_sensor",
+    "unique_id": "_panel_open",
+    "original_name": "Panel open",
+    "device_class": "tamper",
+    "state": "off"
+  },
+  {
+    "platform": "binary_sensor",
     "unique_id": "_programming_mode",
     "original_name": "Programming mode",
     "device_class": null,
@@ -1580,6 +1713,13 @@
     "original_name": "Peripherals",
     "device_class": null,
     "state": "7"
+  },
+  {
+    "platform": "sensor",
+    "unique_id": "_supply_voltage",
+    "original_name": "Supply voltage",
+    "device_class": "voltage",
+    "state": "13.8"
   },
   {
     "platform": "sensor",

@@ -241,7 +241,7 @@
             "poll_interval_areas": "Pannello di allarme, interruttori e sensori delle aree, selettori della modalità di inserimento, sensori dello scenario attivo.",
             "poll_interval_inclusion": "Interruttori di inclusione delle zone, attributo test delle zone e luminosità dei dimmer.",
             "poll_interval_events": "Sensore del registro eventi.",
-            "poll_interval_faults": "Sensore della modalità programmazione.",
+            "poll_interval_faults": "Sensori di modalità programmazione, guasti, manomissione della centrale, installatore abilitato e tensione di alimentazione.",
             "poll_interval_thermostats": "Termostati e sensori di temperatura delle tastiere. In modalità aggiornamento lento vengono letti insieme al resto della centrale, al primo multiplo dell'intervallo di aggiornamento lento che sia almeno così lungo.",
             "slow_polling_interval": "Mentre la modalità aggiornamento lento è attiva, Home Assistant legge tutta la centrale a questo intervallo e chiude la connessione dopo ogni lettura, così le altre app possono collegarsi alla scheda nel frattempo.",
             "slow_polling_duration": "La modalità aggiornamento lento si disattiva da sola dopo questi minuti. Con 0 resta attiva finché non la disattivi."
@@ -1069,6 +1069,63 @@
         "programming_mode": {
           "name": "Modalità programmazione"
         },
+        "fault": {
+          "name": "Guasto"
+        },
+        "zone_fuse_fault": {
+          "name": "Guasto fusibile zone"
+        },
+        "ibus_fuse_fault": {
+          "name": "Guasto fusibile IBUS"
+        },
+        "battery_failure": {
+          "name": "Batteria inefficiente"
+        },
+        "mains_failure": {
+          "name": "Mancanza rete a.c."
+        },
+        "telephone_line_down": {
+          "name": "Guasto linea telefonica"
+        },
+        "radio_jamming": {
+          "name": "Oscuramento radio"
+        },
+        "low_battery_wireless_zone": {
+          "name": "Batteria bassa zona wireless"
+        },
+        "wireless_zone_loss": {
+          "name": "Scomparsa zona wireless"
+        },
+        "gsm_fault": {
+          "name": "Guasto GSM"
+        },
+        "detector_dusty": {
+          "name": "Sensore fumo sporco"
+        },
+        "zone_fault": {
+          "name": "Guasto zona"
+        },
+        "siren_fault": {
+          "name": "Guasto sirena"
+        },
+        "tamper_or_device_loss": {
+          "name": "Manomissione o scomparsa periferica"
+        },
+        "power_supply_fault": {
+          "name": "Guasto alimentatore"
+        },
+        "ip_connection_lost": {
+          "name": "Connessione IP persa"
+        },
+        "panel_open": {
+          "name": "Centrale aperta"
+        },
+        "panel_dislodged": {
+          "name": "Centrale rimossa (antistrappo)"
+        },
+        "installer_enabled": {
+          "name": "Installatore abilitato"
+        },
         "refuses_arming_not_ready": {
           "name": "Rifiuta l'inserimento con zone non pronte"
         }
@@ -1130,6 +1187,9 @@
         },
         "user_code": {
           "name": "Codice utente"
+        },
+        "supply_voltage": {
+          "name": "Tensione di alimentazione"
         },
         "keypad_temperature": {
           "name": "Temperatura tastiera {number} ({label})"

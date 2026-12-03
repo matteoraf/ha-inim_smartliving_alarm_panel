@@ -1,5 +1,7 @@
 """Platform for binary sensor entities for the Inim Alarm integration."""
 
+from collections.abc import Callable
+from dataclasses import dataclass
 import logging
 from typing import Any
 
@@ -21,6 +23,7 @@ from .const import (
     CONF_ZONES,
     DATA_COORDINATOR,
     DATA_INITIAL_PANEL_CONFIG,
+    DATA_PANEL,
     DEFAULT_PANEL_NAME,
     DOMAIN,
     ZONE_STATE_ALARMED,
@@ -33,6 +36,7 @@ from .protocol.config import (
     Terminal,
     ZoneConfig,
 )
+from .protocol.status import Fault, PanelState
 from .readiness import panel_refuses_not_ready
 from .selection import selected
 from .stored_config import (
@@ -134,6 +138,20 @@ async def async_setup_entry(
     binary_sensors_to_add.append(
         InimProgrammingModeBinarySensor(coordinator, entry, panel_display_name)
     )
+    # The faults register is read only on a panel with a profile of its
+    # own: elsewhere these entities would never have a state
+    if hass.data[DOMAIN][entry.entry_id][DATA_PANEL].reads_panel_state:
+        binary_sensors_to_add.append(
+            InimAnyFaultBinarySensor(coordinator, entry, panel_display_name)
+        )
+        binary_sensors_to_add.extend(
+            InimFaultBinarySensor(coordinator, entry, panel_display_name, fault)
+            for fault in FAULT_SENSORS
+        )
+        binary_sensors_to_add.extend(
+            InimPanelFlagBinarySensor(coordinator, entry, panel_display_name, flag)
+            for flag in PANEL_FLAG_SENSORS
+        )
     binary_sensors_to_add.append(
         InimRefusesNotReadyBinarySensor(
             coordinator,
@@ -568,6 +586,162 @@ class InimProgrammingModeBinarySensor(BaseInimBinarySensor):
     def is_on(self) -> bool | None:
         """Whether the panel is in programming mode."""
         return self._value()
+
+
+# The faults with an entity of their own, also counted by the summary. The
+# keypad fault is left out: which keypad report sets it is not known.
+FAULT_SENSORS: tuple[Fault, ...] = (
+    Fault.ZONE_FUSE_FAULT,
+    Fault.IBUS_FUSE_FAULT,
+    Fault.BATTERY_FAILURE,
+    Fault.MAINS_FAILURE,
+    Fault.TELEPHONE_LINE_DOWN,
+    Fault.RADIO_JAMMING,
+    Fault.LOW_BATTERY_WIRELESS_ZONE,
+    Fault.WIRELESS_ZONE_LOSS,
+    Fault.GSM_FAULT,
+    Fault.DETECTOR_DUSTY,
+    Fault.ZONE_FAULT,
+    Fault.SIREN_FAULT,
+    Fault.TAMPER_OR_DEVICE_LOSS,
+    Fault.POWER_SUPPLY_FAULT,
+    Fault.IP_CONNECTION_LOST,
+)
+
+
+class _FaultsRegisterBinarySensor(BaseInimBinarySensor):
+    """A value of the faults register; unavailable while it is not read."""
+
+    _attr_has_entity_name = True
+
+    def _value(self) -> bool | None:
+        raise NotImplementedError
+
+    @property
+    def available(self) -> bool:
+        """Available while the faults register is read."""
+        return super().available and self._value() is not None
+
+    @property
+    def is_on(self) -> bool | None:
+        """The value as last read."""
+        return self._value()
+
+    def _active_faults(self) -> frozenset[Fault] | None:
+        status = self.status
+        if status is None or status.faults is None:
+            return None
+        return status.faults.active
+
+
+class InimAnyFaultBinarySensor(_FaultsRegisterBinarySensor):
+    """On while the panel reports any fault; the faults as an attribute."""
+
+    _attr_translation_key = "fault"
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+
+    def __init__(
+        self,
+        coordinator: Any,
+        config_entry: ConfigEntry,
+        panel_display_name: str,
+    ) -> None:
+        """Initialize the panel's fault summary."""
+        super().__init__(coordinator, config_entry, panel_display_name)
+        self._attr_unique_id = f"{config_entry.entry_id}_fault"
+
+    def _faults(self) -> list[str] | None:
+        active = self._active_faults()
+        if active is None:
+            return None
+        return [fault.value for fault in FAULT_SENSORS if fault in active]
+
+    def _value(self) -> bool | None:
+        faults = self._faults()
+        return None if faults is None else bool(faults)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """The active faults, by key."""
+        return {"faults": self._faults() or []}
+
+
+class InimFaultBinarySensor(_FaultsRegisterBinarySensor):
+    """On while the panel reports one fault."""
+
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(
+        self,
+        coordinator: Any,
+        config_entry: ConfigEntry,
+        panel_display_name: str,
+        fault: Fault,
+    ) -> None:
+        """Initialize the sensor of one fault."""
+        super().__init__(coordinator, config_entry, panel_display_name)
+        self._fault = fault
+        self._attr_translation_key = fault.value
+        self._attr_unique_id = f"{config_entry.entry_id}_fault_{fault.value}"
+
+    def _value(self) -> bool | None:
+        active = self._active_faults()
+        return None if active is None else self._fault in active
+
+
+@dataclass(frozen=True, slots=True)
+class PanelFlagSensor:
+    """A panel state flag with an entity of its own."""
+
+    key: str  # translation key and unique ID suffix
+    value: Callable[[PanelState], bool]
+    device_class: BinarySensorDeviceClass | None = None
+    category: EntityCategory | None = None
+    icon: str | None = None
+
+
+PANEL_FLAG_SENSORS: tuple[PanelFlagSensor, ...] = (
+    PanelFlagSensor(
+        "panel_open", lambda s: s.panel_open, BinarySensorDeviceClass.TAMPER
+    ),
+    PanelFlagSensor(
+        "panel_dislodged", lambda s: s.panel_dislodged, BinarySensorDeviceClass.TAMPER
+    ),
+    PanelFlagSensor(
+        "installer_enabled",
+        lambda s: s.installer_enabled,
+        category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:account-hard-hat",
+    ),
+)
+
+
+class InimPanelFlagBinarySensor(_FaultsRegisterBinarySensor):
+    """A panel state flag: the panel open or dislodged, installer enabled."""
+
+    def __init__(
+        self,
+        coordinator: Any,
+        config_entry: ConfigEntry,
+        panel_display_name: str,
+        flag: PanelFlagSensor,
+    ) -> None:
+        """Initialize the sensor of one panel state flag."""
+        super().__init__(coordinator, config_entry, panel_display_name)
+        self._flag = flag
+        self._attr_translation_key = flag.key
+        self._attr_unique_id = f"{config_entry.entry_id}_{flag.key}"
+        self._attr_device_class = flag.device_class
+        self._attr_entity_category = flag.category
+        if flag.icon is not None:
+            self._attr_icon = flag.icon
+
+    def _value(self) -> bool | None:
+        status = self.status
+        if status is None or status.panel_state is None:
+            return None
+        return self._flag.value(status.panel_state)
 
 
 class InimRefusesNotReadyBinarySensor(BaseInimBinarySensor):

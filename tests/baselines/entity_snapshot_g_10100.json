@@ -861,6 +861,311 @@
   },
   {
    "attributes": {
+    "device_class": "problem",
+    "faults": [],
+    "friendly_name": "Test Panel Fault"
+   },
+   "disabled_by": null,
+   "entity_category": null,
+   "entity_id": "binary_sensor.test_panel_fault",
+   "hidden_by": null,
+   "original_device_class": "problem",
+   "original_icon": null,
+   "original_name": "Fault",
+   "platform": "binary_sensor",
+   "state": "off",
+   "unique_id": "_fault"
+  },
+  {
+   "attributes": {
+    "device_class": "problem",
+    "friendly_name": "Test Panel Battery failure"
+   },
+   "disabled_by": null,
+   "entity_category": "diagnostic",
+   "entity_id": "binary_sensor.test_panel_battery_failure",
+   "hidden_by": null,
+   "original_device_class": "problem",
+   "original_icon": null,
+   "original_name": "Battery failure",
+   "platform": "binary_sensor",
+   "state": "off",
+   "unique_id": "_fault_battery_failure"
+  },
+  {
+   "attributes": {
+    "device_class": "problem",
+    "friendly_name": "Test Panel Detector dusty"
+   },
+   "disabled_by": null,
+   "entity_category": "diagnostic",
+   "entity_id": "binary_sensor.test_panel_detector_dusty",
+   "hidden_by": null,
+   "original_device_class": "problem",
+   "original_icon": null,
+   "original_name": "Detector dusty",
+   "platform": "binary_sensor",
+   "state": "off",
+   "unique_id": "_fault_detector_dusty"
+  },
+  {
+   "attributes": {
+    "device_class": "problem",
+    "friendly_name": "Test Panel GSM fault"
+   },
+   "disabled_by": null,
+   "entity_category": "diagnostic",
+   "entity_id": "binary_sensor.test_panel_gsm_fault",
+   "hidden_by": null,
+   "original_device_class": "problem",
+   "original_icon": null,
+   "original_name": "GSM fault",
+   "platform": "binary_sensor",
+   "state": "off",
+   "unique_id": "_fault_gsm_fault"
+  },
+  {
+   "attributes": {
+    "device_class": "problem",
+    "friendly_name": "Test Panel IBUS fuse fault"
+   },
+   "disabled_by": null,
+   "entity_category": "diagnostic",
+   "entity_id": "binary_sensor.test_panel_ibus_fuse_fault",
+   "hidden_by": null,
+   "original_device_class": "problem",
+   "original_icon": null,
+   "original_name": "IBUS fuse fault",
+   "platform": "binary_sensor",
+   "state": "off",
+   "unique_id": "_fault_ibus_fuse_fault"
+  },
+  {
+   "attributes": {
+    "device_class": "problem",
+    "friendly_name": "Test Panel IP connection lost"
+   },
+   "disabled_by": null,
+   "entity_category": "diagnostic",
+   "entity_id": "binary_sensor.test_panel_ip_connection_lost",
+   "hidden_by": null,
+   "original_device_class": "problem",
+   "original_icon": null,
+   "original_name": "IP connection lost",
+   "platform": "binary_sensor",
+   "state": "off",
+   "unique_id": "_fault_ip_connection_lost"
+  },
+  {
+   "attributes": {
+    "device_class": "problem",
+    "friendly_name": "Test Panel Low battery wireless zone"
+   },
+   "disabled_by": null,
+   "entity_category": "diagnostic",
+   "entity_id": "binary_sensor.test_panel_low_battery_wireless_zone",
+   "hidden_by": null,
+   "original_device_class": "problem",
+   "original_icon": null,
+   "original_name": "Low battery wireless zone",
+   "platform": "binary_sensor",
+   "state": "off",
+   "unique_id": "_fault_low_battery_wireless_zone"
+  },
+  {
+   "attributes": {
+    "device_class": "problem",
+    "friendly_name": "Test Panel Mains failure"
+   },
+   "disabled_by": null,
+   "entity_category": "diagnostic",
+   "entity_id": "binary_sensor.test_panel_mains_failure",
+   "hidden_by": null,
+   "original_device_class": "problem",
+   "original_icon": null,
+   "original_name": "Mains failure",
+   "platform": "binary_sensor",
+   "state": "off",
+   "unique_id": "_fault_mains_failure"
+  },
+  {
+   "attributes": {
+    "device_class": "problem",
+    "friendly_name": "Test Panel Power supply fault"
+   },
+   "disabled_by": null,
+   "entity_category": "diagnostic",
+   "entity_id": "binary_sensor.test_panel_power_supply_fault",
+   "hidden_by": null,
+   "original_device_class": "problem",
+   "original_icon": null,
+   "original_name": "Power supply fault",
+   "platform": "binary_sensor",
+   "state": "off",
+   "unique_id": "_fault_power_supply_fault"
+  },
+  {
+   "attributes": {
+    "device_class": "problem",
+    "friendly_name": "Test Panel Radio jamming"
+   },
+   "disabled_by": null,
+   "entity_category": "diagnostic",
+   "entity_id": "binary_sensor.test_panel_radio_jamming",
+   "hidden_by": null,
+   "original_device_class": "problem",
+   "original_icon": null,
+   "original_name": "Radio jamming",
+   "platform": "binary_sensor",
+   "state": "off",
+   "unique_id": "_fault_radio_jamming"
+  },
+  {
+   "attributes": {
+    "device_class": "problem",
+    "friendly_name": "Test Panel Siren fault"
+   },
+   "disabled_by": null,
+   "entity_category": "diagnostic",
+   "entity_id": "binary_sensor.test_panel_siren_fault",
+   "hidden_by": null,
+   "original_device_class": "problem",
+   "original_icon": null,
+   "original_name": "Siren fault",
+   "platform": "binary_sensor",
+   "state": "off",
+   "unique_id": "_fault_siren_fault"
+  },
+  {
+   "attributes": {
+    "device_class": "problem",
+    "friendly_name": "Test Panel Tamper or device loss"
+   },
+   "disabled_by": null,
+   "entity_category": "diagnostic",
+   "entity_id": "binary_sensor.test_panel_tamper_or_device_loss",
+   "hidden_by": null,
+   "original_device_class": "problem",
+   "original_icon": null,
+   "original_name": "Tamper or device loss",
+   "platform": "binary_sensor",
+   "state": "off",
+   "unique_id": "_fault_tamper_or_device_loss"
+  },
+  {
+   "attributes": {
+    "device_class": "problem",
+    "friendly_name": "Test Panel Telephone line down"
+   },
+   "disabled_by": null,
+   "entity_category": "diagnostic",
+   "entity_id": "binary_sensor.test_panel_telephone_line_down",
+   "hidden_by": null,
+   "original_device_class": "problem",
+   "original_icon": null,
+   "original_name": "Telephone line down",
+   "platform": "binary_sensor",
+   "state": "off",
+   "unique_id": "_fault_telephone_line_down"
+  },
+  {
+   "attributes": {
+    "device_class": "problem",
+    "friendly_name": "Test Panel Wireless zone loss"
+   },
+   "disabled_by": null,
+   "entity_category": "diagnostic",
+   "entity_id": "binary_sensor.test_panel_wireless_zone_loss",
+   "hidden_by": null,
+   "original_device_class": "problem",
+   "original_icon": null,
+   "original_name": "Wireless zone loss",
+   "platform": "binary_sensor",
+   "state": "off",
+   "unique_id": "_fault_wireless_zone_loss"
+  },
+  {
+   "attributes": {
+    "device_class": "problem",
+    "friendly_name": "Test Panel Zone fault"
+   },
+   "disabled_by": null,
+   "entity_category": "diagnostic",
+   "entity_id": "binary_sensor.test_panel_zone_fault",
+   "hidden_by": null,
+   "original_device_class": "problem",
+   "original_icon": null,
+   "original_name": "Zone fault",
+   "platform": "binary_sensor",
+   "state": "off",
+   "unique_id": "_fault_zone_fault"
+  },
+  {
+   "attributes": {
+    "device_class": "problem",
+    "friendly_name": "Test Panel Zone fuse fault"
+   },
+   "disabled_by": null,
+   "entity_category": "diagnostic",
+   "entity_id": "binary_sensor.test_panel_zone_fuse_fault",
+   "hidden_by": null,
+   "original_device_class": "problem",
+   "original_icon": null,
+   "original_name": "Zone fuse fault",
+   "platform": "binary_sensor",
+   "state": "off",
+   "unique_id": "_fault_zone_fuse_fault"
+  },
+  {
+   "attributes": {
+    "friendly_name": "Test Panel Installer enabled",
+    "icon": "mdi:account-hard-hat"
+   },
+   "disabled_by": null,
+   "entity_category": "diagnostic",
+   "entity_id": "binary_sensor.test_panel_installer_enabled",
+   "hidden_by": null,
+   "original_device_class": null,
+   "original_icon": "mdi:account-hard-hat",
+   "original_name": "Installer enabled",
+   "platform": "binary_sensor",
+   "state": "on",
+   "unique_id": "_installer_enabled"
+  },
+  {
+   "attributes": {
+    "device_class": "tamper",
+    "friendly_name": "Test Panel Panel dislodged"
+   },
+   "disabled_by": null,
+   "entity_category": null,
+   "entity_id": "binary_sensor.test_panel_panel_dislodged",
+   "hidden_by": null,
+   "original_device_class": "tamper",
+   "original_icon": null,
+   "original_name": "Panel dislodged",
+   "platform": "binary_sensor",
+   "state": "off",
+   "unique_id": "_panel_dislodged"
+  },
+  {
+   "attributes": {
+    "device_class": "tamper",
+    "friendly_name": "Test Panel Panel open"
+   },
+   "disabled_by": null,
+   "entity_category": null,
+   "entity_id": "binary_sensor.test_panel_panel_open",
+   "hidden_by": null,
+   "original_device_class": "tamper",
+   "original_icon": null,
+   "original_name": "Panel open",
+   "platform": "binary_sensor",
+   "state": "off",
+   "unique_id": "_panel_open"
+  },
+  {
+   "attributes": {
     "friendly_name": "Test Panel Programming mode",
     "icon": "mdi:wrench-clock"
    },
@@ -8388,6 +8693,24 @@
    "platform": "sensor",
    "state": "8",
    "unique_id": "_peripherals"
+  },
+  {
+   "attributes": {
+    "device_class": "voltage",
+    "friendly_name": "Test Panel Supply voltage",
+    "state_class": "measurement",
+    "unit_of_measurement": "V"
+   },
+   "disabled_by": null,
+   "entity_category": "diagnostic",
+   "entity_id": "sensor.test_panel_supply_voltage",
+   "hidden_by": null,
+   "original_device_class": "voltage",
+   "original_icon": null,
+   "original_name": "Supply voltage",
+   "platform": "sensor",
+   "state": "13.8",
+   "unique_id": "_supply_voltage"
   },
   {
    "attributes": {
