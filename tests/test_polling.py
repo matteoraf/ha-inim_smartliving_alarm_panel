@@ -263,6 +263,8 @@ async def test_group_reads_match_the_full_read(
         state.zone_memory[3] = True  # zone memory
         state.zone_included[5] = False  # zone inclusion
         state.in_programming = True  # panel state flags
+        state.panel_open = True
+        state.faults = bytes((0b1000, 0)) + (800).to_bytes(2, "little")  # faults
         after = await panel.read_status()
         for field in (
             "areas",
@@ -271,6 +273,7 @@ async def test_group_reads_match_the_full_read(
             "zone_memory",
             "active_scenario",
             "panel_state",
+            "faults",
             "raw",
             "raw_active_scenario",
         ):
@@ -305,6 +308,7 @@ async def test_no_panel_state_without_a_profile() -> None:
         start = len(fake.requests)
         reading = await panel.read_panel_state()
         assert reading.panel_state is None
+        assert reading.faults is None
         assert reading.raw == {}
         assert fake.requests[start:] == []
     finally:

@@ -9,7 +9,11 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import EntityCategory, UnitOfTemperature
+from homeassistant.const import (
+    EntityCategory,
+    UnitOfElectricPotential,
+    UnitOfTemperature,
+)
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -113,6 +117,11 @@ async def async_setup_entry(
             user_code_info(panel, initial_panel_config),
         )
     )
+
+    # The supply voltage, read with the faults register: only on a panel
+    # with a profile of its own
+    if panel.reads_panel_state:
+        sensors_to_add.append(PanelSupplyVoltageSensor(coordinator, entry))
 
     # Sensor for Events Log
     sensors_to_add.append(
@@ -507,6 +516,41 @@ class InimEventLogSensor(BaseInimSensorEntity):
             "event_log_count_current": len(self._event_log),
             "event_log": self._event_log,
         }
+
+
+class PanelSupplyVoltageSensor(InimCoordinatorEntity, SensorEntity):
+    """The panel's supply voltage, read with the faults register."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "supply_voltage"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_device_class = SensorDeviceClass.VOLTAGE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = UnitOfElectricPotential.VOLT
+    # One step of the panel's reading is 0.015 V
+    _attr_suggested_display_precision = 1
+
+    def __init__(self, coordinator: Any, entry: ConfigEntry) -> None:
+        """Initialize the supply voltage sensor of the panel."""
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{entry.entry_id}_supply_voltage"
+        self._attr_device_info = panel_device_info(entry)
+
+    def _value(self) -> float | None:
+        status = self.status
+        if status is None or status.faults is None:
+            return None
+        return status.faults.supply_voltage
+
+    @property
+    def available(self) -> bool:
+        """Available while the faults register is read."""
+        return super().available and self._value() is not None
+
+    @property
+    def native_value(self) -> float | None:
+        """Volts."""
+        return self._value()
 
 
 class KeypadTemperatureSensor(InimCoordinatorEntity, SensorEntity):

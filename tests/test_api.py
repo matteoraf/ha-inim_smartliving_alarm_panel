@@ -21,6 +21,7 @@ from custom_components.inim_smartliving_alarm.protocol.model import (
 )
 from custom_components.inim_smartliving_alarm.protocol.status import (
     AreaMode,
+    Fault,
     ZoneState,
 )
 from custom_components.inim_smartliving_alarm.transport.smartlan_g import (
@@ -166,6 +167,26 @@ async def test_status_is_fully_decoded(make_panel, fake_panel: FakePanel) -> Non
     }
     assert status.panel_state is not None
     assert not status.panel_state.programming
+
+
+async def test_panel_state_group_is_one_read(make_panel, fake_panel: FakePanel) -> None:
+    """The panel state group reads the faults register once, and its
+    reading carries the faults, the supply voltage and the state flags."""
+    state = fake_panel.state
+    state.faults = bytes((0b1000, 0b100000)) + (800).to_bytes(2, "little")
+    state.panel_open = True
+    panel = make_panel()
+    await panel.identify()
+    start = len(fake_panel.requests)
+    reading = await panel.read_panel_state()
+    requests = fake_panel.requests[start:]
+    assert [(r.address, r.write) for r in requests] == [(reg.FAULTS, False)]
+    assert reading.faults is not None
+    assert reading.faults.active == {Fault.MAINS_FAILURE, Fault.POWER_SUPPLY_FAULT}
+    assert reading.faults.supply_voltage == 12.13
+    assert reading.panel_state is not None
+    assert reading.panel_state.panel_open
+    assert set(reading.raw) == {reg.FAULTS}
 
 
 async def test_active_scenario_covers_the_user_code_areas(

@@ -55,7 +55,7 @@ class PollGroup(StrEnum):
     AREAS = "areas"  # area status and the active scenario
     INCLUSION = "inclusion"  # zone inclusion and test, dimmer levels
     EVENTS = "events"  # the event log
-    FAULTS = "faults"  # the faults register (panel state flags)
+    FAULTS = "faults"  # the faults register: faults, voltage, state flags
     THERMOSTATS = "thermostats"  # the keypads' thermostats, when any is selected
 
 

@@ -95,12 +95,14 @@ from .protocol.smartlan import BOARD_SMARTLAN_G, BOARD_SMARTLAN_SI, decode_si_re
 from .protocol.status import (
     OUTPUT_DETAIL_LENGTH,
     AreaStatus,
+    Faults,
     PanelState,
     ZoneInclusion,
     ZoneMemory,
     ZoneState,
     decode_active_scenario,
     decode_area_status,
+    decode_faults,
     decode_not_ready_zones,
     decode_output_level,
     decode_panel_state,
@@ -411,6 +413,8 @@ class PanelStatus:
     active_scenario: int | None
     panel_state: PanelState | None  # None when the panel's model is not known
     raw: Mapping[int, bytes]  # reply data by register
+    # Faults and supply voltage, read with the state flags; None likewise
+    faults: Faults | None = None
     raw_active_scenario: bytes = b""  # the active scenario as reported
     # The selected keypads' thermostats, by 0-based keypad
     thermostats: Mapping[int, "ThermostatState"] = field(default_factory=dict)
@@ -481,15 +485,20 @@ class InclusionReading:
 
 @dataclass(frozen=True, slots=True)
 class PanelStateReading:
-    """The panel state flags; None when the panel's model is not known."""
+    """The faults register: the panel state flags, the faults and the
+    supply voltage; None when the panel's model is not known."""
 
     panel_state: PanelState | None
     raw: Mapping[int, bytes]
+    faults: Faults | None = None
 
     def apply(self, status: PanelStatus) -> PanelStatus:
-        """The status with these panel state flags."""
+        """The status with these flags and faults."""
         return replace(
-            status, panel_state=self.panel_state, raw={**status.raw, **self.raw}
+            status,
+            panel_state=self.panel_state,
+            faults=self.faults,
+            raw={**status.raw, **self.raw},
         )
 
 
@@ -553,9 +562,12 @@ def _inclusion_reading(raw: Mapping[int, bytes], model: PanelModel) -> Inclusion
 
 def _panel_state_reading(raw: Mapping[int, bytes]) -> PanelStateReading:
     faults = raw.get(reg.FAULTS)
+    if faults is None:
+        return PanelStateReading(panel_state=None, raw={})
     return PanelStateReading(
-        panel_state=None if faults is None else _panel_state(faults),
-        raw={} if faults is None else {reg.FAULTS: faults},
+        panel_state=_panel_state(faults),
+        raw={reg.FAULTS: faults},
+        faults=decode_faults(faults),
     )
 
 
@@ -843,15 +855,17 @@ class SmartLivingPanel:
             raw.update(await self._read_faults(session))
         areas = _area_reading(raw, model)
         zones = _zone_reading(raw, model)
+        panel_state = _panel_state_reading(raw)
         return PanelStatus(
             areas=areas.areas,
             zone_states=zones.zone_states,
             zone_inclusion=_inclusion_reading(raw, model).zone_inclusion,
             zone_memory=zones.zone_memory,
             active_scenario=areas.active_scenario,
-            panel_state=_panel_state_reading(raw).panel_state,
+            panel_state=panel_state.panel_state,
             raw=raw,
             raw_active_scenario=areas.raw_active_scenario,
+            faults=panel_state.faults,
         )
 
     async def read_zones(self) -> ZoneReading:
@@ -879,7 +893,8 @@ class SmartLivingPanel:
         return _inclusion_reading(raw, model)
 
     async def read_panel_state(self) -> PanelStateReading:
-        """Read the panel state flags (nothing on a panel without a profile)."""
+        """Read the faults register: state flags, faults and supply voltage
+        (nothing on a panel without a profile)."""
         async with self.transport.session() as session:
             await self._identify(session)
             raw = await self._read_faults(session)

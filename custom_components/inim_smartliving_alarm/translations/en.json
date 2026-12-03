@@ -241,7 +241,7 @@
             "poll_interval_areas": "Alarm panel, area switches and sensors, arming mode selects, active scenario sensors.",
             "poll_interval_inclusion": "Zone included switches, the zones' test attribute and the brightness of dimmers.",
             "poll_interval_events": "Event log sensor.",
-            "poll_interval_faults": "Programming mode sensor.",
+            "poll_interval_faults": "Programming mode, fault, panel tamper, installer enabled and supply voltage sensors.",
             "poll_interval_thermostats": "Thermostats and keypad temperature sensors. In slow polling mode they are read with the rest of the panel, at the first multiple of the slow polling interval that is at least this long.",
             "slow_polling_interval": "While slow polling mode is on, Home Assistant reads the whole panel at this interval and closes its connection after each read, so other apps can connect to the board in between.",
             "slow_polling_duration": "Slow polling mode turns itself off after this many minutes. 0 keeps it on until you turn it off."
@@ -1069,6 +1069,63 @@
         "programming_mode": {
           "name": "Programming mode"
         },
+        "fault": {
+          "name": "Fault"
+        },
+        "zone_fuse_fault": {
+          "name": "Zone fuse fault"
+        },
+        "ibus_fuse_fault": {
+          "name": "IBUS fuse fault"
+        },
+        "battery_failure": {
+          "name": "Battery failure"
+        },
+        "mains_failure": {
+          "name": "Mains failure"
+        },
+        "telephone_line_down": {
+          "name": "Telephone line down"
+        },
+        "radio_jamming": {
+          "name": "Radio jamming"
+        },
+        "low_battery_wireless_zone": {
+          "name": "Low battery wireless zone"
+        },
+        "wireless_zone_loss": {
+          "name": "Wireless zone loss"
+        },
+        "gsm_fault": {
+          "name": "GSM fault"
+        },
+        "detector_dusty": {
+          "name": "Detector dusty"
+        },
+        "zone_fault": {
+          "name": "Zone fault"
+        },
+        "siren_fault": {
+          "name": "Siren fault"
+        },
+        "tamper_or_device_loss": {
+          "name": "Tamper or device loss"
+        },
+        "power_supply_fault": {
+          "name": "Power supply fault"
+        },
+        "ip_connection_lost": {
+          "name": "IP connection lost"
+        },
+        "panel_open": {
+          "name": "Panel open"
+        },
+        "panel_dislodged": {
+          "name": "Panel dislodged"
+        },
+        "installer_enabled": {
+          "name": "Installer enabled"
+        },
         "refuses_arming_not_ready": {
           "name": "Refuses arming with zones not ready"
         }
@@ -1130,6 +1187,9 @@
         },
         "user_code": {
           "name": "User code"
+        },
+        "supply_voltage": {
+          "name": "Supply voltage"
         },
         "keypad_temperature": {
           "name": "Keypad {number} temperature ({label})"

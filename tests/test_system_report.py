@@ -496,6 +496,23 @@ async def test_sections_are_decoded(make_report) -> None:
     }
 
 
+async def test_faults_and_panel_state_are_decoded(make_report) -> None:
+    """The faults by their keys, the voltage, and the panel's own tamper
+    among the panel state flags (not among the faults)."""
+    state = panel_1050()
+    state.faults = bytes((0b1000, 0b100000)) + (800).to_bytes(2, "little")
+    state.panel_open = True
+    report, _state = await make_report(Level.REDACTED, state)
+    faults = report["status"]["faults"]
+    assert sorted(faults["active"]) == ["mains_failure", "power_supply_fault"]
+    assert faults["supply_voltage"] == 12.13
+    panel_state = report["status"]["panel_state"]
+    assert panel_state["panel_open"] is True
+    assert panel_state["panel_dislodged"] is False
+    assert panel_state["installer_enabled"] is True
+    assert panel_state["programming"] is False
+
+
 async def test_zone_values_by_terminal(make_report) -> None:
     """A double-zone terminal's two zones, and a zone on an unused terminal.
 
