@@ -455,6 +455,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#reauthentication" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When the PIN is no longer accepted
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#re-reading-the-panel-configuration" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -750,6 +761,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#reauthentication" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When the PIN is no longer accepted
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#re-reading-the-panel-configuration" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -923,6 +945,15 @@
 <li>The board type (SmartLAN/SI or SmartLAN/G) cannot be changed here: remove the integration and add it again for that.</li>
 </ul>
 </details>
+<h2 id="reauthentication">When the PIN is no longer accepted<a class="headerlink" href="#reauthentication" title="Permanent link">&para;</a></h2>
+<p>The integration looks the PIN up among the panel's user codes when it starts, and again when the panel refuses a command for the PIN (at most once a minute). If the PIN no longer matches a user code (it was changed or deleted on the panel), Home Assistant asks for the current one:</p>
+<ol>
+<li>Go to <strong>Settings</strong> → <strong>Devices &amp; services</strong> and open <strong>Inim SmartLiving Alarm</strong>: your panel's entry shows the request. It is also listed in <strong>Settings</strong> → <strong>System</strong> → <strong>Repairs</strong>.</li>
+<li>Open the request, enter the PIN of a user code of the panel and click <strong>Submit</strong>.</li>
+</ol>
+<p>The integration checks the PIN and reads the panel's configuration, as <strong>Reconfigure</strong> does, then reloads. Until then the entities keep updating, but commands are refused.</p>
+<p>For a SmartLAN/G board whose user name or password was changed, its replies can no longer be read: Home Assistant asks for the current user name and password; leave the PIN empty to keep the stored one. This happens when the integration starts, or once three reads in a row have failed this way while it runs; the entities are unavailable meanwhile.</p>
+<p>The address and the port are not changed here: use <strong>Reconfigure</strong> for them, or to use another user code on purpose (see <a href="#changing-the-connection-details-reconfigure">Changing the connection details</a>).</p>
 <h2 id="re-reading-the-panel-configuration">Re-reading the panel configuration<a class="headerlink" href="#re-reading-the-panel-configuration" title="Permanent link">&para;</a></h2>
 <p>The integration reads the panel's names and programming when you add it: the names of areas, zones, scenarios, user codes, keys, keypads, readers, expanders, timers, sirens and phone numbers (only their names); which keypads, readers, expanders and sirens are enabled; the zone setup and the scenario definitions. If you change them on the panel later (from a keypad or the installer software), read them again with either:</p>
 <ul>
@@ -930,6 +961,7 @@
 <li>the <strong>Re-read panel configuration</strong> action, <code>inim_smartliving_alarm.reread_panel_configuration</code> (see <a href="../actions-events/#action-reread-panel-configuration">Actions</a>).</li>
 </ul>
 <p>The integration then reloads with the new configuration.</p>
+<p>The integration also checks by itself whether the panel's programming still matches the configuration it read: when it starts, once a week, after programming mode ends and after the panel did not answer for a while. If it differs, a repair says what changed and reads it again from there (see <a href="../troubleshooting/#repair-configuration-changed">The panel's programming has changed</a>); nothing changes in Home Assistant until then.</p>
 <details class="note">
 <summary>What changes after a re-read</summary>
 <ul>

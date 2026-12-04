@@ -734,7 +734,7 @@
 
 
 <h1 id="system-report">System report<a class="headerlink" href="#system-report" title="Permanent link">&para;</a></h1>
-<p>When you report a problem, a system report tells what the integration knows about your panel: model and firmware, board, the panel's programming as read from it, status, the event log, the integration's options and entities, and connection statistics.</p>
+<p>When you report a problem, a system report tells what the integration knows about your panel: model and firmware, board, the panel's programming as read from it, status, the event log, the integration's options and entities, its repairs, the last checks of the PIN and of the panel's programming, the panel clock's estimated offset, and connection statistics.</p>
 <h2 id="sharing-a-report">Sharing a report<a class="headerlink" href="#sharing-a-report" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Open your panel's device page: <strong>Settings</strong> → <strong>Devices &amp; services</strong> → <strong>Inim SmartLiving Alarm</strong> → your panel.</li>
@@ -781,6 +781,10 @@
 <li>Download diagnostics once more within 10 minutes to get a <strong>readable copy</strong> of the same report (it holds <code>PRIVATE COPY</code>), to check what you are sharing. <strong>Do not share it</strong>: keep it private and delete it when you no longer need it. A notification reminds you of this after the first download. Both files get the same name, so your browser saves the second one with a number added (for example <code>(1)</code>): attach the first one, which holds <code>encrypted</code> and <code>redacted_view</code>, never the one that holds <code>PRIVATE COPY</code>.</li>
 </ol>
 <p>Then the level goes back to <em>Redacted</em>. Nothing is stored: the report is held in memory only until the second download, for 10 minutes at most.</p>
+</details>
+<details class="note">
+<summary>Repairs in the report</summary>
+<p>The report lists the <a href="../troubleshooting/#repairs">repairs</a> raised for the panel, whether Home Assistant is asking for the PIN, the last checks of the PIN and of the panel's programming (when, why, what they found), the panel clock's estimated offset and whether slow polling mode is on. Home Assistant also adds the integration's repairs to the file by itself, at every level, with your panel's name as set in Home Assistant.</p>
 </details>
 <details class="note">
 <summary>What is and is not read</summary>

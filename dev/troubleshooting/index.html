@@ -513,6 +513,67 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#repairs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Repairs
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Repairs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#repair-configuration-changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The panel's programming has changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#repair-panel-clock" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The panel's clock is behind or ahead
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#repair-leftover-entities" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Entities that are no longer updated
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#repair-unsupported-panel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Panel not supported
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#common-problems" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -755,6 +816,67 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#repairs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Repairs
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Repairs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#repair-configuration-changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The panel's programming has changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#repair-panel-clock" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The panel's clock is behind or ahead
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#repair-leftover-entities" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Entities that are no longer updated
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#repair-unsupported-panel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Panel not supported
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#common-problems" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -926,6 +1048,14 @@
 <td>Use <strong>Re-read panel configuration</strong>: see <a href="../setup/#re-reading-the-panel-configuration">Setup</a>.</td>
 </tr>
 <tr>
+<td>A repair says the panel's programming has changed, or its clock is off</td>
+<td>See <a href="#repairs">Repairs</a>.</td>
+</tr>
+<tr>
+<td>Home Assistant asks for the PIN, or for a SmartLAN/G board's user name and password</td>
+<td>See <a href="../setup/#reauthentication">When the PIN is no longer accepted</a>.</td>
+</tr>
+<tr>
 <td>Entities are missing, too many, or not updating</td>
 <td>See <a href="#entities-missing-or-not-updating">Entities missing or not updating</a>.</td>
 </tr>
@@ -963,7 +1093,7 @@
 <tr>
 <td>The panel did not accept the PIN</td>
 <td><code>invalid_code</code></td>
-<td>The user code was changed or deleted on the panel: enter the current PIN with <strong>Reconfigure</strong>.</td>
+<td>The user code was changed or deleted on the panel: enter the current PIN when Home Assistant asks for it (see <a href="../setup/#reauthentication">When the PIN is no longer accepted</a>), or with <strong>Reconfigure</strong>.</td>
 </tr>
 <tr>
 <td>The PIN is not enabled for it</td>
@@ -1034,6 +1164,40 @@
 </table>
 <p><strong>3. The command could not be completed.</strong> The panel could not be reached, or its answer could not be read. See <a href="#cannot-connect">Cannot connect</a>; try again once the connection is back.</p>
 <p>A failed scenario also shows a notification and fires the <a href="../actions-events/#event-scenario-activation-failed"><code>inim_smartliving_alarm_scenario_activation_failed</code></a> event, with the reason.</p>
+<h2 id="repairs">Repairs<a class="headerlink" href="#repairs" title="Permanent link">&para;</a></h2>
+<p>Some conditions need you to act. Home Assistant lists them in <strong>Settings</strong> → <strong>System</strong> → <strong>Repairs</strong>, each with your panel's name; some can be fixed from there with <strong>Submit</strong>. A PIN that the panel no longer accepts is asked for in its own way: see <a href="../setup/#reauthentication">When the PIN is no longer accepted</a>.</p>
+<h3 id="repair-configuration-changed">The panel's programming has changed<a class="headerlink" href="#repair-configuration-changed" title="Permanent link">&para;</a></h3>
+<p>The panel's programming differs from the configuration Home Assistant read earlier: the repair lists what differs (names, zones, scenarios, areas, outputs, enabled devices, general options or firmware). Until it is read again, names, zones, scenarios and outputs in Home Assistant may be out of date.</p>
+<p>The integration checks this by itself when it starts (unless it has just read the configuration), once a week, after programming mode ends and after the panel did not answer for a while (the panel restarts after a change made with the installer software). The check runs about a minute and a half later, reads the configuration as <strong>Re-read panel configuration</strong> does (about 50 requests, a couple of seconds on SmartLAN/SI) and writes nothing to the panel. While the entry's <strong>Enable polling for updates</strong> system option is off, it does not run when the integration starts or weekly.</p>
+<ul>
+<li><strong>What to do:</strong> open the repair and click <strong>Submit</strong>. Home Assistant reads the configuration again and reloads the integration, as <strong>Re-read panel configuration</strong> does (see <a href="../setup/#re-reading-the-panel-configuration">Re-reading the panel configuration</a>): your options and entity IDs stay as they are, and areas, zones and scenarios added on the panel are listed, unticked, in the options.</li>
+<li><strong>When it goes away:</strong> once the configuration is read again (from the repair, the button or the action, <strong>Reconfigure</strong>, or when Home Assistant asks for the PIN), or when a later check finds no difference. It stays after a restart until then.</li>
+</ul>
+<h3 id="repair-panel-clock">The panel's clock is behind or ahead<a class="headerlink" href="#repair-panel-clock" title="Permanent link">&para;</a></h3>
+<p>The panel stamps its events with its own clock. From the times of the events it logs while Home Assistant reads it, the integration works out how far the panel's clock is from Home Assistant's, without reading anything more from the panel. The repair shows when the clock is at least 5 minutes off on two events in a row.</p>
+<ul>
+<li><strong>Why it matters:</strong> the panel runs its timers, timed scenarios and thermostat programs on its own clock, and its event log shows its times.</li>
+<li><strong>What to do:</strong> set the panel's date and time from a keypad (in the user menu, if your code is allowed to) or ask your installer. A difference of about a whole hour is usually the panel's automatic daylight saving option or Home Assistant's time zone (<strong>Settings</strong> → <strong>System</strong> → <strong>General</strong>): check both. Home Assistant does not set the panel's clock.</li>
+<li><strong>When it goes away:</strong> by itself, once the panel logs an event within 2 minutes of Home Assistant's time; setting the clock logs one. It stays after a restart until then.</li>
+</ul>
+<h3 id="repair-leftover-entities">Entities that are no longer updated<a class="headerlink" href="#repair-leftover-entities" title="Permanent link">&para;</a></h3>
+<p>Versions before 0.4 created zone entities for terminals that are not zones on the panel (unused or output terminals). They are no longer updated. Open the repair and click <strong>Submit</strong> to remove them from Home Assistant: the repair lists them first. Automations, scripts and dashboards that use them will no longer find them. Nothing is sent to the panel. You can also delete them yourself in <strong>Settings</strong> → <strong>Devices &amp; services</strong> → <strong>Entities</strong>; the repair goes away when none is left.</p>
+<h3 id="repair-unsupported-panel">Panel not supported<a class="headerlink" href="#repair-unsupported-panel" title="Permanent link">&para;</a></h3>
+<p>A panel without a memory layout of its own (firmware 5.0x, another model) that was set up with an earlier version keeps running with the SmartLiving 1050's layout: see <a href="../limitations/#known-limitations">Known limitations</a>. Please report it on GitHub with the model and firmware.</p>
+<details class="note">
+<summary>Installer access left enabled</summary>
+<p>There is no repair for it: many users keep it enabled so that the installer can service the panel. The <em>Installer enabled</em> sensor shows it, and an automation can remind you, for example after a day:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">triggers</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">trigger</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">state</span>
+<span class="w">    </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">binary_sensor.home_installer_enabled</span>
+<span class="w">    </span><span class="nt">to</span><span class="p">:</span><span class="w"> </span><span class="s">"on"</span>
+<span class="w">    </span><span class="nt">for</span><span class="p">:</span><span class="w"> </span><span class="s">"24:00:00"</span>
+<span class="nt">actions</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">persistent_notification.create</span>
+<span class="w">    </span><span class="nt">data</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">message</span><span class="p">:</span><span class="w"> </span><span class="s">"The</span><span class="nv"> </span><span class="s">installer</span><span class="nv"> </span><span class="s">code</span><span class="nv"> </span><span class="s">is</span><span class="nv"> </span><span class="s">still</span><span class="nv"> </span><span class="s">allowed</span><span class="nv"> </span><span class="s">on</span><span class="nv"> </span><span class="s">the</span><span class="nv"> </span><span class="s">panel."</span>
+</code></pre></div>
+</details>
 <h2 id="common-problems">Common problems<a class="headerlink" href="#common-problems" title="Permanent link">&para;</a></h2>
 <h3 id="cannot-connect">Cannot connect<a class="headerlink" href="#cannot-connect" title="Permanent link">&para;</a></h3>
 <ul>
@@ -1041,7 +1205,8 @@
 <li>Make sure Home Assistant can reach the board's address on that port (check firewalls and network segmentation).</li>
 <li>Make sure the board is powered and connected to the network.</li>
 <li>If the board's address or port has changed, update it with <strong>Reconfigure</strong> (see <a href="../setup/#changing-the-connection-details-reconfigure">Changing the connection details</a>) instead of removing the integration.</li>
-<li>If a SmartLAN/G board's user name or password has changed, <strong>Re-read panel configuration</strong> says the board did not accept them: enter the current ones with <strong>Reconfigure</strong> (see <a href="../setup/#changing-the-connection-details-reconfigure">Changing the connection details</a>).</li>
+<li>If a SmartLAN/G board's user name or password has changed, Home Assistant asks for the current ones (see <a href="../setup/#reauthentication">When the PIN is no longer accepted</a>); you can also enter them with <strong>Reconfigure</strong> (see <a href="../setup/#changing-the-connection-details-reconfigure">Changing the connection details</a>).</li>
+<li><strong>Panel away for a long time:</strong> Home Assistant shows the entities as unavailable and keeps trying; there is no repair for it, as it usually ends by itself (power, network, another app on the board). If the board got a new address, enter it with <strong>Reconfigure</strong>; <strong>Search the network</strong>, when you add a panel, shows the boards on Home Assistant's subnet with their addresses.</li>
 </ul>
 <h3 id="search-finds-no-board">Search finds no board<a class="headerlink" href="#search-finds-no-board" title="Permanent link">&para;</a></h3>
 <ul>
@@ -1061,11 +1226,11 @@
 </ul>
 <h3 id="after-the-panels-programming-was-changed">After the panel's programming was changed<a class="headerlink" href="#after-the-panels-programming-was-changed" title="Permanent link">&para;</a></h3>
 <p>After a change to its programming, made with the installer software or from a keypad, the panel may stop answering for a short while. Home Assistant shows the entities as unavailable meanwhile, and as usual again once the panel answers. When the panel did not answer for a while, the log says for how long.</p>
-<p>The integration does not notice a change to the programming by itself. To pick up new names, zones or scenarios, use <strong>Re-read panel configuration</strong> (see <a href="../setup/#re-reading-the-panel-configuration">Setup</a>).</p>
+<p>The integration then checks whether the panel's programming still matches the configuration it read, and a repair tells what changed (see <a href="#repair-configuration-changed">The panel's programming has changed</a>). To pick up new names, zones or scenarios at once, use <strong>Re-read panel configuration</strong> (see <a href="../setup/#re-reading-the-panel-configuration">Setup</a>).</p>
 <h3 id="commands-not-carried-out">Commands not carried out<a class="headerlink" href="#commands-not-carried-out" title="Permanent link">&para;</a></h3>
 <ul>
 <li>The error message tells why (see <a href="#when-the-panel-refuses-a-command">When the panel refuses a command</a>).</li>
-<li>Check that the PIN is a valid user PIN of the panel, with the areas you want to control. Setup and <strong>Reconfigure</strong> refuse a PIN that matches no user code; for a panel set up with an older version of the integration, the log shows a warning (<em>"The PIN does not match any user code of the panel"</em>) each time the integration connects. Change it with <strong>Reconfigure</strong> (see <a href="../setup/#changing-the-connection-details-reconfigure">Changing the connection details</a>).</li>
+<li>Check that the PIN is a valid user PIN of the panel, with the areas you want to control. Setup and <strong>Reconfigure</strong> refuse a PIN that matches no user code. When the stored PIN no longer matches one, Home Assistant asks for the current PIN (see <a href="../setup/#reauthentication">When the PIN is no longer accepted</a>); you can also change it with <strong>Reconfigure</strong> (see <a href="../setup/#changing-the-connection-details-reconfigure">Changing the connection details</a>).</li>
 <li><strong>Arming is refused because zones are not ready</strong>: close or bypass the zones the message lists, or set <strong>When zones are not ready</strong> to <em>Arm anyway and warn</em> (or use <code>force: true</code> in an action). See <a href="../actions-events/#zones-not-ready">Zones not ready</a>.</li>
 </ul>
 <h3 id="entities-missing-or-not-updating">Entities missing or not updating<a class="headerlink" href="#entities-missing-or-not-updating" title="Permanent link">&para;</a></h3>

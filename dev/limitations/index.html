@@ -608,6 +608,9 @@
 <p>Keypad thermostats: the daily and weekly programs can only be changed at the keypad. The target shown for a program follows Home Assistant's clock, while the panel follows its own. Firmware 5.1 does not report whether a thermostat is heating or cooling right now, and the thermostats have been checked on a 1050 with firmware 6.07 over SmartLAN/SI only, not on firmware 5.1 or with a SmartLAN/G board. A room temperature below 0 °C is shown as unknown.</p>
 </li>
 <li>
+<p>The panel clock's offset is worked out from the times of the events the panel logs, so it is known only once the panel logs events, and only to within the time between two event reads (10 seconds by default). Home Assistant does not set the panel's clock (see <a href="../troubleshooting/#repair-panel-clock">The panel's clock is behind or ahead</a>).</p>
+</li>
+<li>
 <p>Analogue outputs are not offered. A terminal output on one of the panel's first three terminal positions cannot be switched remotely: the panel's output command cannot address those positions.</p>
 </li>
 <li>

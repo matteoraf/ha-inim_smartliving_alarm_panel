@@ -1123,6 +1123,10 @@
 <td>Two buttons: <em>Stop sirens and reset alarms</em> and <em>Clear call queue</em></td>
 <td>Nothing</td>
 </tr>
+<tr>
+<td>Repairs tell when the panel's programming has changed or its clock is off, and remove entities left by an older version; a PIN or SmartLAN/G password the panel no longer accepts is asked for again</td>
+<td>Nothing</td>
+</tr>
 </tbody>
 </table>
 <details class="note">
@@ -1143,6 +1147,7 @@
 <li><strong>The panel's events reach Home Assistant as they happen</strong> (<a href="../entities/#panel-events">Panel events</a>): six event entities per panel (<em>Alarms</em>, <em>Tamper</em>, <em>Faults</em>, <em>Arming</em>, <em>Bypass</em>, <em>Access</em>) tell each event the panel logs, with the zone, the areas and who did it, and can trigger automations. Only events logged from then on are told; the event log sensor and the two existing events do not change.</li>
 <li><strong>The panel's faults are new sensors</strong> (<a href="../entities/#faults">Faults and supply voltage</a>): <em>Fault</em>, on while the panel reports any fault, one diagnostic sensor per fault (such as <em>Mains failure</em> or <em>Battery failure</em>), <em>Panel open</em> and <em>Panel dislodged</em> for the tamper of the panel's own box, <em>Supply voltage</em> and <em>Installer enabled</em>. They are read with the panel state, every 60 seconds by default. They are not created for panels handled with the SmartLiving 1050's layout (other models, firmware 5.0x).</li>
 <li><strong>Two new buttons</strong> (<a href="../entities/#sirens-and-calls">Sirens and calls</a>): <em>Stop sirens and reset alarms</em> resets the alarm of every area your user code may use, as <em>Stop sirens</em> in the Inim app does, which turns the sirens off; <em>Clear call queue</em> clears the telephone calls the panel has still to make. The <strong>Alarm Reset</strong> action does not change.</li>
+<li><strong>Repairs</strong> (<a href="../troubleshooting/#repairs">Repairs</a>): the integration checks the panel's programming when it starts, once a week, after programming mode ends and after the panel did not answer for a while, and a repair tells what changed, with a fix that reads the configuration again; each check reads the configuration as <strong>Re-read panel configuration</strong> does (about 50 requests, a couple of seconds on SmartLAN/SI) and writes nothing. A repair also tells when the panel's clock is 5 minutes or more off, judging from the times of its events, and the zone entities left by 0.3 for terminals that are not zones can be removed from a repair instead of by hand. <strong>A PIN the panel no longer accepts is asked for again</strong> (<a href="../setup/#reauthentication">When the PIN is no longer accepted</a>), at start and after a refused command, where before the log only showed a warning; the entities keep updating meanwhile. A SmartLAN/G board's user name and password are asked for in the same way. The system report also shows the repairs, the last checks and the panel clock's offset.</li>
 </ul>
 </details>
 <h2 id="from-040b1-or-040b2">From 0.4.0b1 or 0.4.0b2<a class="headerlink" href="#from-040b1-or-040b2" title="Permanent link">&para;</a></h2>
