@@ -1376,12 +1376,11 @@
       },
       "configuration_changed": {
         "title": "{title}: the panel's programming has changed",
-        "description": "The programming of {title} differs from the configuration Home Assistant read earlier ({changes}). Until it is read again, names, zones, scenarios and outputs in Home Assistant may be out of date.",
         "fix_flow": {
           "step": {
             "confirm": {
               "title": "Read the panel configuration again",
-              "description": "Home Assistant reads the configuration of {title} again and reloads the integration, as the **Re-read panel configuration** button does. Your options and entity IDs stay as they are; areas, zones and scenarios added on the panel are listed, unticked, in the options."
+              "description": "The programming of {title} differs from the configuration Home Assistant read earlier ({changes}). Until it is read again, names, zones, scenarios and outputs in Home Assistant may be out of date.\n\nHome Assistant reads the configuration of {title} again and reloads the integration, as the **Re-read panel configuration** button does. Your options and entity IDs stay as they are; areas, zones and scenarios added on the panel are listed, unticked, in the options."
             }
           },
           "error": {
@@ -1405,12 +1404,11 @@
       },
       "leftover_entities": {
         "title": "{title}: entities that are no longer updated",
-        "description": "{count} entities of {title} belong to terminals that are not zones on the panel (unused or output terminals). An earlier version created them; they are no longer updated. Remove them here, or delete them yourself under Settings → Devices & services → Entities.",
         "fix_flow": {
           "step": {
             "confirm": {
               "title": "Remove the entities",
-              "description": "These entities are removed from Home Assistant: {entities}. Automations, scripts and dashboards that use them will no longer find them. Nothing is sent to the panel."
+              "description": "{count} entities of {title} belong to terminals that are not zones on the panel (unused or output terminals). An earlier version created them; they are no longer updated.\n\nThese entities are removed from Home Assistant: {entities}. Automations, scripts and dashboards that use them will no longer find them. Nothing is sent to the panel. You can also delete them yourself under Settings → Devices & services → Entities."
             }
           },
           "abort": {

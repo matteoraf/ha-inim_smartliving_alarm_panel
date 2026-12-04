@@ -79,6 +79,7 @@ async def test_leftover_entities_issue_and_fix(
     assert result["step_id"] == "confirm"
     assert result["description_placeholders"] == {
         "title": "Test Panel",
+        "count": "3",
         "entities": ", ".join(sorted(leftovers)),
     }
     result = await submit_fix(hass, result["flow_id"])
@@ -136,7 +137,9 @@ async def test_active_issues_for_a_report(
     assert "Test Panel" not in json.dumps(found)
 
 
-@pytest.mark.parametrize("name", ["strings.json", "translations/it.json"])
+@pytest.mark.parametrize(
+    "name", ["strings.json", "translations/en.json", "translations/it.json"]
+)
 def test_every_issue_has_its_texts(name: str) -> None:
     """Title and description of each issue; the fix flows' steps."""
     texts = json.loads((COMPONENT / name).read_text(encoding="utf-8"))["issues"]
@@ -148,8 +151,13 @@ def test_every_issue_has_its_texts(name: str) -> None:
         "leftover_entities",
     }
     assert set(texts) == keys
+    fixable = {"configuration_changed", "leftover_entities"}
     for key in keys:
         assert texts[key]["title"].startswith("{title}")
+    for key in keys - fixable:
         assert texts[key]["description"]
-    for key in ("configuration_changed", "leftover_entities"):
+    for key in fixable:
+        # A fixable issue's text is its fix flow's first step (hassfest
+        # refuses a description next to a fix flow)
+        assert "description" not in texts[key]
         assert texts[key]["fix_flow"]["step"]["confirm"]["description"]

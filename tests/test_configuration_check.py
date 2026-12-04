@@ -464,7 +464,11 @@ async def test_fix_reads_stores_and_reloads(
     result = await start_fix(hass, issue.issue_id)
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "confirm"
-    assert result["description_placeholders"] == {"title": "Test Panel"}
+    # The issue's own text is shown by this step, with what changed
+    assert result["description_placeholders"] == {
+        "title": "Test Panel",
+        "changes": "names",
+    }
     old = coordinator_of(hass, entry)
     writes = len(panel.programming_writes) + len(panel.no_programming_writes)
 

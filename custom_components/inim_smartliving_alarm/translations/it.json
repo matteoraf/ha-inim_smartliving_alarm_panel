@@ -1376,12 +1376,11 @@
       },
       "configuration_changed": {
         "title": "{title}: la programmazione della centrale è cambiata",
-        "description": "La programmazione di {title} è diversa dalla configurazione letta in precedenza da Home Assistant ({changes}). Finché non viene riletta, nomi, zone, scenari e uscite in Home Assistant possono non essere aggiornati.",
         "fix_flow": {
           "step": {
             "confirm": {
               "title": "Rileggi la configurazione della centrale",
-              "description": "Home Assistant rilegge la configurazione di {title} e ricarica l'integrazione, come il pulsante **Rileggi la configurazione della centrale**. Opzioni e ID delle entità restano invariati; aree, zone e scenari aggiunti sulla centrale compaiono, non selezionati, nelle opzioni."
+              "description": "La programmazione di {title} è diversa dalla configurazione letta in precedenza da Home Assistant ({changes}). Finché non viene riletta, nomi, zone, scenari e uscite in Home Assistant possono non essere aggiornati.\n\nHome Assistant rilegge la configurazione di {title} e ricarica l'integrazione, come il pulsante **Rileggi la configurazione della centrale**. Opzioni e ID delle entità restano invariati; aree, zone e scenari aggiunti sulla centrale compaiono, non selezionati, nelle opzioni."
             }
           },
           "error": {
@@ -1405,12 +1404,11 @@
       },
       "leftover_entities": {
         "title": "{title}: entità non più aggiornate",
-        "description": "{count} entità di {title} appartengono a terminali che sulla centrale non sono zone (terminali non usati o di uscita). Sono state create da una versione precedente e non vengono più aggiornate. Rimuovile da qui, oppure eliminale tu da Impostazioni → Dispositivi e servizi → Entità.",
         "fix_flow": {
           "step": {
             "confirm": {
               "title": "Rimuovi le entità",
-              "description": "Queste entità vengono rimosse da Home Assistant: {entities}. Automazioni, script e plance che le usano non le troveranno più. Alla centrale non viene inviato nulla."
+              "description": "{count} entità di {title} appartengono a terminali che sulla centrale non sono zone (terminali non usati o di uscita). Sono state create da una versione precedente e non vengono più aggiornate.\n\nQueste entità vengono rimosse da Home Assistant: {entities}. Automazioni, script e plance che le usano non le troveranno più. Alla centrale non viene inviato nulla. Puoi anche eliminarle tu da Impostazioni → Dispositivi e servizi → Entità."
             }
           },
           "abort": {

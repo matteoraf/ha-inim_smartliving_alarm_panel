@@ -14,10 +14,11 @@ from homeassistant import data_entry_flow
 from homeassistant.components.repairs import RepairsFlow
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
 import voluptuous as vol
 
 from . import issues
+from .const import DOMAIN
 from .panel_config import (
     AUTH_FAILED,
     PANEL_PROGRAMMING,
@@ -37,19 +38,26 @@ async def async_create_fix_flow(
     """The fix flow of one of the integration's fixable issues."""
     entry_id = str((data or {}).get(issues.ENTRY_ID, ""))
     if issue_id.startswith(f"{issues.LEFTOVER_ENTITIES}_"):
-        return LeftoverEntitiesFlow(entry_id)
-    return ConfigurationChangedFlow(entry_id)
+        return LeftoverEntitiesFlow(entry_id, issue_id)
+    return ConfigurationChangedFlow(entry_id, issue_id)
 
 
 class _EntryFlow(RepairsFlow):
     """A fix flow for one entry's issue."""
 
-    def __init__(self, entry_id: str) -> None:
+    def __init__(self, entry_id: str, issue_id: str) -> None:
         """For the entry the issue belongs to."""
         self._entry_id = entry_id
+        self._issue_id = issue_id
 
     def _entry(self) -> ConfigEntry | None:
         return self.hass.config_entries.async_get_entry(self._entry_id)
+
+    def _issue_placeholder(self, key: str) -> str:
+        """A placeholder of the issue's own text, shown by the first step."""
+        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self._issue_id)
+        placeholders = (issue.translation_placeholders if issue else None) or {}
+        return placeholders.get(key, "-")
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -91,7 +99,10 @@ class ConfigurationChangedFlow(_EntryFlow):
             step_id="confirm",
             data_schema=vol.Schema({}),
             errors=errors,
-            description_placeholders={"title": entry.title},
+            description_placeholders={
+                "title": entry.title,
+                "changes": self._issue_placeholder("changes"),
+            },
         )
 
 
@@ -123,6 +134,7 @@ class LeftoverEntitiesFlow(_EntryFlow):
             data_schema=vol.Schema({}),
             description_placeholders={
                 "title": entry.title,
+                "count": str(len(leftovers)),
                 "entities": ", ".join(leftovers),
             },
         )
