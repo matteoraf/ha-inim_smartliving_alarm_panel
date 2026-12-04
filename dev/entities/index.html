@@ -525,6 +525,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#sirens-and-calls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sirens and calls
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#diagnostic-and-configuration-entities" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -815,6 +826,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#sirens-and-calls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sirens and calls
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#diagnostic-and-configuration-entities" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -926,6 +948,11 @@
 <td><a href="#faults">The panel's faults</a></td>
 <td>binary sensors, a sensor</td>
 <td>See the panel's faults, the tamper of its own box and its supply voltage</td>
+</tr>
+<tr>
+<td><a href="#sirens-and-calls">Sirens and calls</a></td>
+<td>two buttons</td>
+<td>Stop the sirens and reset the alarms; clear the telephone call queue</td>
 </tr>
 <tr>
 <td><a href="#panel-events">The panel's events</a></td>
@@ -1638,6 +1665,55 @@
 <p><strong>Installer enabled</strong>: the installer code works only while a user allows it (from a keypad or the Inim app).</p>
 </li>
 <li>These entities are not created for panels handled with the SmartLiving 1050's layout (other models, firmware 5.0x).</li>
+</ul>
+</details>
+<h2 id="sirens-and-calls">Sirens and calls<a class="headerlink" href="#sirens-and-calls" title="Permanent link">&para;</a></h2>
+<p>Two buttons send the panel's commands for sirens and telephone calls, as the Inim app does. They are in the <em>Controls</em> section of the device page; add them to a dashboard or press them from an automation or script with the <code>button.press</code> action.</p>
+<table>
+<thead>
+<tr>
+<th>ID ends with</th>
+<th>Name</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>button.…_stop_sirens</code></td>
+<td>Stop sirens and reset alarms</td>
+<td>resets the alarm of every area your user code may use: an alarm in progress ends, which turns the sirens off, and the alarm memory is cleared. The same command as <em>Stop sirens</em> in the Inim app</td>
+</tr>
+<tr>
+<td><code>button.…_clear_call_queue</code></td>
+<td>Clear call queue</td>
+<td>clears the telephone calls the panel has still to make, for example after a false alarm</td>
+</tr>
+</tbody>
+</table>
+<details class="note">
+<summary>Details</summary>
+<ul>
+<li><strong>Only the areas of your user code</strong> are reset (see the <em>User code</em> sensor); the others are left as they are, without an error. The areas stay armed or disarmed as they are.</li>
+<li><strong>The panel logs the reset</strong>: the <a href="#sensors">event log</a> and the <em>Arming</em> <a href="#panel-events">event entity</a> show <em>Area alarm memory reset</em> for the areas of your user code. Clearing the call queue logs nothing.</li>
+<li><strong>If what caused the alarm is still there</strong>, for example a zone still open in an armed area, the panel can raise the alarm again.</li>
+<li><strong>Stop sirens and reset alarms or the Alarm Reset action</strong>: both reset the alarm memory; see <a href="../actions-events/#resetting-the-alarm-memory">Resetting the alarm memory</a> for the difference.</li>
+<li><strong>The call queue cannot be read</strong>, so nothing shows whether calls are waiting. The <a href="#sensors">event log</a> shows the calls the panel makes, and the <em>Faults</em> <a href="#panel-events">event entity</a> tells when the call queue is full. If the installer set an area to clear the call queue on disarm (the area's <code>clear_call_queue_on_disarm</code> attribute), disarming that area clears it too.</li>
+<li>
+<p><strong>Asking before pressing</strong>: a button runs as soon as it is pressed. On a dashboard, a card can ask first:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">button</span>
+<span class="nt">entity</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">button.home_stop_sirens</span>
+<span class="nt">tap_action</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">perform-action</span>
+<span class="w">  </span><span class="nt">perform_action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">button.press</span>
+<span class="w">  </span><span class="nt">target</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">button.home_stop_sirens</span>
+<span class="w">  </span><span class="nt">confirmation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</code></pre></div>
+<p>Replace <code>button.home_stop_sirens</code> with your button's entity ID.</p>
+</li>
+<li>
+<p>If the panel refuses the command (the PIN is no longer a valid user code), or is in programming mode, an error says why.</p>
+</li>
 </ul>
 </details>
 <h2 id="diagnostic-and-configuration-entities">Diagnostic and configuration entities<a class="headerlink" href="#diagnostic-and-configuration-entities" title="Permanent link">&para;</a></h2>
