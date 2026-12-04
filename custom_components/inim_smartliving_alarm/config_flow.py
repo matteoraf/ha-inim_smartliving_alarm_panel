@@ -7,6 +7,7 @@ import logging
 from typing import Any
 
 from homeassistant import config_entries
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResult, section
 import homeassistant.helpers.config_validation as cv
@@ -26,6 +27,7 @@ import voluptuous as vol
 
 from .api import PANEL_ERRORS, create_panel
 from .attribute_values import SWITCH_ARM_MODE_OPTIONS
+from .config_check import async_configuration_stored
 from .const import (
     AREA_SWITCH_USE_DEFAULT,
     BOARD_SMARTLAN_G,
@@ -60,6 +62,7 @@ from .const import (
     DEFAULT_PORT,
     DEFAULT_ZONES_NOT_READY,
     DOMAIN,
+    REAUTH_BOARD,
     SYSTEM_MAX_EVENT_LOG_SIZE,
     ZONES_NOT_READY_REFUSE,
     ZONES_NOT_READY_WARN,
@@ -692,30 +695,13 @@ class InimAlarmConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 _LOGGER.exception("Unexpected error reconfiguring %s:%s", host, port)
                 errors["base"] = "unknown"
             else:
-                # Keypads enabled since are added to the thermostats
-                thermostats = with_new_keypads(
-                    entry.options,
-                    panel_config(entry.data),
-                    keypad_check.keypads or (),
-                )
-                options = (
-                    entry.options
-                    if thermostats is None
-                    else {**entry.options, CONF_THERMOSTATS: thermostats}
-                )
-                # A changed entry is reloaded by its update listener; reload an
-                # unchanged one here so that the flow always ends with one reload.
-                if not self.hass.config_entries.async_update_entry(
+                self._store_checked(
                     entry,
+                    details,
+                    initial_panel_config,
+                    keypad_check,
                     unique_id=unique_id,
-                    data={
-                        **entry.data,
-                        **details,
-                        DATA_INITIAL_PANEL_CONFIG: initial_panel_config,
-                    },
-                    options=options,
-                ):
-                    self.hass.config_entries.async_schedule_reload(entry.entry_id)
+                )
                 return self.async_abort(reason="reconfigure_successful")
 
         return self.async_show_form(
@@ -731,6 +717,140 @@ class InimAlarmConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             errors=errors,
             description_placeholders={"panel_name": entry.title},
         )
+
+    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> FlowResult:
+        """The stored secrets no longer work: ask for the current ones.
+
+        The PIN when the panel no longer accepts it; the SmartLAN/G board's
+        user name and password when its replies cannot be decrypted (the
+        entry could not be set up, or its reads keep failing).
+        """
+        entry = self._get_reauth_entry()
+        board = entry.data.get(CONF_BOARD, BOARD_SMARTLAN_SI)
+        if board == BOARD_SMARTLAN_G and (
+            entry_data.get(REAUTH_BOARD) or entry.state is not ConfigEntryState.LOADED
+        ):
+            return await self.async_step_reauth_board()
+        return await self.async_step_reauth_pin()
+
+    async def async_step_reauth_pin(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Ask for the PIN of a user code of the panel."""
+        entry = self._get_reauth_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            errors = await self._async_reauthenticate(
+                entry, {CONF_PIN: user_input[CONF_PIN]}
+            )
+            if not errors:
+                return self.async_abort(reason="reauth_successful")
+        return self.async_show_form(
+            step_id="reauth_pin",
+            data_schema=vol.Schema({vol.Required(CONF_PIN): _secret_field()}),
+            errors=errors,
+            description_placeholders={"panel_name": entry.title},
+        )
+
+    async def async_step_reauth_board(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Ask for the SmartLAN/G board's user name and password (and the
+        PIN, which may be left empty to keep the stored one)."""
+        entry = self._get_reauth_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            details = {
+                CONF_USERNAME: user_input[CONF_USERNAME],
+                CONF_PASSWORD: user_input[CONF_PASSWORD],
+            }
+            if user_input.get(CONF_PIN):
+                details[CONF_PIN] = user_input[CONF_PIN]
+            errors = await self._async_reauthenticate(entry, details)
+            if not errors:
+                return self.async_abort(reason="reauth_successful")
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_USERNAME): str,
+                vol.Required(CONF_PASSWORD): _secret_field(),
+                vol.Optional(CONF_PIN): _secret_field(),
+            }
+        )
+        return self.async_show_form(
+            step_id="reauth_board",
+            data_schema=self.add_suggested_values_to_schema(
+                schema,
+                {CONF_USERNAME: (user_input or entry.data).get(CONF_USERNAME, "")},
+            ),
+            errors=errors,
+            description_placeholders={"panel_name": entry.title},
+        )
+
+    async def _async_reauthenticate(
+        self, entry: config_entries.ConfigEntry, secrets: Mapping[str, Any]
+    ) -> dict[str, str]:
+        """Check the entry with new secrets, as Reconfigure does, and store
+        them with the configuration read; the form's errors (none: done).
+
+        Host and port stay as they are, so the unique ID does not change.
+        """
+        details = {**entry.data, **secrets}
+        details.pop(DATA_INITIAL_PANEL_CONFIG, None)
+        where = f"{details[CONF_HOST]}:{details[CONF_PORT]}"
+        keypad_check = KeypadCheck()
+        try:
+            config = await _validate_for_entry(
+                self.hass, entry, details, keypad_check=keypad_check
+            )
+        except ConnectionError:
+            _LOGGER.warning("Connection failed for %s", where)
+            return {"base": "cannot_connect"}
+        except ValueError as vex:
+            _LOGGER.warning("Validation error for %s: %s", where, vex)
+            return {"base": _error_key(vex)}
+        except Exception:
+            _LOGGER.exception("Unexpected error reauthenticating %s", where)
+            return {"base": "unknown"}
+        self._store_checked(entry, dict(secrets), config, keypad_check)
+        return {}
+
+    def _store_checked(
+        self,
+        entry: config_entries.ConfigEntry,
+        details: Mapping[str, Any],
+        config: dict[str, Any],
+        keypad_check: KeypadCheck,
+        **changes: Any,
+    ) -> None:
+        """Store checked connection details and the configuration read with
+        them, then reload the entry.
+
+        Keypads enabled since are added to the thermostats; the other
+        options, the entities and their unique IDs are kept.
+        """
+        thermostats = with_new_keypads(
+            entry.options, panel_config(entry.data), keypad_check.keypads or ()
+        )
+        options = (
+            entry.options
+            if thermostats is None
+            else {**entry.options, CONF_THERMOSTATS: thermostats}
+        )
+        async_configuration_stored(self.hass, entry)
+        # A changed entry is reloaded by its update listener; reload an
+        # unchanged one here (or one that is not loaded, which has no
+        # listener) so that the flow always ends with one reload.
+        listening = bool(entry.update_listeners)
+        if (
+            not self.hass.config_entries.async_update_entry(
+                entry,
+                data={**entry.data, **details, DATA_INITIAL_PANEL_CONFIG: config},
+                options=options,
+                **changes,
+            )
+            or not listening
+        ):
+            self.hass.config_entries.async_schedule_reload(entry.entry_id)
 
     @staticmethod
     @callback

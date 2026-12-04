@@ -125,6 +125,25 @@
             "password": "Leave empty to keep the current password.",
             "pin": "Leave empty to keep the current PIN."
           }
+        },
+        "reauth_pin": {
+          "title": "Enter the current PIN",
+          "description": "The panel {panel_name} no longer accepts the PIN stored in Home Assistant: its user code may have been changed or deleted on the panel. Enter the PIN of a user code of the panel. Until then the entities keep updating, but commands are refused.",
+          "data": {
+            "pin": "PIN Code"
+          }
+        },
+        "reauth_board": {
+          "title": "Enter the board's user name and password",
+          "description": "The SmartLAN/G board of {panel_name} no longer accepts the user name and password stored in Home Assistant, so the panel can't be read. Enter the current ones.",
+          "data": {
+            "username": "Board user name",
+            "password": "Board password",
+            "pin": "PIN Code"
+          },
+          "data_description": {
+            "pin": "Leave empty to keep the current PIN."
+          }
         }
       },
       "error": {
@@ -143,7 +162,8 @@
       },
       "abort": {
         "already_configured": "This Inim Alarm panel is already configured.",
-        "reconfigure_successful": "The connection details were updated and the integration was reloaded."
+        "reconfigure_successful": "The connection details were updated and the integration was reloaded.",
+        "reauth_successful": "The new details were accepted and the integration was reloaded."
       }
     },
     "options": {
@@ -655,8 +675,32 @@
       "auth_failed_config": {
         "message": "The SmartLAN/G board did not accept the user name and password, so the panel configuration was not read. Enter the current ones with Reconfigure. The panel configuration was not changed."
       },
+      "change_names": {
+        "message": "names"
+      },
+      "change_zones": {
+        "message": "zones"
+      },
+      "change_scenarios": {
+        "message": "scenarios"
+      },
+      "change_areas": {
+        "message": "areas"
+      },
+      "change_outputs": {
+        "message": "outputs"
+      },
+      "change_devices": {
+        "message": "enabled devices"
+      },
+      "change_general_options": {
+        "message": "general options"
+      },
+      "change_firmware": {
+        "message": "firmware"
+      },
       "refused_invalid_code": {
-        "message": "The panel did not accept the PIN for {target}. The PIN may have been changed or deleted on the panel: enter the current one with Reconfigure."
+        "message": "The panel did not accept the PIN for {target}. The PIN may have been changed or deleted on the panel: enter the current one when Home Assistant asks for it, or with Reconfigure."
       },
       "refused_open_zones": {
         "message": "The panel refused to arm {target}: it does not allow arming while zones are not ready."
@@ -1329,6 +1373,48 @@
       "unsupported_panel": {
         "title": "{title}: panel not supported",
         "description": "{title} is a panel this integration has no memory layout for yet ({panel}). It keeps running as before, read with the SmartLiving 1050's layout, so names, zones, scenarios and the event log may be wrong. A new setup of such a panel is refused. Please report it on GitHub with the model and firmware."
+      },
+      "configuration_changed": {
+        "title": "{title}: the panel's programming has changed",
+        "fix_flow": {
+          "step": {
+            "confirm": {
+              "title": "Read the panel configuration again",
+              "description": "The programming of {title} differs from the configuration Home Assistant read earlier ({changes}). Until it is read again, names, zones, scenarios and outputs in Home Assistant may be out of date.\n\nHome Assistant reads the configuration of {title} again and reloads the integration, as the **Re-read panel configuration** button does. Your options and entity IDs stay as they are; areas, zones and scenarios added on the panel are listed, unticked, in the options."
+            }
+          },
+          "error": {
+            "cannot_connect": "The panel can't be reached now. Try again later.",
+            "panel_programming": "The panel is in programming mode. Try again when programming has ended.",
+            "auth_failed": "The SmartLAN/G board did not accept the user name and password.",
+            "invalid_panel_configuration": "The panel's reply could not be read. Try again later."
+          },
+          "abort": {
+            "entry_not_loaded": "The integration for this panel is not running."
+          }
+        }
+      },
+      "panel_clock_behind": {
+        "title": "{title}: the panel's clock is behind",
+        "description": "The clock of {title} is about {offset} behind Home Assistant's, judging from the times of the events it logs. The panel runs its timers, timed scenarios and thermostat programs on its own clock, and its event log shows its times. Set the panel's date and time from a keypad (user menu, if your code is allowed to) or ask your installer, and check that the panel's automatic daylight saving option and Home Assistant's time zone match where you are. This message goes away by itself once the panel logs events at the right time."
+      },
+      "panel_clock_ahead": {
+        "title": "{title}: the panel's clock is ahead",
+        "description": "The clock of {title} is about {offset} ahead of Home Assistant's, judging from the times of the events it logs. The panel runs its timers, timed scenarios and thermostat programs on its own clock, and its event log shows its times. Set the panel's date and time from a keypad (user menu, if your code is allowed to) or ask your installer, and check that the panel's automatic daylight saving option and Home Assistant's time zone match where you are. This message goes away by itself once the panel logs events at the right time."
+      },
+      "leftover_entities": {
+        "title": "{title}: entities that are no longer updated",
+        "fix_flow": {
+          "step": {
+            "confirm": {
+              "title": "Remove the entities",
+              "description": "{count} entities of {title} belong to terminals that are not zones on the panel (unused or output terminals). An earlier version created them; they are no longer updated.\n\nThese entities are removed from Home Assistant: {entities}. Automations, scripts and dashboards that use them will no longer find them. Nothing is sent to the panel. You can also delete them yourself under Settings → Devices & services → Entities."
+            }
+          },
+          "abort": {
+            "nothing_left": "These entities have already been removed."
+          }
+        }
       }
     }
   }

@@ -16,8 +16,13 @@ from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
-from custom_components.inim_smartliving_alarm import diagnostics, report_crypto
-from custom_components.inim_smartliving_alarm.const import DATA_PANEL, DOMAIN
+from custom_components.inim_smartliving_alarm import diagnostics, issues, report_crypto
+from custom_components.inim_smartliving_alarm.config_check import CheckTrigger
+from custom_components.inim_smartliving_alarm.const import (
+    DATA_COORDINATOR,
+    DATA_PANEL,
+    DOMAIN,
+)
 from custom_components.inim_smartliving_alarm.diagnostics import (
     PRIVATE_COPY,
     SNAPSHOT_LIFETIME,
@@ -31,9 +36,11 @@ from custom_components.inim_smartliving_alarm.report_state import (
     async_drop_report_state,
 )
 
-from .fake_panel import TRANSPORT_G, FakePanel
+from .fake_panel import TRANSPORT_G, FakePanel, const as c
 from .fake_panel.discovery import g_reply, si_reply
 from .test_config_flow import OPTIONS, board_form, pick_items, submit, unload_all
+from .test_panel_clock import VALID_CODE, set_panel_clock
+from .test_panel_events import log, refresh
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
@@ -412,3 +419,69 @@ async def test_smartlan_g_downloads_hold_no_credentials(
     finally:
         await unload_all(hass)
         await fake.stop()
+
+
+# ------------------------------------------------------------------ repairs
+
+
+async def test_report_holds_the_repairs_side(
+    hass: HomeAssistant, entry: ConfigEntry, panel: FakePanel
+) -> None:
+    """Issues raised, the PIN's and the configuration's checks, the panel
+    clock and slow polling mode; no PIN, host or label among them."""
+
+    coordinator = hass.data[DOMAIN][entry.entry_id][DATA_COORDINATOR]
+    report = await async_get_config_entry_diagnostics(hass, entry)
+    integration = report["integration"]
+    assert integration["repairs"] == {"issues": [], "reauth_in_progress": False}
+    assert integration["pin_check"]["found"] is True
+    assert integration["pin_check"]["number"] == 1
+    assert integration["pin_check"]["reason"] == "setup"
+    assert integration["pin_check"]["refusals"] == 0
+    assert integration["configuration_check"] is None
+    assert integration["panel_clock"] is None
+    assert integration["runtime"] == {
+        "slow_polling": False,
+        "slow_polling_until": None,
+        "polling_turned_off": False,
+    }
+
+    panel.state.labels[c.RAM_LABELS_AREAS][0] = "Changed"
+    with patch(
+        "custom_components.inim_smartliving_alarm.config_check._checked_recently",
+        return_value=False,
+    ):
+        await coordinator.config_check.async_check(CheckTrigger.WEEKLY)
+    set_panel_clock(panel, timedelta(minutes=-10))
+    log(panel, VALID_CODE)
+    log(panel, VALID_CODE)
+    await refresh(hass, entry)
+    report = await async_get_config_entry_diagnostics(hass, entry)
+    integration = report["integration"]
+    assert [i["issue"] for i in integration["repairs"]["issues"]] == [
+        issues.CONFIGURATION_CHANGED,
+        issues.PANEL_CLOCK,
+    ]
+    assert integration["configuration_check"]["result"] == "changed"
+    assert integration["configuration_check"]["changed"] == ["area_labels"]
+    assert integration["panel_clock"]["verdict"] == "behind"
+    assert 590 < integration["panel_clock"]["offset_s"] < 610
+    assert report["errors"] == []
+    text = json.dumps(integration)
+    assert entry.data["host"] not in text
+    assert "Changed" not in text
+    assert not re.search(rf"(?<![0-9]){entry.data['pin']}(?![0-9])", text)
+
+
+async def test_report_of_an_entry_not_loaded_names_its_issues(
+    hass: HomeAssistant, entry: ConfigEntry
+) -> None:
+
+    issues.async_report_leftover_entities(hass, entry, 2)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    report = await async_get_config_entry_diagnostics(hass, entry)
+    assert report["integration"]["repairs"]["issues"][0]["issue"] == (
+        "leftover_entities"
+    )
+    assert "pin_check" not in report["integration"]
+    assert await hass.config_entries.async_setup(entry.entry_id)

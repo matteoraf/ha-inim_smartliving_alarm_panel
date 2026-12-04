@@ -16,7 +16,7 @@ from typing import Any
 
 from homeassistant.components import persistent_notification
 from homeassistant.components.diagnostics import async_redact_data
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntry
@@ -33,11 +33,13 @@ from .const import (
     CONF_PIN,
     CONF_PORT,
     CONF_USERNAME,
+    DATA_COORDINATOR,
     DATA_INITIAL_PANEL_CONFIG,
     DATA_PANEL,
     DOMAIN,
 )
 from .discovery import async_board_reply
+from .issues import active_issues
 from .notifications import async_texts
 from .protocol.errors import ProtocolError
 from .protocol.masking import Level
@@ -165,6 +167,45 @@ def _entities(hass: HomeAssistant, entry: ConfigEntry) -> list[dict[str, Any]]:
     ]
 
 
+def _integration_state(
+    hass: HomeAssistant, entry: ConfigEntry, panel: SmartLivingPanel
+) -> dict[str, Any]:
+    """The repairs' side of the report: issues raised, the last checks of
+    the PIN and of the configuration, the panel clock, slow polling mode.
+
+    Only counts, times, flags and the names of stored blocks: no PIN, no
+    label, no address.
+    """
+    state: dict[str, Any] = {
+        "repairs": {
+            "issues": active_issues(hass, entry.entry_id),
+            "reauth_in_progress": any(
+                entry.async_get_active_flows(hass, {SOURCE_REAUTH})
+            ),
+        }
+    }
+    coordinator = (hass.data.get(DOMAIN, {}).get(entry.entry_id) or {}).get(
+        DATA_COORDINATOR
+    )
+    if coordinator is None:  # the entry is not loaded
+        return state
+    state["pin_check"] = {
+        "found": panel.user_code_found,
+        "number": None if panel.user_code_index is None else panel.user_code_index + 1,
+        "last_check": coordinator.pin_checked,
+        "reason": coordinator.pin_check_reason,
+        "refusals": panel.pin_refusals,
+    }
+    state["configuration_check"] = coordinator.config_check.last
+    state["panel_clock"] = coordinator.clock.as_dict()
+    state["runtime"] = {
+        "slow_polling": coordinator.slow_polling,
+        "slow_polling_until": coordinator.slow_polling_until,
+        "polling_turned_off": entry.pref_disable_polling,
+    }
+    return state
+
+
 def _temporary_panel(entry: ConfigEntry) -> SmartLivingPanel:
     """A panel connection of our own, for an entry that is not loaded."""
     return create_panel(
@@ -241,4 +282,5 @@ async def _async_report_input(
         transport_stats=stats.as_dict(),
         trace=list(stats.trace),
         user_code=user_code,
+        integration_state=_integration_state(hass, entry, panel),
     )

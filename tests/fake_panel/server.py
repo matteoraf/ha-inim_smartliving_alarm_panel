@@ -81,6 +81,7 @@ class FakePanel:
         self.idle_timeout = idle_timeout
         self.single_client = single_client
         self._cipher = smartlan_g_cipher(username, password)
+        self._reply_cipher = self._cipher
 
         self.requests: list[Request] = []
         self.protocol_errors: list[str] = []
@@ -121,6 +122,19 @@ class FakePanel:
         self._handlers: set[asyncio.Task] = set()
 
     # --------------------------------------------------------------- lifecycle
+
+    def set_credentials(self, username: str, password: str) -> None:
+        """SmartLAN/G: the board's user name and password, for requests and
+        replies alike."""
+        self._cipher = smartlan_g_cipher(username, password)
+        self._reply_cipher = self._cipher
+
+    def reply_with_credentials(self, username: str, password: str) -> None:
+        """SmartLAN/G: encrypt the replies with other credentials from now
+        on, as a board whose user name and password were changed (a client
+        with the old ones cannot decrypt them). The same ones as the
+        client's undo it."""
+        self._reply_cipher = smartlan_g_cipher(username, password)
 
     async def start(self, host: str = "127.0.0.1", port: int = 0) -> None:
         """Start listening; port 0 picks a free port."""
@@ -334,7 +348,7 @@ class FakePanel:
             self.corrupt_replies -= 1
             reply = reply[:-1] + bytes(((reply[-1] + 1) & 0xFF,))
         if self.transport == TRANSPORT_G:
-            reply = smartlan_g_encrypt(self._cipher, reply)
+            reply = smartlan_g_encrypt(self._reply_cipher, reply)
         if self.reply_delay:
             await asyncio.sleep(self.reply_delay)
         if self.fragment_replies:

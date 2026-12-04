@@ -1,6 +1,6 @@
 # Report di sistema { #system-report }
 
-Quando segnali un problema, un report di sistema dice cosa sa l'integrazione della tua centrale: modello e firmware, scheda, la programmazione della centrale come letta da essa, lo stato, il registro eventi, le opzioni e le entità dell'integrazione, e le statistiche di connessione.
+Quando segnali un problema, un report di sistema dice cosa sa l'integrazione della tua centrale: modello e firmware, scheda, la programmazione della centrale come letta da essa, lo stato, il registro eventi, le opzioni e le entità dell'integrazione, le sue riparazioni, gli ultimi controlli del PIN e della programmazione della centrale, lo scarto stimato dell'orologio della centrale, e le statistiche di connessione.
 
 ## Condividere un report { #sharing-a-report }
 
@@ -34,6 +34,10 @@ Con **Oscurato**, un solo download dà un file in chiaro che puoi allegare così
     2.  Scarica di nuovo la diagnostica entro 10 minuti per avere una **copia leggibile** dello stesso report (contiene `PRIVATE COPY`), per controllare cosa condividi. **Non condividerla**: tienila privata ed eliminala quando non ti serve più. Una notifica te lo ricorda dopo il primo download. I due file hanno lo stesso nome, quindi il browser salva il secondo con un numero aggiunto (per esempio `(1)`): allega il primo, che contiene `encrypted` e `redacted_view`, MAI quello che contiene `PRIVATE COPY`.
 
     Poi il livello torna a *Oscurato*. Non viene salvato nulla: il report resta in memoria solo fino al secondo download, al massimo per 10 minuti.
+
+??? note "Le riparazioni nel report"
+
+    Il report elenca le [riparazioni](troubleshooting.md#repairs) aperte per la centrale, se Home Assistant sta chiedendo il PIN, gli ultimi controlli del PIN e della programmazione della centrale (quando, perché, cosa hanno trovato), lo scarto stimato dell'orologio della centrale e se la modalità aggiornamento lento è attiva. Home Assistant aggiunge anche da solo al file le riparazioni dell'integrazione, a ogni livello, con il nome della centrale come impostato in Home Assistant.
 
 ??? note "Cosa viene letto e cosa no"
 

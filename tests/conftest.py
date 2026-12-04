@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 import pytest
 
-from custom_components.inim_smartliving_alarm import api
+from custom_components.inim_smartliving_alarm import api, config_check
 from custom_components.inim_smartliving_alarm.const import DOMAIN
 from custom_components.inim_smartliving_alarm.coordinator import (
     InimDataUpdateCoordinator,
@@ -69,6 +69,27 @@ def no_scheduled_polling(
     if request.node.get_closest_marker("scheduled_polling") is None:
         monkeypatch.setattr(
             InimDataUpdateCoordinator, "async_start_polling", lambda self: None
+        )
+
+
+@pytest.fixture(autouse=True)
+def no_configuration_check(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Entries do not check the panel configuration by themselves.
+
+    The check at setup, the weekly one and those after programming or an
+    outage would add the configuration reads to any test that moves time.
+    Tests marked configuration_check keep them.
+    """
+    if request.node.get_closest_marker("configuration_check") is None:
+        monkeypatch.setattr(
+            config_check.ConfigurationCheck, "trigger", lambda self, reason: None
+        )
+        monkeypatch.setattr(
+            config_check.ConfigurationCheck,
+            "start",
+            lambda self, *, stored_at_setup: None,
         )
 
 

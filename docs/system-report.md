@@ -1,6 +1,6 @@
 # System report { #system-report }
 
-When you report a problem, a system report tells what the integration knows about your panel: model and firmware, board, the panel's programming as read from it, status, the event log, the integration's options and entities, and connection statistics.
+When you report a problem, a system report tells what the integration knows about your panel: model and firmware, board, the panel's programming as read from it, status, the event log, the integration's options and entities, its repairs, the last checks of the PIN and of the panel's programming, the panel clock's estimated offset, and connection statistics.
 
 ## Sharing a report { #sharing-a-report }
 
@@ -34,6 +34,10 @@ At **Redacted**, one download gives a plain file you can attach to a GitHub issu
     2.  Download diagnostics once more within 10 minutes to get a **readable copy** of the same report (it holds `PRIVATE COPY`), to check what you are sharing. **Do not share it**: keep it private and delete it when you no longer need it. A notification reminds you of this after the first download. Both files get the same name, so your browser saves the second one with a number added (for example `(1)`): attach the first one, which holds `encrypted` and `redacted_view`, never the one that holds `PRIVATE COPY`.
 
     Then the level goes back to *Redacted*. Nothing is stored: the report is held in memory only until the second download, for 10 minutes at most.
+
+??? note "Repairs in the report"
+
+    The report lists the [repairs](troubleshooting.md#repairs) raised for the panel, whether Home Assistant is asking for the PIN, the last checks of the PIN and of the panel's programming (when, why, what they found), the panel clock's estimated offset and whether slow polling mode is on. Home Assistant also adds the integration's repairs to the file by itself, at every level, with your panel's name as set in Home Assistant.
 
 ??? note "What is and is not read"
 

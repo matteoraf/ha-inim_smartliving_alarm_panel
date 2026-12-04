@@ -14,6 +14,8 @@ Known limitations of this version, and what you can do about them:
 
 *   Keypad thermostats: the daily and weekly programs can only be changed at the keypad. The target shown for a program follows Home Assistant's clock, while the panel follows its own. Firmware 5.1 does not report whether a thermostat is heating or cooling right now, and the thermostats have been checked on a 1050 with firmware 6.07 over SmartLAN/SI only, not on firmware 5.1 or with a SmartLAN/G board. A room temperature below 0 °C is shown as unknown.
 
+*   The panel clock's offset is worked out from the times of the events the panel logs, so it is known only once the panel logs events, and only to within the time between two event reads (10 seconds by default). Home Assistant does not set the panel's clock (see [The panel's clock is behind or ahead](troubleshooting.md#repair-panel-clock)).
+
 *   Analogue outputs are not offered. A terminal output on one of the panel's first three terminal positions cannot be switched remotely: the panel's output command cannot address those positions.
 
 *   Support for firmware 5.1 is experimental and limited: it has not been tested on a real panel on firmware 5.1; the panel's state flags (such as programming mode), its faults and supply voltage, and the results of commands are assumed to work as on firmware 6; the free events that only firmware 5.1 has are shown as *Free event 1* to *Free event 14*; and firmware 5.1 has no video sensors.

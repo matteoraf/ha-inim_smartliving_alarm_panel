@@ -8,6 +8,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
 from .api import PANEL_ERRORS, ProgrammingModeError, SmartLivingPanel
+from .config_check import async_configuration_stored
 from .const import (
     BOARD_SMARTLAN_SI,
     CONF_BOARD,
@@ -109,14 +110,12 @@ async def async_reread_panel_configuration(
 ) -> None:
     """Read the panel configuration again, store it in the entry and reload it.
 
-    The keypads are checked for a thermostat: those enabled since are added
-    to the thermostats (see thermostats.with_new_keypads); the other options
-    are left untouched. The entry's own panel connection is used, so the
-    reads wait for any poll in progress instead of opening a second socket.
+    As async_store_panel_configuration, with its errors as Home Assistant
+    errors (for the button and the action).
     """
     panel: SmartLivingPanel = hass.data[DOMAIN][entry.entry_id][DATA_PANEL]
     try:
-        panel_config = await async_fetch_panel_configuration(hass, panel)
+        await async_store_panel_configuration(hass, entry)
     except PanelUnreachable as err:
         # A SmartLAN/SI board may be held by another app
         in_use = entry.data.get(CONF_BOARD, BOARD_SMARTLAN_SI) == BOARD_SMARTLAN_SI
@@ -143,10 +142,25 @@ async def async_reread_panel_configuration(
             translation_placeholders={"error": err.detail},
         ) from err
 
+
+async def async_store_panel_configuration(
+    hass: HomeAssistant, entry: ConfigEntry
+) -> None:
+    """Read the panel configuration again, store it in the entry and reload it.
+
+    The keypads are checked for a thermostat: those enabled since are added
+    to the thermostats (see thermostats.with_new_keypads); the other options
+    are left untouched. The entry's own panel connection is used, so the
+    reads wait for any poll in progress instead of opening a second socket.
+    Raises as async_fetch_panel_configuration.
+    """
+    panel: SmartLivingPanel = hass.data[DOMAIN][entry.entry_id][DATA_PANEL]
+    panel_config = await async_fetch_panel_configuration(hass, panel)
     options = entry.options
     if (thermostats := await _new_thermostats(hass, entry, panel_config)) is not None:
         options = {**options, CONF_THERMOSTATS: thermostats}
     _LOGGER.info("Panel configuration re-read for %s, reloading", entry.title)
+    async_configuration_stored(hass, entry)
     # A changed entry is reloaded by the entry's update listener; reload an
     # unchanged one here so that the action always ends with exactly one reload.
     if not hass.config_entries.async_update_entry(

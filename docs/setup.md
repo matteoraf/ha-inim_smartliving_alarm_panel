@@ -82,6 +82,19 @@ The integration contacts the panel with the new details, reads its configuration
     *   An address already used by another configured panel is refused, and so is a PIN that does not match any user code of the panel.
     *   The board type (SmartLAN/SI or SmartLAN/G) cannot be changed here: remove the integration and add it again for that.
 
+## When the PIN is no longer accepted { #reauthentication }
+
+The integration looks the PIN up among the panel's user codes when it starts, and again when the panel refuses a command for the PIN (at most once a minute). If the PIN no longer matches a user code (it was changed or deleted on the panel), Home Assistant asks for the current one:
+
+1.  Go to **Settings** → **Devices & services** and open **Inim SmartLiving Alarm**: your panel's entry shows the request. It is also listed in **Settings** → **System** → **Repairs**.
+2.  Open the request, enter the PIN of a user code of the panel and click **Submit**.
+
+The integration checks the PIN and reads the panel's configuration, as **Reconfigure** does, then reloads. Until then the entities keep updating, but commands are refused.
+
+For a SmartLAN/G board whose user name or password was changed, its replies can no longer be read: Home Assistant asks for the current user name and password; leave the PIN empty to keep the stored one. This happens when the integration starts, or once three reads in a row have failed this way while it runs; the entities are unavailable meanwhile.
+
+The address and the port are not changed here: use **Reconfigure** for them, or to use another user code on purpose (see [Changing the connection details](#changing-the-connection-details-reconfigure)).
+
 ## Re-reading the panel configuration { #re-reading-the-panel-configuration }
 
 The integration reads the panel's names and programming when you add it: the names of areas, zones, scenarios, user codes, keys, keypads, readers, expanders, timers, sirens and phone numbers (only their names); which keypads, readers, expanders and sirens are enabled; the zone setup and the scenario definitions. If you change them on the panel later (from a keypad or the installer software), read them again with either:
@@ -90,6 +103,8 @@ The integration reads the panel's names and programming when you add it: the nam
 *   the **Re-read panel configuration** action, `inim_smartliving_alarm.reread_panel_configuration` (see [Actions](actions-events.md#action-reread-panel-configuration)).
 
 The integration then reloads with the new configuration.
+
+The integration also checks by itself whether the panel's programming still matches the configuration it read: when it starts, once a week, after programming mode ends and after the panel did not answer for a while. If it differs, a repair says what changed and reads it again from there (see [The panel's programming has changed](troubleshooting.md#repair-configuration-changed)); nothing changes in Home Assistant until then.
 
 ??? note "What changes after a re-read"
 

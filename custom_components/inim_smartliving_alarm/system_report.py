@@ -122,6 +122,10 @@ class ReportInput:
     trace: Iterable[Mapping[str, Any]] = ()
     # The PIN's user code: found, its 1-based number and its areas
     user_code: Mapping[str, Any] | None = None
+    # What the integration found while running, by key of the integration
+    # section: the repair issues raised, the PIN's and the configuration's
+    # last checks, the panel clock's offset, slow polling mode
+    integration_state: Mapping[str, Any] = field(default_factory=dict)
 
 
 # ------------------------------------------------------------------ helpers
@@ -532,6 +536,7 @@ def _integration(data: ReportInput) -> dict[str, Any]:
         "entry_version": entry.entry_version,
         "options": options,
         "entities": entities,
+        **{key: plain(value) for key, value in data.integration_state.items()},
     }
 
 

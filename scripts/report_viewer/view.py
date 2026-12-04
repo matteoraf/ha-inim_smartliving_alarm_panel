@@ -687,8 +687,19 @@ def transport(report: Mapping[str, Any]) -> list[Section]:
     return sections
 
 
+# What the integration found while running, shown when the report has it
+_INTEGRATION_STATE = (
+    ("Repairs", "repairs"),
+    ("PIN check", "pin_check"),
+    ("Configuration check", "configuration_check"),
+    ("Panel clock", "panel_clock"),
+    ("Runtime", "runtime"),
+)
+
+
 def integration(report: Mapping[str, Any]) -> Section:
-    """The integration's entry: options and entities."""
+    """The integration's entry: options, entities, and what it found while
+    running (repairs, checks, the panel clock) when the report has it."""
     data = report.get("integration")
     reason = _withheld(data)
     if reason or not isinstance(data, Mapping):
@@ -706,6 +717,7 @@ def integration(report: Mapping[str, Any]) -> Section:
             ("Entry version", data.get("entry_version")),
             ("Options", data.get("options")),
             ("Entities", f"{len(entities)} ({enabled} enabled)"),
+            *((name, data.get(key)) for name, key in _INTEGRATION_STATE if key in data),
         ],
     )
 
