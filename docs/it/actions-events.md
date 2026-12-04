@@ -43,6 +43,23 @@ target:
 
 Puoi avviarla da uno script, da un'automazione o da un pulsante in una plancia.
 
+Anche il pulsante **Stop sirene e reset allarmi** (vedi [Sirene e chiamate](entities.md#sirens-and-calls)) fa il reset degli allarmi, in un modo diverso:
+
+| | Azione *Reset allarme* | Pulsante *Stop sirene e reset allarmi* |
+|---|---|---|
+| Aree azzerate | ogni area con memorie allarmi o manomissioni, un comando per ciascuna | ogni area che il tuo codice utente può usare, in un solo comando |
+| Serve prima la lettura dello stato della centrale | sì: non fa nulla finché lo stato non è stato letto | no |
+| Un'area che il tuo codice utente non può usare | fallisce con un errore che nomina l'area | resta com'è, senza errori |
+| Equivale a | il reset di area da una tastiera Inim | *Stop sirene* nell'app Inim |
+
+Entrambi fanno finire un allarme in corso, e questo spegne le sirene. Da un'automazione, premi il pulsante con:
+
+```yaml
+action: button.press
+target:
+  entity_id: button.your_panel_name_stop_sirens
+```
+
 ## Zone non pronte { #zones-not-ready }
 
 Prima di inserire un'area o attivare uno scenario, l'integrazione chiede alla centrale quali zone non sono pronte per l'inserimento. Tramite l'opzione **Quando le zone non sono pronte** (in **Impostazioni generali**) puoi decidere come si deve comportare l'integrazione:

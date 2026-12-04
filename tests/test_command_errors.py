@@ -94,7 +94,9 @@ def failed_events(hass: HomeAssistant) -> list[dict[str, Any]]:
         (CommandKind.OUTPUT, 7, "areas_armed"),
         (CommandKind.SCENARIO, 2, "refused"),
         (CommandKind.SCENARIO, 3, "refused"),
-        (CommandKind.STOP, 2, "refused"),
+        (CommandKind.STOP, 1, "invalid_code"),
+        (CommandKind.STOP, 2, "unknown"),
+        (CommandKind.STOP, 3, "unknown"),
     ],
 )
 def test_result_codes(kind: CommandKind, code: int, reason: str | None) -> None:

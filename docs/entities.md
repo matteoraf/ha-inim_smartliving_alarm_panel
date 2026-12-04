@@ -14,6 +14,7 @@ Your panel appears in Home Assistant as one device, named as you chose at setup.
 | [Each keypad thermostat](#thermostats) | a climate entity, a temperature sensor | Set the temperature, heat or cool, the program; see the room temperature |
 | [The panel's state](#sensors) | sensors | The event log, the active scenario, firmware and model |
 | [The panel's faults](#faults) | binary sensors, a sensor | See the panel's faults, the tamper of its own box and its supply voltage |
+| [Sirens and calls](#sirens-and-calls) | two buttons | Stop the sirens and reset the alarms; clear the telephone call queue |
 | [The panel's events](#panel-events) | six event entities | Alarms, tamper, faults, arming, bypass and access, as the panel logs them: triggers for automations |
 | [Diagnostics](#diagnostic-and-configuration-entities) | sensors, binary sensors, a select, a button, a switch | The user code, the devices found, programming mode, system reports, re-reading the configuration, slow polling mode |
 
@@ -264,6 +265,39 @@ Each fault also has a sensor of its own, on while the panel reports it: *Zone fu
 
     *   **Installer enabled**: the installer code works only while a user allows it (from a keypad or the Inim app).
     *   These entities are not created for panels handled with the SmartLiving 1050's layout (other models, firmware 5.0x).
+
+## Sirens and calls { #sirens-and-calls }
+
+Two buttons send the panel's commands for sirens and telephone calls, as the Inim app does. They are in the *Controls* section of the device page; add them to a dashboard or press them from an automation or script with the `button.press` action.
+
+| ID ends with | Name | What it does |
+|---|---|---|
+| `button.…_stop_sirens` | Stop sirens and reset alarms | resets the alarm of every area your user code may use: an alarm in progress ends, which turns the sirens off, and the alarm memory is cleared. The same command as *Stop sirens* in the Inim app |
+| `button.…_clear_call_queue` | Clear call queue | clears the telephone calls the panel has still to make, for example after a false alarm |
+
+??? note "Details"
+
+    *   **Only the areas of your user code** are reset (see the *User code* sensor); the others are left as they are, without an error. The areas stay armed or disarmed as they are.
+    *   **The panel logs the reset**: the [event log](#sensors) and the *Arming* [event entity](#panel-events) show *Area alarm memory reset* for the areas of your user code. Clearing the call queue logs nothing.
+    *   **If what caused the alarm is still there**, for example a zone still open in an armed area, the panel can raise the alarm again.
+    *   **Stop sirens and reset alarms or the Alarm Reset action**: both reset the alarm memory; see [Resetting the alarm memory](actions-events.md#resetting-the-alarm-memory) for the difference.
+    *   **The call queue cannot be read**, so nothing shows whether calls are waiting. The [event log](#sensors) shows the calls the panel makes, and the *Faults* [event entity](#panel-events) tells when the call queue is full. If the installer set an area to clear the call queue on disarm (the area's `clear_call_queue_on_disarm` attribute), disarming that area clears it too.
+    *   **Asking before pressing**: a button runs as soon as it is pressed. On a dashboard, a card can ask first:
+
+        ```yaml
+        type: button
+        entity: button.home_stop_sirens
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.home_stop_sirens
+          confirmation: true
+        ```
+
+        Replace `button.home_stop_sirens` with your button's entity ID.
+
+    *   If the panel refuses the command (the PIN is no longer a valid user code), or is in programming mode, an error says why.
 
 ## Diagnostic and configuration entities { #diagnostic-and-configuration-entities }
 

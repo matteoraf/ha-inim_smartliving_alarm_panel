@@ -1352,6 +1352,13 @@
   },
   {
     "platform": "button",
+    "unique_id": "_clear_call_queue",
+    "original_name": "Clear call queue",
+    "device_class": null,
+    "state": "unknown"
+  },
+  {
+    "platform": "button",
     "unique_id": "_reread_panel_configuration",
     "original_name": "Re-read panel configuration",
     "device_class": null,
@@ -1564,6 +1571,13 @@
     "platform": "button",
     "unique_id": "_scenario_button_9",
     "original_name": "Activate scenario 10",
+    "device_class": null,
+    "state": "unknown"
+  },
+  {
+    "platform": "button",
+    "unique_id": "_stop_sirens",
+    "original_name": "Stop sirens and reset alarms",
     "device_class": null,
     "state": "unknown"
   },

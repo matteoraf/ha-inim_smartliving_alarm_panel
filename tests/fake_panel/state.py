@@ -195,8 +195,7 @@ class PanelState:
     # The panel's own tamper: cover open, panel off the wall
     panel_open: bool = False
     panel_dislodged: bool = False
-    sirens_stopped: int = 0
-    calls_cleared: int = 0
+    calls_cleared: int = 0  # 0x200B with 1
 
     # Bytes seen on the hardware whose meaning is unknown
     zone_state_tail: int = 0x4E
@@ -636,13 +635,19 @@ class PanelState:
         areas = int.from_bytes(payload[6:8], "little")
         if areas & ~self._code_area_mask(code):
             return c.RESULT_OPEN_ZONES  # "code not enabled" for this command
+        self._reset_areas(areas, code)
+        return c.RESULT_OK
+
+    def _reset_areas(self, areas: int, code: int) -> None:
+        """The area reset of 0x2008 and 0x200B: a live alarm ends, the
+        memories are cleared."""
+        self.area_alarm &= ~areas
         self.area_alarm_memory &= ~areas
         self.area_tamper_memory &= ~areas
         for zone in range(self.layout.zones):
             if self.zone_areas[zone] & areas:
                 self.zone_memory[zone] = False
         self._log(areas, code, c.EVENT_AREA_RESET | c.EVENT_ACTIVATION, "Area reset")
-        return c.RESULT_OK
 
     def execute_bypass(self, payload: bytes) -> int:
         """Register 0x2009: PIN + physical slot + second-zone flag + action."""
@@ -737,13 +742,19 @@ class PanelState:
         return c.RESULT_OK
 
     def execute_stop(self, payload: bytes) -> int:
-        """Register 0x200B: PIN + 0 (stop sirens) or 1 (clear call queue)."""
-        if self._code_index(payload[0:6]) is None:
+        """Register 0x200B: PIN + 0 (stop sirens) or 1 (clear call queue).
+
+        "Stop sirens" is the area reset of every area the code may use; the
+        installer code (not a user code here) gets result 1.
+        """
+        code = self._code_index(payload[0:6])
+        if code is None:
             return c.RESULT_INVALID_CODE
         if payload[6] == 1:
             self.calls_cleared += 1
         else:
-            self.sirens_stopped += 1
+            every_area = (1 << self.layout.areas) - 1
+            self._reset_areas(self._code_area_mask(code) & every_area, code)
         return c.RESULT_OK
 
     # ------------------------------------------------------------ inspection

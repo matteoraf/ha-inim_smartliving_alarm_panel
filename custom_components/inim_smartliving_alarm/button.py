@@ -1,5 +1,7 @@
-"""Platform for button entities for the Inim Alarm integration (Scenarios)."""
+"""Button entities: scenarios, panel commands and re-reading the configuration."""
 
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 import logging
 from typing import Any
 
@@ -22,7 +24,9 @@ from .const import (
 )
 from .coordinator import InimDataUpdateCoordinator
 from .entity import name_item, panel_device_info
+from .errors import async_send_command
 from .panel_config import async_reread_panel_configuration
+from .protocol.commands import CommandResult
 from .selection import (
     is_disarm_scenario,
     scenario_actions,
@@ -55,7 +59,15 @@ async def async_setup_entry(
     initial_panel_config = entry.data.get(DATA_INITIAL_PANEL_CONFIG, {})
     panel_display_name = entry.data.get(CONF_PANEL_NAME, DEFAULT_PANEL_NAME)
 
-    async_add_entities([InimRereadConfigurationButton(entry, panel_display_name)])
+    async_add_entities(
+        [
+            InimRereadConfigurationButton(entry, panel_display_name),
+            *(
+                InimPanelCommandButton(panel, coordinator, entry, command)
+                for command in PANEL_COMMANDS
+            ),
+        ]
+    )
 
     buttons_to_add = []
 
@@ -84,6 +96,68 @@ async def async_setup_entry(
         len(buttons_to_add),
         entry.title,
     )
+
+
+@dataclass(frozen=True, slots=True)
+class PanelCommand:
+    """A command for the whole panel, sent from a button."""
+
+    key: str  # translation key, unique ID suffix and object ID
+    icon: str
+    send: Callable[[SmartLivingPanel], Awaitable[CommandResult]]
+
+
+PANEL_COMMANDS = (
+    # Resets the alarm of every area the user code may use, which turns the
+    # sirens off (the vendor's "stop sirens")
+    PanelCommand(
+        "stop_sirens", "mdi:alarm-light-off", lambda panel: panel.stop_sirens()
+    ),
+    PanelCommand(
+        "clear_call_queue", "mdi:phone-cancel", lambda panel: panel.clear_call_queue()
+    ),
+)
+
+
+class InimPanelCommandButton(ButtonEntity):
+    """Button that sends one command for the whole panel."""
+
+    _attr_has_entity_name = True
+
+    def __init__(
+        self,
+        panel: SmartLivingPanel,
+        coordinator: InimDataUpdateCoordinator | None,
+        config_entry: ConfigEntry,
+        command: PanelCommand,
+    ) -> None:
+        """Initialize the button."""
+        self.panel = panel
+        self._coordinator = coordinator
+        self.config_entry = config_entry
+        self._command = command
+        self._attr_translation_key = command.key
+        self._attr_unique_id = f"{config_entry.entry_id}_{command.key}"
+        self._attr_icon = command.icon
+
+    @property
+    def suggested_object_id(self) -> str | None:
+        """Return a suggested object ID for the entity."""
+        return self._command.key
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Return device information for the entity."""
+        return panel_device_info(self.config_entry)
+
+    async def async_press(self) -> None:
+        """Send the command; raise an error if the panel did not carry it out."""
+        _LOGGER.info("Button '%s' pressed", self.name)
+        try:
+            await async_send_command(self._command.send(self.panel), str(self.name))
+        finally:
+            if self._coordinator is not None:
+                await self._coordinator.async_request_refresh()
 
 
 class InimScenarioActivationButton(ButtonEntity):

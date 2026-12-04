@@ -154,14 +154,19 @@ def activate_scenario(pin: str, scenario: int, model: PanelModel) -> Command:
 
 
 def stop_sirens(pin: str) -> Command:
-    """Stop the sirens."""
+    """Reset the alarm of every area the user code may use.
+
+    The vendor calls this command "stop sirens": the panel runs its area
+    reset for every area of the code, and ending the alarms turns the
+    sirens off. Areas the code may not use are left as they are.
+    """
     return Command(
         CommandKind.STOP, reg.STOP_SIRENS_OR_CALLS, encode_pin(pin) + b"\x00"
     )
 
 
 def clear_call_queue(pin: str) -> Command:
-    """Clear the queue of telephone calls."""
+    """Clear the queue of telephone calls the panel has still to make."""
     return Command(
         CommandKind.STOP, reg.STOP_SIRENS_OR_CALLS, encode_pin(pin) + b"\x01"
     )
@@ -189,7 +194,8 @@ _RESULTS: dict[CommandKind, dict[int, str]] = {
         7: "areas_armed",
     },
     CommandKind.SCENARIO: {2: "refused", 3: "refused"},
-    CommandKind.STOP: {2: "refused", 3: "refused"},
+    # Only 0 (done) and 1 (code not valid for it) are ever returned
+    CommandKind.STOP: {},
 }
 
 

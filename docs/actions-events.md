@@ -43,6 +43,23 @@ target:
 
 You can call it from a script, an automation or a dashboard button.
 
+The **Stop sirens and reset alarms** button (see [Sirens and calls](entities.md#sirens-and-calls)) resets the alarm too, in a different way:
+
+| | *Alarm Reset* action | *Stop sirens and reset alarms* button |
+|---|---|---|
+| Areas reset | every area with an alarm or tamper memory, one command each | every area your user code may use, in one command |
+| Needs the panel's state read first | yes: it does nothing until the state has been read | no |
+| An area your user code may not use | fails with an error naming the area | left as it is, without an error |
+| The same as | the area reset of an Inim keypad | *Stop sirens* in the Inim app |
+
+Both end an alarm in progress, which turns the sirens off. From an automation, press the button with:
+
+```yaml
+action: button.press
+target:
+  entity_id: button.your_panel_name_stop_sirens
+```
+
 ## Zones not ready { #zones-not-ready }
 
 Before it arms an area or runs a scenario, the integration asks the panel which zones are not ready: zones that are not at rest and would be armed. Then the option **When zones are not ready** (in **General settings**) decides:
