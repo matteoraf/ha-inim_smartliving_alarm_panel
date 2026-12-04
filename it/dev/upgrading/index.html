@@ -1119,6 +1119,10 @@
 <td>Nuovi sensori per i guasti della centrale, la manomissione del suo contenitore, la sua tensione di alimentazione e se il codice installatore è consentito</td>
 <td>Nulla</td>
 </tr>
+<tr>
+<td>Due pulsanti: <em>Stop sirene e reset allarmi</em> e <em>Cancella coda telefonica</em></td>
+<td>Nulla</td>
+</tr>
 </tbody>
 </table>
 <details class="note">
@@ -1138,6 +1142,7 @@
 <li><strong>Il registro eventi dà un nome a ogni evento</strong> (<a href="../entities/#sensors">Sensori</a>). Prima, solo i più comuni avevano una descrizione e gli altri comparivano come <em>Unknown Action</em>. <code>description</code> ora usa i nomi che la centrale dà ai suoi eventi, in inglese: per esempio <em>Area armed in away mode</em> (era <em>Area(s) Armed</em>), <em>Area disarmed</em> (<em>Area(s) Disarmed</em>), <em>Zone bypassed (ended)</em> (<em>End of Zone Excluded</em>), <em>Scenario activated</em> (<em>Scenario Activated</em>). Nuove chiavi indicano la chiave dell'evento (<code>event</code>, uguale in ogni lingua), il suo codice, se è terminato, come è avvenuto (<code>via</code>), e di cosa si tratta (una tastiera, un timer, un'espansione…); <code>description_local</code> dà la descrizione nella lingua di Home Assistant. Un'area inserita da una zona di comando o da un timer ora lo dice, dove prima il numero della zona compariva come codice utente o il timer come lettore. Quando un evento non ha codice utente, chiave, tastiera o lettore, <code>authorized_by</code>, <code>device</code>, <code>authorized_id</code> e <code>device_id</code> non sono presenti: prima valevano <code>-</code> o <code>ff</code>. L'elenco <code>event_log</code> non viene più conservato nello storico di Home Assistant.</li>
 <li><strong>Gli eventi della centrale arrivano a Home Assistant mentre accadono</strong> (<a href="../entities/#panel-events">Eventi della centrale</a>): sei entità evento per centrale (<em>Allarmi</em>, <em>Manomissioni</em>, <em>Guasti</em>, <em>Inserimenti</em>, <em>Esclusioni</em>, <em>Accessi</em>) riportano ogni evento che la centrale registra, con la zona, le aree e chi è stato, e possono attivare automazioni. Vengono riportati solo gli eventi registrati da quel momento; il sensore del registro eventi e i due eventi già esistenti non cambiano.</li>
 <li><strong>I guasti della centrale sono nuovi sensori</strong> (<a href="../entities/#faults">Guasti e tensione di alimentazione</a>): <em>Guasto</em>, acceso mentre la centrale riporta un guasto qualsiasi, un sensore di diagnostica per ogni guasto (come <em>Mancanza rete a.c.</em> o <em>Batteria inefficiente</em>), <em>Centrale aperta</em> e <em>Centrale rimossa (antistrappo)</em> per la manomissione del contenitore della centrale, <em>Tensione di alimentazione</em> e <em>Installatore abilitato</em>. Vengono letti con lo stato della centrale, ogni 60 secondi per impostazione predefinita. Non vengono creati per le centrali gestite con lo schema della SmartLiving 1050 (altri modelli, firmware 5.0x).</li>
+<li><strong>Due nuovi pulsanti</strong> (<a href="../entities/#sirens-and-calls">Sirene e chiamate</a>): <em>Stop sirene e reset allarmi</em> fa il reset dell'allarme di ogni area che il tuo codice utente può usare, come <em>Stop sirene</em> nell'app Inim, e questo spegne le sirene; <em>Cancella coda telefonica</em> cancella le chiamate telefoniche che la centrale deve ancora fare. L'azione <strong>Reset allarme</strong> non cambia.</li>
 </ul>
 </details>
 <h2 id="from-040b1-or-040b2">Dalla 0.4.0b1 o dalla 0.4.0b2<a class="headerlink" href="#from-040b1-or-040b2" title="Permanent link">&para;</a></h2>

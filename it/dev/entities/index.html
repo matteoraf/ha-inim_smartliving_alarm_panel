@@ -525,6 +525,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#sirens-and-calls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sirene e chiamate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#diagnostic-and-configuration-entities" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -815,6 +826,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#sirens-and-calls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sirene e chiamate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#diagnostic-and-configuration-entities" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -926,6 +948,11 @@
 <td><a href="#faults">I guasti della centrale</a></td>
 <td>sensori binari, un sensore</td>
 <td>Vedere i guasti della centrale, la manomissione del suo contenitore e la sua tensione di alimentazione</td>
+</tr>
+<tr>
+<td><a href="#sirens-and-calls">Sirene e chiamate</a></td>
+<td>due pulsanti</td>
+<td>Fermare le sirene e fare il reset degli allarmi; cancellare la coda telefonica</td>
 </tr>
 <tr>
 <td><a href="#panel-events">Gli eventi della centrale</a></td>
@@ -1638,6 +1665,55 @@
 <p><strong>Installatore abilitato</strong>: il codice installatore funziona solo mentre un utente lo consente (da una tastiera o dall'app Inim).</p>
 </li>
 <li>Queste entità non vengono create per le centrali gestite con lo schema della SmartLiving 1050 (altri modelli, firmware 5.0x).</li>
+</ul>
+</details>
+<h2 id="sirens-and-calls">Sirene e chiamate<a class="headerlink" href="#sirens-and-calls" title="Permanent link">&para;</a></h2>
+<p>Due pulsanti inviano i comandi della centrale per le sirene e le chiamate telefoniche, come fa l'app Inim. Sono nella sezione <em>Controlli</em> della pagina del dispositivo; aggiungili a una plancia o premili da un'automazione o da uno script con l'azione <code>button.press</code>.</p>
+<table>
+<thead>
+<tr>
+<th>L'ID finisce con</th>
+<th>Nome</th>
+<th>Cosa fa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>button.…_stop_sirens</code></td>
+<td>Stop sirene e reset allarmi</td>
+<td>fa il reset dell'allarme di ogni area che il tuo codice utente può usare: un allarme in corso termina e le sirene si spengono; la memoria allarmi viene cancellata. È lo stesso comando di <em>Stop sirene</em> nell'app Inim</td>
+</tr>
+<tr>
+<td><code>button.…_clear_call_queue</code></td>
+<td>Cancella coda telefonica</td>
+<td>cancella le chiamate telefoniche che la centrale deve ancora fare, per esempio dopo un falso allarme</td>
+</tr>
+</tbody>
+</table>
+<details class="note">
+<summary>Dettagli</summary>
+<ul>
+<li><strong>Solo le aree del tuo codice utente</strong> vengono azzerate (vedi il sensore <em>Codice utente</em>); le altre restano come sono, senza errori. Le aree restano inserite o disinserite come sono.</li>
+<li><strong>La centrale registra il reset</strong>: il <a href="#sensors">registro eventi</a> e l'<a href="#panel-events">entità evento</a> <em>Inserimenti</em> mostrano <em>Reset memorie di area</em> per le aree del tuo codice utente. Cancellare la coda telefonica non registra nulla.</li>
+<li><strong>Se la causa dell'allarme è ancora presente</strong>, per esempio una zona ancora aperta in un'area inserita, la centrale può dare di nuovo l'allarme.</li>
+<li><strong>Stop sirene e reset allarmi o l'azione Reset allarme</strong>: entrambi fanno il reset delle memorie allarmi; vedi <a href="../actions-events/#resetting-the-alarm-memory">Reset delle memorie allarmi</a> per la differenza.</li>
+<li><strong>La coda telefonica non può essere letta</strong>, quindi niente mostra se ci sono chiamate in attesa. Il <a href="#sensors">registro eventi</a> mostra le chiamate che la centrale fa, e l'<a href="#panel-events">entità evento</a> <em>Guasti</em> segnala quando la coda telefonica è piena. Se l'installatore ha impostato un'area perché cancelli la coda telefonica al disinserimento (l'attributo <code>clear_call_queue_on_disarm</code> dell'area), anche disinserire quell'area la cancella.</li>
+<li>
+<p><strong>Chiedere conferma prima di premere</strong>: un pulsante agisce appena viene premuto. In una plancia, una scheda può chiedere prima:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">button</span>
+<span class="nt">entity</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">button.home_stop_sirens</span>
+<span class="nt">tap_action</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">perform-action</span>
+<span class="w">  </span><span class="nt">perform_action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">button.press</span>
+<span class="w">  </span><span class="nt">target</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">button.home_stop_sirens</span>
+<span class="w">  </span><span class="nt">confirmation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</code></pre></div>
+<p>Sostituisci <code>button.home_stop_sirens</code> con l'ID entità del tuo pulsante.</p>
+</li>
+<li>
+<p>Se la centrale rifiuta il comando (il PIN non è più un codice utente valido), o è in programmazione, un errore ne dice il motivo.</p>
+</li>
 </ul>
 </details>
 <h2 id="diagnostic-and-configuration-entities">Entità di diagnostica e di configurazione<a class="headerlink" href="#diagnostic-and-configuration-entities" title="Permanent link">&para;</a></h2>

@@ -1020,6 +1020,43 @@
 <span class="w">  </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">alarm_control_panel.your_panel_name</span>
 </code></pre></div>
 <p>Puoi avviarla da uno script, da un'automazione o da un pulsante in una plancia.</p>
+<p>Anche il pulsante <strong>Stop sirene e reset allarmi</strong> (vedi <a href="../entities/#sirens-and-calls">Sirene e chiamate</a>) fa il reset degli allarmi, in un modo diverso:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Azione <em>Reset allarme</em></th>
+<th>Pulsante <em>Stop sirene e reset allarmi</em></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Aree azzerate</td>
+<td>ogni area con memorie allarmi o manomissioni, un comando per ciascuna</td>
+<td>ogni area che il tuo codice utente può usare, in un solo comando</td>
+</tr>
+<tr>
+<td>Serve prima la lettura dello stato della centrale</td>
+<td>sì: non fa nulla finché lo stato non è stato letto</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Un'area che il tuo codice utente non può usare</td>
+<td>fallisce con un errore che nomina l'area</td>
+<td>resta com'è, senza errori</td>
+</tr>
+<tr>
+<td>Equivale a</td>
+<td>il reset di area da una tastiera Inim</td>
+<td><em>Stop sirene</em> nell'app Inim</td>
+</tr>
+</tbody>
+</table>
+<p>Entrambi fanno finire un allarme in corso, e questo spegne le sirene. Da un'automazione, premi il pulsante con:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">button.press</span>
+<span class="nt">target</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">button.your_panel_name_stop_sirens</span>
+</code></pre></div>
 <h2 id="zones-not-ready">Zone non pronte<a class="headerlink" href="#zones-not-ready" title="Permanent link">&para;</a></h2>
 <p>Prima di inserire un'area o attivare uno scenario, l'integrazione chiede alla centrale quali zone non sono pronte per l'inserimento. Tramite l'opzione <strong>Quando le zone non sono pronte</strong> (in <strong>Impostazioni generali</strong>) puoi decidere come si deve comportare l'integrazione:</p>
 <ul>
