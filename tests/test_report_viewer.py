@@ -118,6 +118,38 @@ def test_show_basic_mode(tmp_path: Path) -> None:
     assert "Fallback profile             yes" in text
 
 
+def test_show_the_repairs_side(tmp_path: Path) -> None:
+    """The integration's checks are shown when the report has them, and an
+    older report without them still shows."""
+    report = {
+        "report_version": 1,
+        "level": "redacted",
+        "integration": {
+            "title": "Panel",
+            "entry_version": "2.2",
+            "options": {},
+            "entities": [],
+            "repairs": {
+                "issues": [{"issue": "panel_clock", "text": "panel_clock_behind"}],
+                "reauth_in_progress": False,
+            },
+            "configuration_check": {"trigger": "weekly", "result": "same"},
+            "panel_clock": {"offset_s": 600.0, "verdict": "behind"},
+        },
+    }
+    code, text = run("show", str(save(tmp_path / "r.json", report)), "--no-color")
+    assert code == 0
+    assert "Repairs" in text
+    assert "panel_clock_behind" in text
+    assert "Configuration check" in text
+    assert "Panel clock" in text
+    assert "PIN check" not in text  # not in this report
+    del report["integration"]["repairs"]
+    code, text = run("show", str(save(tmp_path / "old.json", report)), "--no-color")
+    assert code == 0
+    assert "Repairs" not in text
+
+
 def test_show_withheld_sections(tmp_path: Path) -> None:
     """A section left out by the privacy check says so."""
     report = {

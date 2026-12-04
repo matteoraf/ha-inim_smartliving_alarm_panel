@@ -4,12 +4,14 @@ import logging
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er, issue_registry as ir
+from homeassistant.helpers import entity_registry as er
 import homeassistant.helpers.config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.typing import ConfigType
 
+from . import issues
 from .api import PANEL_ERRORS, SmartLivingPanel, create_panel
+from .config_check import async_configuration_stored, async_forget_entry
 from .const import (
     BOARD_SMARTLAN_SI,
     CONF_BOARD,
@@ -37,8 +39,6 @@ from .panel_config import (
     PanelUnreachable,
     async_fetch_panel_configuration,
 )
-from .protocol.errors import UnsupportedPanelError
-from .protocol.model import model_for
 from .report_state import async_drop_report_state
 from .selection import (
     available_thermostats,
@@ -57,7 +57,6 @@ from .stored_config import (
     missing_blocks,
     stored_layout_fits,
     stored_model,
-    stored_zones,
 )
 from .thermostats import first_selection, keypads_to_check, thermostats_signal
 
@@ -116,8 +115,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # connection: the board may accept only one
     try:
         await coordinator.async_config_entry_first_refresh()
-        await _reread_configuration_if_outdated(hass, entry, panel)
-        _report_unsupported_panel(hass, entry, panel)
+        stored = await _reread_configuration_if_outdated(hass, entry, panel)
+        issues.async_report_unsupported_panel(hass, entry, panel)
+        _check_pin(hass, entry, coordinator)
         _remove_entities_not_imported(hass, entry)
 
         # The panel and the coordinator for the platforms; the stored panel
@@ -132,6 +132,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
         # The groups are read at their intervals from now on
         coordinator.async_start_polling()
+        coordinator.config_check.start(stored_at_setup=stored)
         if keypads_to_check(entry.options):
             entry.async_create_background_task(
                 hass,
@@ -147,7 +148,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 hass.data.pop(DOMAIN)
         await panel.close()
         raise
-    _warn_about_leftover_zone_entities(hass, entry)
+    _report_leftover_zone_entities(hass, entry)
     await async_update_action_descriptions(hass)
 
     # Listen for option updates (e.g., if user changes polling intervals via UI)
@@ -213,47 +214,29 @@ def _remove_entities_not_imported(hass: HomeAssistant, entry: ConfigEntry) -> No
         )
 
 
-def _unsupported_issue_id(entry: ConfigEntry) -> str:
-    return f"unsupported_panel_{entry.entry_id}"
-
-
-def _report_unsupported_panel(
-    hass: HomeAssistant, entry: ConfigEntry, panel: SmartLivingPanel
+def _check_pin(
+    hass: HomeAssistant, entry: ConfigEntry, coordinator: InimDataUpdateCoordinator
 ) -> None:
-    """A repair issue while the panel has no profile of its own.
+    """Ask for the current PIN if the stored one matches no user code.
 
-    Such a panel (firmware 5.0x, another model) set up earlier keeps running
-    with the fallback layout, so its names, zones and scenarios may be
-    wrong. The issue goes away once the panel is supported.
+    The panel was identified by the first read, which looks the PIN up in
+    the PIN table. The entry still loads: the status needs no PIN, only
+    commands are refused.
     """
-    try:
-        firmware = panel.firmware
-    except RuntimeError:  # not identified (no successful read)
-        return
-    try:
-        model_for(firmware)
-    except UnsupportedPanelError:
-        ir.async_create_issue(
-            hass,
-            DOMAIN,
-            _unsupported_issue_id(entry),
-            is_fixable=False,
-            severity=ir.IssueSeverity.WARNING,
-            translation_key="unsupported_panel",
-            translation_placeholders={"title": entry.title, "panel": firmware.text},
-        )
-    else:
-        ir.async_delete_issue(hass, DOMAIN, _unsupported_issue_id(entry))
+    coordinator.note_pin_check("setup")
+    if not coordinator.panel.user_code_found:
+        entry.async_start_reauth(hass)
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Remove the entry's repair issue with it."""
-    ir.async_delete_issue(hass, DOMAIN, _unsupported_issue_id(entry))
+    """Remove the entry's repair issues with it."""
+    issues.async_remove_entry_issues(hass, entry.entry_id)
+    async_forget_entry(hass, entry.entry_id)
 
 
 async def _reread_configuration_if_outdated(
     hass: HomeAssistant, entry: ConfigEntry, panel: SmartLivingPanel
-) -> None:
+) -> bool:
     """Read the configuration again if the stored one is incomplete or outdated.
 
     Called at every setup, but it only looks at the stored configuration:
@@ -266,14 +249,15 @@ async def _reread_configuration_if_outdated(
     version, which read it with the SmartLiving 1050's firmware 6 addresses.
     Unique IDs do not change. If the re-read fails, setup goes on with the
     stored configuration and the check runs again at the next start.
+    Whether the configuration was read and stored.
     """
     try:
         model = panel.model
     except RuntimeError:  # not identified (no successful read)
-        return
+        return False
     config = entry.data.get(DATA_INITIAL_PANEL_CONFIG) or {}
     if not config:
-        return
+        return False
     if not stored_layout_fits(config, model):
         _LOGGER.warning(
             "%s: the stored panel configuration does not fit the %s (it was "
@@ -288,7 +272,7 @@ async def _reread_configuration_if_outdated(
             entry.title,
         )
     else:
-        return
+        return False
     try:
         new_config = await async_fetch_panel_configuration(hass, panel)
     except (PanelUnreachable, PanelConfigError) as err:
@@ -298,49 +282,34 @@ async def _reread_configuration_if_outdated(
             entry.title,
             getattr(err, "detail", err),
         )
-        return
+        return False
+    async_configuration_stored(hass, entry)
     hass.config_entries.async_update_entry(
         entry, data={**entry.data, DATA_INITIAL_PANEL_CONFIG: new_config}
     )
     _LOGGER.info("%s: panel configuration read again", entry.title)
+    return True
 
 
-# Unique ID suffixes of the zone entities, before the 1-based zone number
-_ZONE_ENTITY_PREFIXES = (
-    "_zone_",
-    "_zone_triggered_",
-    "_zone_tamper_",
-    "_zone_enabled_switch_",
-)
-
-
-def _warn_about_leftover_zone_entities(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Log the entities of zone numbers that are not zones on the panel.
+def _report_leftover_zone_entities(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Log the entities of zone numbers that are not zones on the panel,
+    and raise a repair issue whose fix removes them.
 
     Such entities (unused or output terminals, second zones of terminals
     that are not double) were created by earlier versions. They are not
-    removed automatically: the user deletes them.
+    removed without the user's consent.
     """
-    config = entry.data.get(DATA_INITIAL_PANEL_CONFIG) or {}
-    not_zones = {zone.number for zone in stored_zones(config) if not zone.exists}
-    if not not_zones:
-        return
-    leftovers = []
-    for entity in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id):
-        suffix = entity.unique_id.removeprefix(entry.entry_id)
-        for prefix in _ZONE_ENTITY_PREFIXES:
-            number = suffix.removeprefix(prefix)
-            if number != suffix and number.isdigit() and int(number) in not_zones:
-                leftovers.append(entity.entity_id)
-                break
+    leftovers = issues.leftover_zone_entities(hass, entry)
     if leftovers:
         _LOGGER.warning(
             "%s: these entities belong to terminals that are not zones on the "
             "panel (unused or output terminals) and are no longer updated; "
+            "remove them from the repair in Settings > System > Repairs, or "
             "delete them in Settings > Devices & services > Entities: %s",
             entry.title,
-            ", ".join(sorted(leftovers)),
+            ", ".join(leftovers),
         )
+    issues.async_report_leftover_entities(hass, entry, len(leftovers))
 
 
 async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:

@@ -11,6 +11,8 @@ Start with the table: find your problem, then follow the link for the details.
 | Arming is refused because zones are not ready | Close or bypass the zones, or arm anyway: see [Zones not ready](actions-events.md#zones-not-ready). |
 | Commands fail with "the panel is in programming mode" | Wait until programming has ended: see [Programming mode](#programming-mode). |
 | Names, zones or scenarios are out of date | Use **Re-read panel configuration**: see [Setup](setup.md#re-reading-the-panel-configuration). |
+| A repair says the panel's programming has changed, or its clock is off | See [Repairs](#repairs). |
+| Home Assistant asks for the PIN, or for a SmartLAN/G board's user name and password | See [When the PIN is no longer accepted](setup.md#reauthentication). |
 | Entities are missing, too many, or not updating | See [Entities missing or not updating](#entities-missing-or-not-updating). |
 | The Inim app or the installer software cannot connect locally | Turn on slow polling mode: see [The Inim app](#the-inim-app-cannot-connect-locally). |
 | Entities unavailable for a while after the panel's programming was changed | See [After the panel's programming was changed](#after-the-panels-programming-was-changed). |
@@ -29,7 +31,7 @@ Arming, disarming, bypassing a zone, running a scenario, resetting the alarm mem
 
 | Message | Reason in events | What to do |
 |---|---|---|
-| The panel did not accept the PIN | `invalid_code` | The user code was changed or deleted on the panel: enter the current PIN with **Reconfigure**. |
+| The panel did not accept the PIN | `invalid_code` | The user code was changed or deleted on the panel: enter the current PIN when Home Assistant asks for it (see [When the PIN is no longer accepted](setup.md#reauthentication)), or with **Reconfigure**. |
 | The PIN is not enabled for it | `code_not_enabled` | The user code does not control that area: enable it on the panel or use another code. |
 | It does not allow arming while zones are not ready | `open_zones` | Close or bypass the open zones of the area, then arm again. |
 | The zone cannot be bypassed | `cannot_be_bypassed` | The zone's programming on the panel does not allow it. |
@@ -48,6 +50,51 @@ Arming, disarming, bypassing a zone, running a scenario, resetting the alarm mem
 
 A failed scenario also shows a notification and fires the [`inim_smartliving_alarm_scenario_activation_failed`](actions-events.md#event-scenario-activation-failed) event, with the reason.
 
+## Repairs { #repairs }
+
+Some conditions need you to act. Home Assistant lists them in **Settings** → **System** → **Repairs**, each with your panel's name; some can be fixed from there with **Submit**. A PIN that the panel no longer accepts is asked for in its own way: see [When the PIN is no longer accepted](setup.md#reauthentication).
+
+### The panel's programming has changed { #repair-configuration-changed }
+
+The panel's programming differs from the configuration Home Assistant read earlier: the repair lists what differs (names, zones, scenarios, areas, outputs, enabled devices, general options or firmware). Until it is read again, names, zones, scenarios and outputs in Home Assistant may be out of date.
+
+The integration checks this by itself when it starts (unless it has just read the configuration), once a week, after programming mode ends and after the panel did not answer for a while (the panel restarts after a change made with the installer software). The check runs about a minute and a half later, reads the configuration as **Re-read panel configuration** does (about 50 requests, a couple of seconds on SmartLAN/SI) and writes nothing to the panel. While the entry's **Enable polling for updates** system option is off, it does not run when the integration starts or weekly.
+
+*   **What to do:** open the repair and click **Submit**. Home Assistant reads the configuration again and reloads the integration, as **Re-read panel configuration** does (see [Re-reading the panel configuration](setup.md#re-reading-the-panel-configuration)): your options and entity IDs stay as they are, and areas, zones and scenarios added on the panel are listed, unticked, in the options.
+*   **When it goes away:** once the configuration is read again (from the repair, the button or the action, **Reconfigure**, or when Home Assistant asks for the PIN), or when a later check finds no difference. It stays after a restart until then.
+
+### The panel's clock is behind or ahead { #repair-panel-clock }
+
+The panel stamps its events with its own clock. From the times of the events it logs while Home Assistant reads it, the integration works out how far the panel's clock is from Home Assistant's, without reading anything more from the panel. The repair shows when the clock is at least 5 minutes off on two events in a row.
+
+*   **Why it matters:** the panel runs its timers, timed scenarios and thermostat programs on its own clock, and its event log shows its times.
+*   **What to do:** set the panel's date and time from a keypad (in the user menu, if your code is allowed to) or ask your installer. A difference of about a whole hour is usually the panel's automatic daylight saving option or Home Assistant's time zone (**Settings** → **System** → **General**): check both. Home Assistant does not set the panel's clock.
+*   **When it goes away:** by itself, once the panel logs an event within 2 minutes of Home Assistant's time; setting the clock logs one. It stays after a restart until then.
+
+### Entities that are no longer updated { #repair-leftover-entities }
+
+Versions before 0.4 created zone entities for terminals that are not zones on the panel (unused or output terminals). They are no longer updated. Open the repair and click **Submit** to remove them from Home Assistant: the repair lists them first. Automations, scripts and dashboards that use them will no longer find them. Nothing is sent to the panel. You can also delete them yourself in **Settings** → **Devices & services** → **Entities**; the repair goes away when none is left.
+
+### Panel not supported { #repair-unsupported-panel }
+
+A panel without a memory layout of its own (firmware 5.0x, another model) that was set up with an earlier version keeps running with the SmartLiving 1050's layout: see [Known limitations](limitations.md#known-limitations). Please report it on GitHub with the model and firmware.
+
+??? note "Installer access left enabled"
+
+    There is no repair for it: many users keep it enabled so that the installer can service the panel. The *Installer enabled* sensor shows it, and an automation can remind you, for example after a day:
+
+    ```yaml
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.home_installer_enabled
+        to: "on"
+        for: "24:00:00"
+    actions:
+      - action: persistent_notification.create
+        data:
+          message: "The installer code is still allowed on the panel."
+    ```
+
 ## Common problems { #common-problems }
 
 ### Cannot connect { #cannot-connect }
@@ -56,7 +103,8 @@ A failed scenario also shows a notification and fires the [`inim_smartliving_ala
 *   Make sure Home Assistant can reach the board's address on that port (check firewalls and network segmentation).
 *   Make sure the board is powered and connected to the network.
 *   If the board's address or port has changed, update it with **Reconfigure** (see [Changing the connection details](setup.md#changing-the-connection-details-reconfigure)) instead of removing the integration.
-*   If a SmartLAN/G board's user name or password has changed, **Re-read panel configuration** says the board did not accept them: enter the current ones with **Reconfigure** (see [Changing the connection details](setup.md#changing-the-connection-details-reconfigure)).
+*   If a SmartLAN/G board's user name or password has changed, Home Assistant asks for the current ones (see [When the PIN is no longer accepted](setup.md#reauthentication)); you can also enter them with **Reconfigure** (see [Changing the connection details](setup.md#changing-the-connection-details-reconfigure)).
+*   **Panel away for a long time:** Home Assistant shows the entities as unavailable and keeps trying; there is no repair for it, as it usually ends by itself (power, network, another app on the board). If the board got a new address, enter it with **Reconfigure**; **Search the network**, when you add a panel, shows the boards on Home Assistant's subnet with their addresses.
 
 ### Search finds no board { #search-finds-no-board }
 
@@ -83,12 +131,12 @@ Turn on **Slow polling mode** on the panel's device page (see [Slow polling mode
 
 After a change to its programming, made with the installer software or from a keypad, the panel may stop answering for a short while. Home Assistant shows the entities as unavailable meanwhile, and as usual again once the panel answers. When the panel did not answer for a while, the log says for how long.
 
-The integration does not notice a change to the programming by itself. To pick up new names, zones or scenarios, use **Re-read panel configuration** (see [Setup](setup.md#re-reading-the-panel-configuration)).
+The integration then checks whether the panel's programming still matches the configuration it read, and a repair tells what changed (see [The panel's programming has changed](#repair-configuration-changed)). To pick up new names, zones or scenarios at once, use **Re-read panel configuration** (see [Setup](setup.md#re-reading-the-panel-configuration)).
 
 ### Commands not carried out { #commands-not-carried-out }
 
 *   The error message tells why (see [When the panel refuses a command](#when-the-panel-refuses-a-command)).
-*   Check that the PIN is a valid user PIN of the panel, with the areas you want to control. Setup and **Reconfigure** refuse a PIN that matches no user code; for a panel set up with an older version of the integration, the log shows a warning (*"The PIN does not match any user code of the panel"*) each time the integration connects. Change it with **Reconfigure** (see [Changing the connection details](setup.md#changing-the-connection-details-reconfigure)).
+*   Check that the PIN is a valid user PIN of the panel, with the areas you want to control. Setup and **Reconfigure** refuse a PIN that matches no user code. When the stored PIN no longer matches one, Home Assistant asks for the current PIN (see [When the PIN is no longer accepted](setup.md#reauthentication)); you can also change it with **Reconfigure** (see [Changing the connection details](setup.md#changing-the-connection-details-reconfigure)).
 *   **Arming is refused because zones are not ready**: close or bypass the zones the message lists, or set **When zones are not ready** to *Arm anyway and warn* (or use `force: true` in an action). See [Zones not ready](actions-events.md#zones-not-ready).
 
 ### Entities missing or not updating { #entities-missing-or-not-updating }

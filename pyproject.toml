@@ -32,4 +32,5 @@ asyncio_default_fixture_loop_scope = "function"
 markers = [
     "real_panel: opt-in tests against a real panel (need INIM_PANEL_HOST)",
     "scheduled_polling: entries keep reading the polling groups on their schedule",
+    "configuration_check: entries check the panel configuration by themselves",
 ]

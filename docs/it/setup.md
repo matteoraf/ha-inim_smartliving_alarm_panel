@@ -82,6 +82,19 @@ L'integrazione contatta la centrale con i nuovi dati, ne rilegge la configurazio
     *   Un indirizzo già usato da un'altra centrale configurata viene rifiutato, e così un PIN che non corrisponde a nessun codice utente della centrale.
     *   Il tipo di scheda (SmartLAN/SI o SmartLAN/G) non si può cambiare qui: per farlo, rimuovi l'integrazione e aggiungila di nuovo.
 
+## Quando il PIN non viene più accettato { #reauthentication }
+
+L'integrazione cerca il PIN tra i codici utente della centrale all'avvio, e di nuovo quando la centrale rifiuta un comando per il PIN (al massimo una volta al minuto). Se il PIN non corrisponde più a un codice utente (è stato cambiato o cancellato sulla centrale), Home Assistant chiede quello attuale:
+
+1.  Vai in **Impostazioni** → **Dispositivi e servizi** e apri **Inim SmartLiving Alarm**: la voce della tua centrale mostra la richiesta. Compare anche in **Impostazioni** → **Sistema** → **Riparazioni**.
+2.  Apri la richiesta, inserisci il PIN di un codice utente della centrale e fai clic su **Invia**.
+
+L'integrazione controlla il PIN e legge la configurazione della centrale, come **Riconfigura**, poi si ricarica. Fino ad allora le entità continuano ad aggiornarsi, ma i comandi vengono rifiutati.
+
+Per una scheda SmartLAN/G di cui sono stati cambiati il nome utente o la password, le sue risposte non si possono più leggere: Home Assistant chiede il nome utente e la password attuali; lascia vuoto il PIN per mantenere quello salvato. Succede all'avvio dell'integrazione, oppure quando tre letture di fila non sono riuscite per questo motivo mentre è in funzione; nel frattempo le entità non sono disponibili.
+
+L'indirizzo e la porta non si cambiano qui: usa **Riconfigura** per questi, o per usare di proposito un altro codice utente (vedi [Cambiare i dati di connessione](#changing-the-connection-details-reconfigure)).
+
 ## Rileggere la configurazione della centrale { #re-reading-the-panel-configuration }
 
 L'integrazione legge i nomi e la programmazione della centrale quando la aggiungi: i nomi di aree, zone, scenari, codici utente, chiavi, tastiere, lettori, espansioni, timer, sirene e numeri di telefono (solo i nomi); quali tastiere, lettori, espansioni e sirene sono abilitati; le impostazioni delle zone e la definizione degli scenari. Se li cambi in seguito sulla centrale (da una tastiera o dal software dell'installatore), rileggili con:
@@ -90,6 +103,8 @@ L'integrazione legge i nomi e la programmazione della centrale quando la aggiung
 *   l'azione **Rileggi la configurazione della centrale**, `inim_smartliving_alarm.reread_panel_configuration` (vedi [Azioni](actions-events.md#action-reread-panel-configuration)).
 
 L'integrazione si ricarica poi con la nuova configurazione.
+
+L'integrazione controlla anche da sola se la programmazione della centrale corrisponde ancora alla configurazione letta: all'avvio, una volta alla settimana, al termine della modalità programmazione e dopo che la centrale non ha risposto per un po'. Se è diversa, una riparazione dice cosa è cambiato e la rilegge da lì (vedi [La programmazione della centrale è cambiata](troubleshooting.md#repair-configuration-changed)); fino ad allora in Home Assistant non cambia nulla.
 
 ??? note "Cosa cambia dopo una rilettura"
 

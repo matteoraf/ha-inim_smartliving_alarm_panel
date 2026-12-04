@@ -108,6 +108,9 @@ DATA_SETUP_OPTIONS = "setup_options"  # the options the entry was set up with
 # entry.data key: the panel configuration read at setup or Re-read, as
 # stored by stored_config
 DATA_INITIAL_PANEL_CONFIG = "initial_panel_config"
+# Reauthentication data key: the SmartLAN/G board's replies cannot be
+# decrypted, so its user name and password are asked for
+REAUTH_BOARD = "reauth_board"
 
 # Area arming modes as entity attributes (attribute_values.area_mode_text)
 AREA_MODE_TOTAL = "total"

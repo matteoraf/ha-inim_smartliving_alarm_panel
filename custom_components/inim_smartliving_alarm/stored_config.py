@@ -205,6 +205,21 @@ def missing_blocks(stored: Mapping[str, Any]) -> set[str]:
     return missing
 
 
+def changed_blocks(stored: Mapping[str, Any], fresh: Mapping[str, Any]) -> list[str]:
+    """The blocks whose bytes differ between a stored and a fresh configuration.
+
+    In the order of BLOCKS. A block the stored configuration lacks (or
+    holds in a form that is not one) is not counted: setup reads those
+    again by itself.
+    """
+    changed = []
+    for name in BLOCKS:
+        old = raw_block(stored, name)
+        if old is not None and old != raw_block(fresh, name):
+            changed.append(name)
+    return changed
+
+
 # --------------------------------------------------------------- migration
 
 

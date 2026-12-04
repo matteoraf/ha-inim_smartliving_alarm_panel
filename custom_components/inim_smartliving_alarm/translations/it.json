@@ -125,6 +125,25 @@
             "password": "Lascia vuoto per mantenere la password attuale.",
             "pin": "Lascia vuoto per mantenere il PIN attuale."
           }
+        },
+        "reauth_pin": {
+          "title": "Inserisci il PIN attuale",
+          "description": "La centrale {panel_name} non accetta più il PIN salvato in Home Assistant: il suo codice utente potrebbe essere stato cambiato o cancellato sulla centrale. Inserisci il PIN di un codice utente della centrale. Fino ad allora le entità continuano ad aggiornarsi, ma i comandi vengono rifiutati.",
+          "data": {
+            "pin": "Codice PIN"
+          }
+        },
+        "reauth_board": {
+          "title": "Inserisci nome utente e password della scheda",
+          "description": "La scheda SmartLAN/G di {panel_name} non accetta più il nome utente e la password salvati in Home Assistant, quindi la centrale non può essere letta. Inserisci quelli attuali.",
+          "data": {
+            "username": "Nome utente della scheda",
+            "password": "Password della scheda",
+            "pin": "Codice PIN"
+          },
+          "data_description": {
+            "pin": "Lascia vuoto per mantenere il PIN attuale."
+          }
         }
       },
       "error": {
@@ -143,7 +162,8 @@
       },
       "abort": {
         "already_configured": "Questa centrale di allarme è già configurata.",
-        "reconfigure_successful": "I dati di connessione sono stati aggiornati e l'integrazione è stata ricaricata."
+        "reconfigure_successful": "I dati di connessione sono stati aggiornati e l'integrazione è stata ricaricata.",
+        "reauth_successful": "I nuovi dati sono stati accettati e l'integrazione è stata ricaricata."
       }
     },
     "options": {
@@ -655,8 +675,32 @@
       "auth_failed_config": {
         "message": "La scheda SmartLAN/G non ha accettato nome utente e password, quindi la configurazione della centrale non è stata letta. Inserisci quelli attuali con Riconfigura. La configurazione della centrale non è stata modificata."
       },
+      "change_names": {
+        "message": "nomi"
+      },
+      "change_zones": {
+        "message": "zone"
+      },
+      "change_scenarios": {
+        "message": "scenari"
+      },
+      "change_areas": {
+        "message": "aree"
+      },
+      "change_outputs": {
+        "message": "uscite"
+      },
+      "change_devices": {
+        "message": "periferiche abilitate"
+      },
+      "change_general_options": {
+        "message": "opzioni generali"
+      },
+      "change_firmware": {
+        "message": "firmware"
+      },
       "refused_invalid_code": {
-        "message": "La centrale non ha accettato il PIN per {target}. Il PIN potrebbe essere stato cambiato o cancellato sulla centrale: inserisci quello attuale con Riconfigura."
+        "message": "La centrale non ha accettato il PIN per {target}. Il PIN potrebbe essere stato cambiato o cancellato sulla centrale: inserisci quello attuale quando Home Assistant lo chiede, oppure con Riconfigura."
       },
       "refused_open_zones": {
         "message": "La centrale ha rifiutato l'inserimento di {target}: non consente l'inserimento con zone non pronte."
@@ -1329,6 +1373,50 @@
       "unsupported_panel": {
         "title": "{title}: centrale non supportata",
         "description": "{title} è una centrale per cui l'integrazione non ha ancora la mappa di memoria ({panel}). Continua a funzionare come prima, letta con la mappa della SmartLiving 1050, quindi nomi, zone, scenari e registro eventi possono essere errati. Una nuova configurazione di questa centrale viene rifiutata. Segnalala su GitHub indicando modello e firmware."
+      },
+      "configuration_changed": {
+        "title": "{title}: la programmazione della centrale è cambiata",
+        "description": "La programmazione di {title} è diversa dalla configurazione letta in precedenza da Home Assistant ({changes}). Finché non viene riletta, nomi, zone, scenari e uscite in Home Assistant possono non essere aggiornati.",
+        "fix_flow": {
+          "step": {
+            "confirm": {
+              "title": "Rileggi la configurazione della centrale",
+              "description": "Home Assistant rilegge la configurazione di {title} e ricarica l'integrazione, come il pulsante **Rileggi la configurazione della centrale**. Opzioni e ID delle entità restano invariati; aree, zone e scenari aggiunti sulla centrale compaiono, non selezionati, nelle opzioni."
+            }
+          },
+          "error": {
+            "cannot_connect": "Al momento la centrale non è raggiungibile. Riprova più tardi.",
+            "panel_programming": "La centrale è in programmazione. Riprova quando la programmazione è terminata.",
+            "auth_failed": "La scheda SmartLAN/G non ha accettato nome utente e password.",
+            "invalid_panel_configuration": "Non è stato possibile leggere la risposta della centrale. Riprova più tardi."
+          },
+          "abort": {
+            "entry_not_loaded": "L'integrazione per questa centrale non è in esecuzione."
+          }
+        }
+      },
+      "panel_clock_behind": {
+        "title": "{title}: l'orologio della centrale è indietro",
+        "description": "L'orologio di {title} è indietro di circa {offset} rispetto a quello di Home Assistant, a giudicare dagli orari degli eventi che registra. La centrale esegue timer, scenari a tempo e programmi dei termostati con il proprio orologio, e il registro eventi ne riporta gli orari. Imposta data e ora della centrale da una tastiera (menu utente, se il tuo codice lo consente) o rivolgiti all'installatore, e verifica che l'opzione *Ora legale automatica* della centrale e il fuso orario di Home Assistant corrispondano a dove ti trovi. Questo messaggio scompare da solo quando la centrale registra eventi con l'ora giusta."
+      },
+      "panel_clock_ahead": {
+        "title": "{title}: l'orologio della centrale è avanti",
+        "description": "L'orologio di {title} è avanti di circa {offset} rispetto a quello di Home Assistant, a giudicare dagli orari degli eventi che registra. La centrale esegue timer, scenari a tempo e programmi dei termostati con il proprio orologio, e il registro eventi ne riporta gli orari. Imposta data e ora della centrale da una tastiera (menu utente, se il tuo codice lo consente) o rivolgiti all'installatore, e verifica che l'opzione *Ora legale automatica* della centrale e il fuso orario di Home Assistant corrispondano a dove ti trovi. Questo messaggio scompare da solo quando la centrale registra eventi con l'ora giusta."
+      },
+      "leftover_entities": {
+        "title": "{title}: entità non più aggiornate",
+        "description": "{count} entità di {title} appartengono a terminali che sulla centrale non sono zone (terminali non usati o di uscita). Sono state create da una versione precedente e non vengono più aggiornate. Rimuovile da qui, oppure eliminale tu da Impostazioni → Dispositivi e servizi → Entità.",
+        "fix_flow": {
+          "step": {
+            "confirm": {
+              "title": "Rimuovi le entità",
+              "description": "Queste entità vengono rimosse da Home Assistant: {entities}. Automazioni, script e plance che le usano non le troveranno più. Alla centrale non viene inviato nulla."
+            }
+          },
+          "abort": {
+            "nothing_left": "Queste entità sono già state rimosse."
+          }
+        }
       }
     }
   }

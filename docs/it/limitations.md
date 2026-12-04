@@ -14,6 +14,8 @@ Le limitazioni note di questa versione, e cosa puoi fare:
 
 *   Termostati delle tastiere: i programmi giornaliero e settimanale si possono cambiare solo dalla tastiera. L'obiettivo mostrato per un programma segue l'orologio di Home Assistant, mentre la centrale segue il suo. Il firmware 5.1 non riporta se un termostato sta riscaldando o raffrescando in quel momento, e i termostati sono stati provati solo su una 1050 con firmware 6.07 tramite SmartLAN/SI, non con il firmware 5.1 né con una scheda SmartLAN/G. Una temperatura ambiente sotto 0 °C viene mostrata come sconosciuta.
 
+*   Lo scarto dell'orologio della centrale viene ricavato dagli orari degli eventi che la centrale registra, quindi si conosce solo quando la centrale registra eventi, e solo entro il tempo tra due letture degli eventi (10 secondi per impostazione predefinita). Home Assistant non imposta l'orologio della centrale (vedi [L'orologio della centrale è indietro o avanti](troubleshooting.md#repair-panel-clock)).
+
 *   Le uscite analogiche non vengono proposte. Un'uscita su terminale in una delle prime tre posizioni di terminale della centrale non si può comandare a distanza: il comando delle uscite della centrale non può indirizzare quelle posizioni.
 
 *   Il supporto del firmware 5.1 è sperimentale e limitato: non è stato provato su una centrale reale con firmware 5.1; si presume che gli stati della centrale (come la modalità programmazione), i suoi guasti e la tensione di alimentazione, e i risultati dei comandi funzionino come con il firmware 6; gli eventi liberi che ha solo il firmware 5.1 sono mostrati come da *Evento libero 1* a *Evento libero 14*; e il firmware 5.1 non ha sensori video.

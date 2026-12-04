@@ -615,6 +615,10 @@ class SmartLivingPanel:
         # The state flags are read only from models with a profile: other
         # firmware may lay out the faults register differently
         self.reads_panel_state = False
+        # The panel refused the last command for its PIN (result 1); cleared
+        # by an accepted command or a re-check that finds the PIN
+        self.pin_refused = False
+        self.pin_refusals = 0  # commands refused for the PIN since start
 
     @property
     def firmware(self) -> FirmwareInfo:
@@ -706,17 +710,30 @@ class SmartLivingPanel:
                 model.name,
             )
 
+        await self._find_user_code(session, model)
+        if not self.user_code_found:
+            _LOGGER.warning(
+                "The PIN does not match any user code of the panel; "
+                "commands will be refused"
+            )
+        self._firmware, self._model = firmware, model
+        self._model_string = data
+        self.reads_panel_state = known
+        return model
+
+    async def _find_user_code(self, session: Session, model: PanelModel) -> None:
+        """Find the PIN's user code in the PIN table and read its record.
+
+        The table is a sensitive read: never logged, and not kept.
+        """
         table = await session.read_eeprom(
             model.pin_table, model.pin_table_length, sensitive=True
         )
         index = find_code_index(table, self._pin, model)
         del table
         code = None
+        output_mask = b""
         if index is None:
-            _LOGGER.warning(
-                "The PIN does not match any user code of the panel; "
-                "commands will be refused"
-            )
             areas = frozenset(range(1, model.areas + 1))
         else:
             record = await session.read_eeprom(
@@ -725,14 +742,25 @@ class SmartLivingPanel:
             )
             code = decode_code_record(record, model)
             areas = code.areas
-            self._user_output_mask = code_output_mask(record, model)
-        self._firmware, self._model = firmware, model
-        self._model_string = data
+            output_mask = code_output_mask(record, model)
         self._user_areas = areas
+        self._user_output_mask = output_mask
         self.user_code_found = index is not None
         self.user_code_index, self.user_code = index, code
-        self.reads_panel_state = known
-        return model
+
+    async def refresh_user_code(self) -> bool:
+        """Look the PIN up again in the PIN table; whether it matches a code.
+
+        The same two reads as when the panel is identified (the PIN table,
+        then the code's record): the user code's number, areas and outputs
+        are updated. A PIN found clears pin_refused.
+        """
+        async with self.transport.session() as session:
+            model = await self._identify(session)
+            await self._find_user_code(session, model)
+        if self.user_code_found:
+            self.pin_refused = False
+        return self.user_code_found
 
     # ----------------------------------------------------------- configuration
 
@@ -1440,6 +1468,11 @@ class SmartLivingPanel:
         """
         await self._check_not_programming(session)
         result = await session.command(command)
+        if result.ok:
+            self.pin_refused = False
+        elif result.reason == "invalid_code":
+            self.pin_refused = True
+            self.pin_refusals += 1
         await self._check_not_programming(session, sent=True)
         if result.ok and self.command_settle > 0:
             await asyncio.sleep(self.command_settle)  # still holding the session

@@ -8,6 +8,12 @@ tells the entities only when something changed.
 In slow polling mode every group is read at one longer interval, and the
 connection is closed after each read or command, so that other apps can
 connect to a board that accepts one client at a time.
+
+The reads also feed the repairs: the end of programming mode and of a long
+outage start a configuration check (see config_check.py), the times of new
+events estimate the panel clock's offset (see panel_clock.py), a command
+refused for its PIN has the PIN looked up again, and SmartLAN/G replies
+that cannot be decrypted ask for the board's user name and password.
 """
 
 import asyncio
@@ -19,11 +25,13 @@ import time
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HassJob, HomeAssistant, callback
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.event import async_call_later, async_track_point_in_utc_time
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
+from . import issues
 from .api import (
     MAX_EVENTS_PER_READ,
     PANEL_ERRORS,
@@ -34,12 +42,15 @@ from .api import (
     ThermostatReading,
     ThermostatState,
 )
+from .config_check import CheckTrigger, ConfigurationCheck
 from .const import (
     BOARD_SMARTLAN_SI,
     CONF_BOARD,
     CONF_EVENT_LOG_SIZE,
     DEFAULT_EVENT_LOG_SIZE,
+    REAUTH_BOARD,
 )
+from .panel_clock import ClockOffset, ClockVerdict, offset_text
 from .polling import (
     SLOW_RIDERS,
     PollGroup,
@@ -48,6 +59,8 @@ from .polling import (
     slow_intervals,
     slow_polling_minutes,
 )
+from .protocol.errors import DecryptionError
+from .protocol.event_types import PROGRAMMING_MODE
 from .protocol.thermostat import ThermostatHead
 from .selection import imported_outputs, is_dimmer, panel_config
 from .thermostats import TemperatureBackoff, program_time, selected_keypads
@@ -62,6 +75,12 @@ REFRESH_COOLDOWN = 1.0  # seconds
 # last) are logged when they go through again, with a hint: a panel may stop
 # answering for a while after a change to its programming
 LONG_OUTAGE = 20.0  # seconds
+# After a command refused for its PIN, the PIN is looked up again at most
+# this often
+PIN_RECHECK_INTERVAL = 60.0  # seconds
+# SmartLAN/G reads failing in a row because their replies cannot be
+# decrypted before the board's user name and password are asked for
+UNDECRYPTABLE_READS = 3
 
 
 def _now() -> float:
@@ -142,6 +161,28 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
         self.slow_polling = False
         self.slow_polling_until: datetime | None = None
         self._unsub_slow_polling_end: CALLBACK_TYPE | None = None
+        # Repairs: the configuration check, the panel clock's offset (and
+        # the issue last raised for it: behind, offset text), when the last
+        # good event read started, the programming flag as last read
+        self.config_check = ConfigurationCheck(
+            hass,
+            entry,
+            panel,
+            reads_going_through=lambda: self.last_update_success,
+        )
+        self.clock = ClockOffset()
+        self._clock_issue: tuple[bool, str] | None = None
+        self._event_read_from: datetime | None = None
+        self._programming: bool | None = None
+        # The PIN's last check: when (wall clock, for a report), why, and
+        # when on the polling clock (for PIN_RECHECK_INTERVAL)
+        self.pin_checked: datetime | None = None
+        self.pin_check_reason: str | None = None
+        self._pin_checked_at: float | None = None
+        # SmartLAN/G reads failing in a row on replies that do not decrypt,
+        # and whether the board's credentials were asked for since
+        self._undecryptable = 0
+        self._board_reauth_started = False
 
         # Home Assistant does not poll: the groups have their own schedule
         super().__init__(
@@ -175,10 +216,16 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
                     if PollGroup.THERMOSTATS in self.schedule.intervals:
                         status = (await self._read_thermostats()).apply(status)
                 except PANEL_ERRORS as err:
+                    self._note_read_error(err)
+                    if isinstance(err, DecryptionError) and self.data is None:
+                        await self._check_board_credentials()
                     # Home Assistant logs the first failure and the recovery
                     raise self._failure(err) from err
                 self._output_levels = await self._read_dimmer_levels()
                 await self._read_new_events()
+            except ConfigEntryAuthFailed:
+                self._note_failure(started)
+                raise
             except UpdateFailed:
                 self._note_failure(started)
                 raise
@@ -190,6 +237,7 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
                 ) from err
             self.schedule.read_all(started)
             self._note_success()
+            await self._after_read(status)
             return self._panel_data(status)
 
     # ------------------------------------------------------- scheduled reads
@@ -272,6 +320,7 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
                 # the connection is closed after each)
                 self.schedule.read(group, now)
         except PANEL_ERRORS as err:
+            self._note_read_error(err)
             self._read_failed(status, self._failure(err), err, now)
             return
         except Exception as err:  # noqa: BLE001 - like a full read, it fails the poll
@@ -286,6 +335,7 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
             )
             return
         self._note_success()
+        await self._after_read(status)
         self._publish(self._panel_data(status))
 
     async def _read_group(self, group: PollGroup) -> StatusReading:
@@ -479,18 +529,22 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
         """
         self.schedule.succeeded()
         self._unexpected_logged = False
+        self._undecryptable = 0
+        self._board_reauth_started = False
         if self._failing_since is None or self._last_failure is None:
             return
         seconds = self._last_failure - self._failing_since
         self._failing_since = self._last_failure = None
         if seconds >= LONG_OUTAGE:
             _LOGGER.info(
-                "%s: the panel did not answer for at least %.0f s. If its "
-                "programming was changed meanwhile, read its configuration again "
-                "with the Re-read panel configuration button or action",
+                "%s: the panel did not answer for at least %.0f s. Its "
+                "configuration is checked in a moment, in case its programming "
+                "was changed meanwhile; it can also be read again with the "
+                "Re-read panel configuration button or action",
                 self.name,
                 seconds,
             )
+            self.config_check.trigger(CheckTrigger.OUTAGE_ENDED)
 
     def _publish(self, data: PanelData) -> None:
         """Hand new data to the entities, unless nothing changed.
@@ -531,6 +585,149 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
                 self.intervals[group],
                 group,
             )
+
+    async def async_shutdown(self) -> None:
+        """Stop the configuration check too (unload, or Home Assistant
+        stopping)."""
+        self.config_check.stop()
+        await super().async_shutdown()
+
+    # --------------------------------------------------------------- repairs
+
+    async def _after_read(self, status: PanelStatus) -> None:
+        """What a read that went through tells the repairs."""
+        if status.panel_state is not None:
+            was, self._programming = self._programming, status.panel_state.programming
+            if was and not self._programming:
+                self.config_check.trigger(CheckTrigger.PROGRAMMING_ENDED)
+        if self.panel.pin_refused:
+            await self._recheck_pin()
+
+    @callback
+    def note_pin_check(self, reason: str) -> None:
+        """The PIN was just looked up in the PIN table (setup or re-check)."""
+        self.pin_checked = dt_util.now()
+        self.pin_check_reason = reason
+        self._pin_checked_at = _now()
+
+    async def _recheck_pin(self) -> None:
+        """The panel refused a command for its PIN: look the PIN up again.
+
+        At most once every PIN_RECHECK_INTERVAL. A PIN that no longer
+        matches a user code asks the user for the current one; Home
+        Assistant runs one such request at a time.
+        """
+        if (
+            self._pin_checked_at is not None
+            and _now() - self._pin_checked_at < PIN_RECHECK_INTERVAL
+        ):
+            return
+        try:
+            found = await self.panel.refresh_user_code()
+        except PANEL_ERRORS as err:
+            _LOGGER.debug("(%s) The PIN was not looked up again: %s", self.name, err)
+            self._pin_checked_at = _now()
+            return
+        self.note_pin_check("refused_command")
+        if found:
+            _LOGGER.warning(
+                "%s: the panel refused a command for the PIN, which still "
+                "matches user code %s",
+                self.name,
+                (self.panel.user_code_index or 0) + 1,
+            )
+            return
+        _LOGGER.warning(
+            "%s: the PIN no longer matches any user code of the panel; Home "
+            "Assistant asks for the current one",
+            self.name,
+        )
+        # Looked up again only after the next refused command
+        self.panel.pin_refused = False
+        self.config_entry.async_start_reauth(self.hass)
+
+    def _note_read_error(self, err: Exception) -> None:
+        """Count the reads that fail on SmartLAN/G replies that cannot be
+        decrypted; after UNDECRYPTABLE_READS in a row, ask for the board's
+        user name and password (once, until a read goes through)."""
+        if not isinstance(err, DecryptionError):
+            self._undecryptable = 0
+            return
+        self._undecryptable += 1
+        if (
+            self._undecryptable < UNDECRYPTABLE_READS
+            or self.data is None
+            or self._board_reauth_started
+        ):
+            return
+        self._board_reauth_started = True
+        _LOGGER.warning(
+            "%s: the board's replies cannot be decrypted: its user name or "
+            "password may have changed; Home Assistant asks for them",
+            self.name,
+        )
+        self.config_entry.async_start_reauth(self.hass, data={REAUTH_BOARD: True})
+
+    async def _check_board_credentials(self) -> None:
+        """At setup, a SmartLAN/G reply could not be decrypted: try once
+        more, and fail setup for the credentials if it happens again."""
+        try:
+            await self.panel.identify()
+        except DecryptionError as err:
+            raise ConfigEntryAuthFailed(
+                f"The board at {self.panel_host_port} did not accept the user "
+                "name and password"
+            ) from err
+        except PANEL_ERRORS:
+            return
+
+    def _new_events_read(self, events: tuple[LoggedEvent, ...]) -> None:
+        """Events told as new (newest first): the end of programming mode,
+        and the panel clock's offset from their times."""
+        if any(
+            logged.event.code == PROGRAMMING_MODE and not logged.event.activation
+            for logged in events
+        ):
+            self.config_check.trigger(CheckTrigger.PROGRAMMING_ENDED)
+        if not events or self._event_read_from is None:
+            return
+        read_to = dt_util.utcnow()
+        time_zone = dt_util.get_default_time_zone()
+        verdict = self.clock.verdict
+        for logged in reversed(events):
+            panel_time = logged.event.timestamp.replace(tzinfo=time_zone)
+            verdict = self.clock.add(panel_time, self._event_read_from, read_to)
+        self._report_clock(verdict)
+
+    def _report_clock(self, verdict: ClockVerdict) -> None:
+        """Raise, update or clear the panel clock's issue."""
+        if verdict is ClockVerdict.RIGHT:
+            if self._clock_issue is not None:
+                _LOGGER.info("%s: the panel's clock is right again", self.name)
+            self._clock_issue = None
+            issues.async_clear(self.hass, self.config_entry, issues.PANEL_CLOCK)
+            return
+        if verdict not in (ClockVerdict.BEHIND, ClockVerdict.AHEAD):
+            return
+        window = self.clock.window
+        if window is None:
+            return
+        behind = verdict is ClockVerdict.BEHIND
+        text = offset_text(window.estimate)
+        if self._clock_issue == (behind, text):
+            return
+        if self._clock_issue is None or self._clock_issue[0] != behind:
+            _LOGGER.info(
+                "%s: the panel's clock is about %s %s Home Assistant's, judging "
+                "from the times of its events",
+                self.name,
+                text,
+                "behind" if behind else "ahead of",
+            )
+        self._clock_issue = (behind, text)
+        issues.async_report_panel_clock(
+            self.hass, self.config_entry, behind=behind, offset=text
+        )
 
     # ---------------------------------------------------- slow polling mode
 
@@ -683,6 +880,7 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
             )
         elif after is None:  # the log was empty at the last read
             count = MAX_EVENTS_PER_READ
+        read_from = dt_util.utcnow()
         try:
             batch = await self.panel.read_events(count=count, after=after)
         except PANEL_ERRORS as err:
@@ -724,7 +922,9 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
             )
         if not first and not batch.restarted:
             self._pending_fire = batch.events + self._pending_fire
+            self._new_events_read(batch.events)
         self._pending_events = batch.events + self._pending_events
+        self._event_read_from = read_from
 
     async def _read_dimmer_levels(self) -> dict[int, int | None]:
         """The levels of the imported dimmers, if the panel reports them.

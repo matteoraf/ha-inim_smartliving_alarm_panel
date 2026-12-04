@@ -11,6 +11,8 @@ Parti dalla tabella: trova il tuo problema, poi segui il collegamento per i dett
 | L'inserimento viene rifiutato perché ci sono zone non pronte | Chiudi o escludi le zone, oppure inserisci comunque: vedi [Zone non pronte](actions-events.md#zones-not-ready). |
 | I comandi non riescono con "la centrale è in programmazione" | Attendi il termine della programmazione: vedi [Modalità programmazione](#programming-mode). |
 | Nomi, zone o scenari non sono aggiornati | Usa **Rileggi la configurazione della centrale**: vedi [Configurazione](setup.md#re-reading-the-panel-configuration). |
+| Una riparazione dice che la programmazione della centrale è cambiata, o che il suo orologio non è giusto | Vedi [Riparazioni](#repairs). |
+| Home Assistant chiede il PIN, o il nome utente e la password di una scheda SmartLAN/G | Vedi [Quando il PIN non viene più accettato](setup.md#reauthentication). |
 | Entità mancanti, in eccesso o non aggiornate | Vedi [Entità mancanti o non aggiornate](#entities-missing-or-not-updating). |
 | L'app Inim o il software dell'installatore non riescono a collegarsi in locale | Attiva la modalità aggiornamento lento: vedi [L'app Inim](#the-inim-app-cannot-connect-locally). |
 | Entità non disponibili per un po' dopo una modifica alla programmazione della centrale | Vedi [Dopo una modifica alla programmazione della centrale](#after-the-panels-programming-was-changed). |
@@ -29,7 +31,7 @@ L'inserimento, il disinserimento, l'esclusione di una zona, l'attivazione di uno
 
 | Messaggio | Motivo negli eventi | Cosa fare |
 |---|---|---|
-| La centrale non ha accettato il PIN | `invalid_code` | Il codice utente è stato cambiato o cancellato sulla centrale: inserisci il PIN attuale con **Riconfigura**. |
+| La centrale non ha accettato il PIN | `invalid_code` | Il codice utente è stato cambiato o cancellato sulla centrale: inserisci il PIN attuale quando Home Assistant lo chiede (vedi [Quando il PIN non viene più accettato](setup.md#reauthentication)), oppure con **Riconfigura**. |
 | Il PIN non è abilitato | `code_not_enabled` | Il codice utente non comanda quell'area: abilitalo sulla centrale o usa un altro codice. |
 | Non consente l'inserimento con zone non pronte | `open_zones` | Chiudi o escludi le zone aperte dell'area, poi inserisci di nuovo. |
 | La zona non può essere esclusa | `cannot_be_bypassed` | La programmazione della zona sulla centrale non lo consente. |
@@ -48,6 +50,51 @@ L'inserimento, il disinserimento, l'esclusione di una zona, l'attivazione di uno
 
 Uno scenario non riuscito mostra anche una notifica e genera l'evento [`inim_smartliving_alarm_scenario_activation_failed`](actions-events.md#event-scenario-activation-failed), con il motivo.
 
+## Riparazioni { #repairs }
+
+Alcune situazioni richiedono un tuo intervento. Home Assistant le elenca in **Impostazioni** → **Sistema** → **Riparazioni**, ciascuna con il nome della centrale; alcune si risolvono da lì con **Invia**. Un PIN che la centrale non accetta più viene chiesto in un modo a parte: vedi [Quando il PIN non viene più accettato](setup.md#reauthentication).
+
+### La programmazione della centrale è cambiata { #repair-configuration-changed }
+
+La programmazione della centrale è diversa dalla configurazione letta in precedenza da Home Assistant: la riparazione elenca cosa è diverso (nomi, zone, scenari, aree, uscite, periferiche abilitate, opzioni generali o firmware). Finché non viene riletta, nomi, zone, scenari e uscite in Home Assistant possono non essere aggiornati.
+
+L'integrazione lo controlla da sola all'avvio (a meno che non abbia appena letto la configurazione), una volta alla settimana, al termine della modalità programmazione e dopo che la centrale non ha risposto per un po' (la centrale si riavvia dopo una modifica fatta con il software dell'installatore). Il controllo parte circa un minuto e mezzo dopo, legge la configurazione come **Rileggi la configurazione della centrale** (circa 50 richieste, un paio di secondi con SmartLAN/SI) e non scrive nulla sulla centrale. Mentre l'opzione di sistema **Abilita il polling per gli aggiornamenti** della voce è disattivata, non viene fatto né all'avvio né ogni settimana.
+
+*   **Cosa fare:** apri la riparazione e fai clic su **Invia**. Home Assistant rilegge la configurazione e ricarica l'integrazione, come **Rileggi la configurazione della centrale** (vedi [Rileggere la configurazione della centrale](setup.md#re-reading-the-panel-configuration)): opzioni e ID delle entità restano invariati, e aree, zone e scenari aggiunti sulla centrale compaiono, non selezionati, nelle opzioni.
+*   **Quando scompare:** quando la configurazione viene riletta (dalla riparazione, dal pulsante o dall'azione, con **Riconfigura**, o quando Home Assistant chiede il PIN), oppure quando un controllo successivo non trova differenze. Fino ad allora resta anche dopo un riavvio.
+
+### L'orologio della centrale è indietro o avanti { #repair-panel-clock }
+
+La centrale registra i suoi eventi con l'ora del proprio orologio. Dagli orari degli eventi che registra mentre Home Assistant la legge, l'integrazione ricava quanto l'orologio della centrale si discosta da quello di Home Assistant, senza leggere altro dalla centrale. La riparazione compare quando l'orologio si discosta di almeno 5 minuti su due eventi di fila.
+
+*   **Perché conta:** la centrale esegue timer, scenari a tempo e programmi dei termostati con il proprio orologio, e il registro eventi ne riporta gli orari.
+*   **Cosa fare:** imposta data e ora della centrale da una tastiera (nel menu utente, se il tuo codice lo consente) o rivolgiti all'installatore. Una differenza di circa un'ora esatta di solito dipende dall'opzione *Ora legale automatica* della centrale o dal fuso orario di Home Assistant (**Impostazioni** → **Sistema** → **Generale**): controlla entrambi. Home Assistant non imposta l'orologio della centrale.
+*   **Quando scompare:** da sola, quando la centrale registra un evento entro 2 minuti dall'ora di Home Assistant; impostare l'orologio ne registra uno. Fino ad allora resta anche dopo un riavvio.
+
+### Entità non più aggiornate { #repair-leftover-entities }
+
+Le versioni precedenti alla 0.4 creavano entità di zona per terminali che sulla centrale non sono zone (terminali non usati o di uscita). Non vengono più aggiornate. Apri la riparazione e fai clic su **Invia** per rimuoverle da Home Assistant: la riparazione prima le elenca. Automazioni, script e plance che le usano non le troveranno più. Alla centrale non viene inviato nulla. Puoi anche eliminarle tu da **Impostazioni** → **Dispositivi e servizi** → **Entità**; la riparazione scompare quando non ne resta nessuna.
+
+### Centrale non supportata { #repair-unsupported-panel }
+
+Una centrale senza una mappa di memoria propria (firmware 5.0x, un altro modello) configurata con una versione precedente continua a funzionare con la mappa della SmartLiving 1050: vedi [Limitazioni note](limitations.md#known-limitations). Segnalala su GitHub indicando modello e firmware.
+
+??? note "Accesso installatore lasciato abilitato"
+
+    Non c'è una riparazione: molti utenti lo lasciano abilitato perché l'installatore possa fare assistenza alla centrale. Il sensore *Installatore abilitato* lo mostra, e un'automazione può ricordartelo, per esempio dopo un giorno:
+
+    ```yaml
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.home_installer_enabled
+        to: "on"
+        for: "24:00:00"
+    actions:
+      - action: persistent_notification.create
+        data:
+          message: "Il codice installatore è ancora consentito sulla centrale."
+    ```
+
 ## Problemi comuni { #common-problems }
 
 ### Connessione impossibile { #cannot-connect }
@@ -56,7 +103,8 @@ Uno scenario non riuscito mostra anche una notifica e genera l'evento [`inim_sma
 *   Assicurati che Home Assistant possa raggiungere l'indirizzo della scheda su quella porta (controlla firewall e segmentazione della rete).
 *   Assicurati che la scheda sia alimentata e collegata alla rete.
 *   Se l'indirizzo o la porta della scheda sono cambiati, aggiornali con **Riconfigura** (vedi [Cambiare i dati di connessione](setup.md#changing-the-connection-details-reconfigure)) invece di rimuovere l'integrazione.
-*   Se il nome utente o la password di una scheda SmartLAN/G sono cambiati, **Rileggi la configurazione della centrale** dice che la scheda non li ha accettati: inserisci quelli attuali con **Riconfigura** (vedi [Cambiare i dati di connessione](setup.md#changing-the-connection-details-reconfigure)).
+*   Se il nome utente o la password di una scheda SmartLAN/G sono cambiati, Home Assistant chiede quelli attuali (vedi [Quando il PIN non viene più accettato](setup.md#reauthentication)); puoi anche inserirli con **Riconfigura** (vedi [Cambiare i dati di connessione](setup.md#changing-the-connection-details-reconfigure)).
+*   **Centrale irraggiungibile a lungo:** Home Assistant mostra le entità come non disponibili e continua a riprovare; non c'è una riparazione, perché di solito si risolve da sé (alimentazione, rete, un'altra app sulla scheda). Se la scheda ha un nuovo indirizzo, inseriscilo con **Riconfigura**; **Cerca nella rete**, quando aggiungi una centrale, mostra le schede nella sottorete di Home Assistant con i loro indirizzi.
 
 ### La ricerca non trova nessuna scheda { #search-finds-no-board }
 
@@ -83,12 +131,12 @@ Attiva **Modalità aggiornamento lento** nella pagina del dispositivo della cent
 
 Dopo una modifica alla sua programmazione, fatta con il software dell'installatore o da una tastiera, la centrale può smettere di rispondere per un breve periodo. Nel frattempo Home Assistant mostra le entità come non disponibili, e di nuovo come al solito quando la centrale risponde. Quando la centrale non ha risposto per un po', il log dice per quanto tempo.
 
-L'integrazione non si accorge da sola di una modifica alla programmazione. Per prendere nuovi nomi, zone o scenari, usa **Rileggi la configurazione della centrale** (vedi [Configurazione](setup.md#re-reading-the-panel-configuration)).
+L'integrazione controlla poi se la programmazione della centrale corrisponde ancora alla configurazione letta, e una riparazione dice cosa è cambiato (vedi [La programmazione della centrale è cambiata](#repair-configuration-changed)). Per prendere subito nuovi nomi, zone o scenari, usa **Rileggi la configurazione della centrale** (vedi [Configurazione](setup.md#re-reading-the-panel-configuration)).
 
 ### Comandi non eseguiti { #commands-not-carried-out }
 
 *   Il messaggio di errore dice perché (vedi [Quando la centrale rifiuta un comando](#when-the-panel-refuses-a-command)).
-*   Controlla che il PIN sia un PIN utente valido della centrale, con le aree che vuoi comandare. La configurazione e **Riconfigura** rifiutano un PIN che non corrisponde a nessun codice utente; per una centrale configurata con una versione precedente dell'integrazione, il log mostra un avviso (*"The PIN does not match any user code of the panel"*) ogni volta che l'integrazione si collega. Cambialo con **Riconfigura** (vedi [Cambiare i dati di connessione](setup.md#changing-the-connection-details-reconfigure)).
+*   Controlla che il PIN sia un PIN utente valido della centrale, con le aree che vuoi comandare. La configurazione e **Riconfigura** rifiutano un PIN che non corrisponde a nessun codice utente. Quando il PIN salvato non corrisponde più a nessuno, Home Assistant chiede il PIN attuale (vedi [Quando il PIN non viene più accettato](setup.md#reauthentication)); puoi anche cambiarlo con **Riconfigura** (vedi [Cambiare i dati di connessione](setup.md#changing-the-connection-details-reconfigure)).
 *   **L'inserimento viene rifiutato perché ci sono zone non pronte**: chiudi o escludi le zone che il messaggio elenca, oppure imposta **Quando le zone non sono pronte** su *Inserisci comunque e avvisa* (o usa `force: true` in un'azione). Vedi [Zone non pronte](actions-events.md#zones-not-ready).
 
 ### Entità mancanti o non aggiornate { #entities-missing-or-not-updating }

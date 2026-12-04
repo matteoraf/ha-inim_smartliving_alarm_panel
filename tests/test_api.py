@@ -289,6 +289,47 @@ async def test_pin_table_is_not_logged(
     assert "01 02 03 04" not in caplog.text  # PIN 1234 as stored in the table
 
 
+async def test_refused_pin_is_looked_up_again(
+    make_panel, fake_panel: FakePanel, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A command refused for the PIN marks it; the lookup reads the PIN
+    table (by size only in the log) and the code's record again."""
+    caplog.set_level(logging.DEBUG, logger="custom_components.inim_smartliving_alarm")
+    panel = make_panel()
+    await panel.identify()
+    assert panel.user_code_index == 0
+    assert not panel.pin_refused
+
+    fake_panel.state.pins[0] = "2468"
+    assert not (await panel.arm_areas({3: ArmMode.AWAY})).ok
+    assert panel.pin_refused
+    assert panel.pin_refusals == 1
+    caplog.clear()
+    fake_panel.requests.clear()
+    assert await panel.refresh_user_code() is False
+    # The PIN table only: no code record for a PIN that matches no code
+    table = range(SL1050.pin_table, SL1050.pin_table + SL1050.pin_table_length)
+    assert fake_panel.requests
+    assert all(r.address in table for r in fake_panel.requests)
+    assert not panel.user_code_found
+    assert panel.user_code_index is None
+    assert panel.user_areas == ALL_AREAS
+    assert panel.pin_refused
+    assert "<- 251 bytes, not logged" in caplog.text
+    assert "01 02 03 04" not in caplog.text
+
+    # The PIN now belongs to code 2: found, with that code's areas
+    fake_panel.state.pins[1] = "1234"
+    fake_panel.requests.clear()
+    assert await panel.refresh_user_code() is True
+    assert [r.address for r in fake_panel.requests if r.address not in table] == [
+        SL1050.code_records + SL1050.code_record_length
+    ]
+    assert panel.user_code_index == 1
+    assert not panel.pin_refused
+    assert (await panel.arm_areas({3: ArmMode.AWAY})).ok
+
+
 # ------------------------------------------------------------- SmartLAN/G
 
 
