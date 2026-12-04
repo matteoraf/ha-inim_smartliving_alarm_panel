@@ -1123,6 +1123,10 @@
 <td>Due pulsanti: <em>Stop sirene e reset allarmi</em> e <em>Cancella coda telefonica</em></td>
 <td>Nulla</td>
 </tr>
+<tr>
+<td>Le riparazioni dicono quando la programmazione della centrale è cambiata o il suo orologio non è giusto, e rimuovono le entità lasciate da una versione precedente; un PIN o una password SmartLAN/G che la centrale non accetta più vengono chiesti di nuovo</td>
+<td>Nulla</td>
+</tr>
 </tbody>
 </table>
 <details class="note">
@@ -1143,6 +1147,7 @@
 <li><strong>Gli eventi della centrale arrivano a Home Assistant mentre accadono</strong> (<a href="../entities/#panel-events">Eventi della centrale</a>): sei entità evento per centrale (<em>Allarmi</em>, <em>Manomissioni</em>, <em>Guasti</em>, <em>Inserimenti</em>, <em>Esclusioni</em>, <em>Accessi</em>) riportano ogni evento che la centrale registra, con la zona, le aree e chi è stato, e possono attivare automazioni. Vengono riportati solo gli eventi registrati da quel momento; il sensore del registro eventi e i due eventi già esistenti non cambiano.</li>
 <li><strong>I guasti della centrale sono nuovi sensori</strong> (<a href="../entities/#faults">Guasti e tensione di alimentazione</a>): <em>Guasto</em>, acceso mentre la centrale riporta un guasto qualsiasi, un sensore di diagnostica per ogni guasto (come <em>Mancanza rete a.c.</em> o <em>Batteria inefficiente</em>), <em>Centrale aperta</em> e <em>Centrale rimossa (antistrappo)</em> per la manomissione del contenitore della centrale, <em>Tensione di alimentazione</em> e <em>Installatore abilitato</em>. Vengono letti con lo stato della centrale, ogni 60 secondi per impostazione predefinita. Non vengono creati per le centrali gestite con lo schema della SmartLiving 1050 (altri modelli, firmware 5.0x).</li>
 <li><strong>Due nuovi pulsanti</strong> (<a href="../entities/#sirens-and-calls">Sirene e chiamate</a>): <em>Stop sirene e reset allarmi</em> fa il reset dell'allarme di ogni area che il tuo codice utente può usare, come <em>Stop sirene</em> nell'app Inim, e questo spegne le sirene; <em>Cancella coda telefonica</em> cancella le chiamate telefoniche che la centrale deve ancora fare. L'azione <strong>Reset allarme</strong> non cambia.</li>
+<li><strong>Riparazioni</strong> (<a href="../troubleshooting/#repairs">Riparazioni</a>): l'integrazione controlla la programmazione della centrale all'avvio, una volta alla settimana, al termine della modalità programmazione e dopo che la centrale non ha risposto per un po', e una riparazione dice cosa è cambiato, con una correzione che rilegge la configurazione; ogni controllo legge la configurazione come <strong>Rileggi la configurazione della centrale</strong> (circa 50 richieste, un paio di secondi con SmartLAN/SI) e non scrive nulla. Una riparazione dice anche quando l'orologio della centrale si discosta di 5 minuti o più, a giudicare dagli orari dei suoi eventi, e le entità di zona lasciate dalla 0.3 per terminali che non sono zone si possono rimuovere da una riparazione invece che a mano. <strong>Un PIN che la centrale non accetta più viene chiesto di nuovo</strong> (<a href="../setup/#reauthentication">Quando il PIN non viene più accettato</a>), all'avvio e dopo un comando rifiutato, dove prima il log mostrava solo un avviso; nel frattempo le entità continuano ad aggiornarsi. Il nome utente e la password di una scheda SmartLAN/G vengono chiesti allo stesso modo. Il report di sistema mostra anche le riparazioni, gli ultimi controlli e lo scarto dell'orologio della centrale.</li>
 </ul>
 </details>
 <h2 id="from-040b1-or-040b2">Dalla 0.4.0b1 o dalla 0.4.0b2<a class="headerlink" href="#from-040b1-or-040b2" title="Permanent link">&para;</a></h2>

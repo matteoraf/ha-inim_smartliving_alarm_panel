@@ -513,6 +513,67 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#repairs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Riparazioni
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Riparazioni">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#repair-configuration-changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        La programmazione della centrale è cambiata
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#repair-panel-clock" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        L'orologio della centrale è indietro o avanti
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#repair-leftover-entities" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Entità non più aggiornate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#repair-unsupported-panel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Centrale non supportata
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#common-problems" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -755,6 +816,67 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#repairs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Riparazioni
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Riparazioni">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#repair-configuration-changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        La programmazione della centrale è cambiata
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#repair-panel-clock" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        L'orologio della centrale è indietro o avanti
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#repair-leftover-entities" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Entità non più aggiornate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#repair-unsupported-panel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Centrale non supportata
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#common-problems" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -926,6 +1048,14 @@
 <td>Usa <strong>Rileggi la configurazione della centrale</strong>: vedi <a href="../setup/#re-reading-the-panel-configuration">Configurazione</a>.</td>
 </tr>
 <tr>
+<td>Una riparazione dice che la programmazione della centrale è cambiata, o che il suo orologio non è giusto</td>
+<td>Vedi <a href="#repairs">Riparazioni</a>.</td>
+</tr>
+<tr>
+<td>Home Assistant chiede il PIN, o il nome utente e la password di una scheda SmartLAN/G</td>
+<td>Vedi <a href="../setup/#reauthentication">Quando il PIN non viene più accettato</a>.</td>
+</tr>
+<tr>
 <td>Entità mancanti, in eccesso o non aggiornate</td>
 <td>Vedi <a href="#entities-missing-or-not-updating">Entità mancanti o non aggiornate</a>.</td>
 </tr>
@@ -963,7 +1093,7 @@
 <tr>
 <td>La centrale non ha accettato il PIN</td>
 <td><code>invalid_code</code></td>
-<td>Il codice utente è stato cambiato o cancellato sulla centrale: inserisci il PIN attuale con <strong>Riconfigura</strong>.</td>
+<td>Il codice utente è stato cambiato o cancellato sulla centrale: inserisci il PIN attuale quando Home Assistant lo chiede (vedi <a href="../setup/#reauthentication">Quando il PIN non viene più accettato</a>), oppure con <strong>Riconfigura</strong>.</td>
 </tr>
 <tr>
 <td>Il PIN non è abilitato</td>
@@ -1034,6 +1164,40 @@
 </table>
 <p><strong>3. Il comando non è stato completato.</strong> La centrale non era raggiungibile, oppure la sua risposta non si poteva leggere. Vedi <a href="#cannot-connect">Connessione impossibile</a>; riprova quando la connessione è tornata.</p>
 <p>Uno scenario non riuscito mostra anche una notifica e genera l'evento <a href="../actions-events/#event-scenario-activation-failed"><code>inim_smartliving_alarm_scenario_activation_failed</code></a>, con il motivo.</p>
+<h2 id="repairs">Riparazioni<a class="headerlink" href="#repairs" title="Permanent link">&para;</a></h2>
+<p>Alcune situazioni richiedono un tuo intervento. Home Assistant le elenca in <strong>Impostazioni</strong> → <strong>Sistema</strong> → <strong>Riparazioni</strong>, ciascuna con il nome della centrale; alcune si risolvono da lì con <strong>Invia</strong>. Un PIN che la centrale non accetta più viene chiesto in un modo a parte: vedi <a href="../setup/#reauthentication">Quando il PIN non viene più accettato</a>.</p>
+<h3 id="repair-configuration-changed">La programmazione della centrale è cambiata<a class="headerlink" href="#repair-configuration-changed" title="Permanent link">&para;</a></h3>
+<p>La programmazione della centrale è diversa dalla configurazione letta in precedenza da Home Assistant: la riparazione elenca cosa è diverso (nomi, zone, scenari, aree, uscite, periferiche abilitate, opzioni generali o firmware). Finché non viene riletta, nomi, zone, scenari e uscite in Home Assistant possono non essere aggiornati.</p>
+<p>L'integrazione lo controlla da sola all'avvio (a meno che non abbia appena letto la configurazione), una volta alla settimana, al termine della modalità programmazione e dopo che la centrale non ha risposto per un po' (la centrale si riavvia dopo una modifica fatta con il software dell'installatore). Il controllo parte circa un minuto e mezzo dopo, legge la configurazione come <strong>Rileggi la configurazione della centrale</strong> (circa 50 richieste, un paio di secondi con SmartLAN/SI) e non scrive nulla sulla centrale. Mentre l'opzione di sistema <strong>Abilita il polling per gli aggiornamenti</strong> della voce è disattivata, non viene fatto né all'avvio né ogni settimana.</p>
+<ul>
+<li><strong>Cosa fare:</strong> apri la riparazione e fai clic su <strong>Invia</strong>. Home Assistant rilegge la configurazione e ricarica l'integrazione, come <strong>Rileggi la configurazione della centrale</strong> (vedi <a href="../setup/#re-reading-the-panel-configuration">Rileggere la configurazione della centrale</a>): opzioni e ID delle entità restano invariati, e aree, zone e scenari aggiunti sulla centrale compaiono, non selezionati, nelle opzioni.</li>
+<li><strong>Quando scompare:</strong> quando la configurazione viene riletta (dalla riparazione, dal pulsante o dall'azione, con <strong>Riconfigura</strong>, o quando Home Assistant chiede il PIN), oppure quando un controllo successivo non trova differenze. Fino ad allora resta anche dopo un riavvio.</li>
+</ul>
+<h3 id="repair-panel-clock">L'orologio della centrale è indietro o avanti<a class="headerlink" href="#repair-panel-clock" title="Permanent link">&para;</a></h3>
+<p>La centrale registra i suoi eventi con l'ora del proprio orologio. Dagli orari degli eventi che registra mentre Home Assistant la legge, l'integrazione ricava quanto l'orologio della centrale si discosta da quello di Home Assistant, senza leggere altro dalla centrale. La riparazione compare quando l'orologio si discosta di almeno 5 minuti su due eventi di fila.</p>
+<ul>
+<li><strong>Perché conta:</strong> la centrale esegue timer, scenari a tempo e programmi dei termostati con il proprio orologio, e il registro eventi ne riporta gli orari.</li>
+<li><strong>Cosa fare:</strong> imposta data e ora della centrale da una tastiera (nel menu utente, se il tuo codice lo consente) o rivolgiti all'installatore. Una differenza di circa un'ora esatta di solito dipende dall'opzione <em>Ora legale automatica</em> della centrale o dal fuso orario di Home Assistant (<strong>Impostazioni</strong> → <strong>Sistema</strong> → <strong>Generale</strong>): controlla entrambi. Home Assistant non imposta l'orologio della centrale.</li>
+<li><strong>Quando scompare:</strong> da sola, quando la centrale registra un evento entro 2 minuti dall'ora di Home Assistant; impostare l'orologio ne registra uno. Fino ad allora resta anche dopo un riavvio.</li>
+</ul>
+<h3 id="repair-leftover-entities">Entità non più aggiornate<a class="headerlink" href="#repair-leftover-entities" title="Permanent link">&para;</a></h3>
+<p>Le versioni precedenti alla 0.4 creavano entità di zona per terminali che sulla centrale non sono zone (terminali non usati o di uscita). Non vengono più aggiornate. Apri la riparazione e fai clic su <strong>Invia</strong> per rimuoverle da Home Assistant: la riparazione prima le elenca. Automazioni, script e plance che le usano non le troveranno più. Alla centrale non viene inviato nulla. Puoi anche eliminarle tu da <strong>Impostazioni</strong> → <strong>Dispositivi e servizi</strong> → <strong>Entità</strong>; la riparazione scompare quando non ne resta nessuna.</p>
+<h3 id="repair-unsupported-panel">Centrale non supportata<a class="headerlink" href="#repair-unsupported-panel" title="Permanent link">&para;</a></h3>
+<p>Una centrale senza una mappa di memoria propria (firmware 5.0x, un altro modello) configurata con una versione precedente continua a funzionare con la mappa della SmartLiving 1050: vedi <a href="../limitations/#known-limitations">Limitazioni note</a>. Segnalala su GitHub indicando modello e firmware.</p>
+<details class="note">
+<summary>Accesso installatore lasciato abilitato</summary>
+<p>Non c'è una riparazione: molti utenti lo lasciano abilitato perché l'installatore possa fare assistenza alla centrale. Il sensore <em>Installatore abilitato</em> lo mostra, e un'automazione può ricordartelo, per esempio dopo un giorno:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">triggers</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">trigger</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">state</span>
+<span class="w">    </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">binary_sensor.home_installer_enabled</span>
+<span class="w">    </span><span class="nt">to</span><span class="p">:</span><span class="w"> </span><span class="s">"on"</span>
+<span class="w">    </span><span class="nt">for</span><span class="p">:</span><span class="w"> </span><span class="s">"24:00:00"</span>
+<span class="nt">actions</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">persistent_notification.create</span>
+<span class="w">    </span><span class="nt">data</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">message</span><span class="p">:</span><span class="w"> </span><span class="s">"Il</span><span class="nv"> </span><span class="s">codice</span><span class="nv"> </span><span class="s">installatore</span><span class="nv"> </span><span class="s">è</span><span class="nv"> </span><span class="s">ancora</span><span class="nv"> </span><span class="s">consentito</span><span class="nv"> </span><span class="s">sulla</span><span class="nv"> </span><span class="s">centrale."</span>
+</code></pre></div>
+</details>
 <h2 id="common-problems">Problemi comuni<a class="headerlink" href="#common-problems" title="Permanent link">&para;</a></h2>
 <h3 id="cannot-connect">Connessione impossibile<a class="headerlink" href="#cannot-connect" title="Permanent link">&para;</a></h3>
 <ul>
@@ -1041,7 +1205,8 @@
 <li>Assicurati che Home Assistant possa raggiungere l'indirizzo della scheda su quella porta (controlla firewall e segmentazione della rete).</li>
 <li>Assicurati che la scheda sia alimentata e collegata alla rete.</li>
 <li>Se l'indirizzo o la porta della scheda sono cambiati, aggiornali con <strong>Riconfigura</strong> (vedi <a href="../setup/#changing-the-connection-details-reconfigure">Cambiare i dati di connessione</a>) invece di rimuovere l'integrazione.</li>
-<li>Se il nome utente o la password di una scheda SmartLAN/G sono cambiati, <strong>Rileggi la configurazione della centrale</strong> dice che la scheda non li ha accettati: inserisci quelli attuali con <strong>Riconfigura</strong> (vedi <a href="../setup/#changing-the-connection-details-reconfigure">Cambiare i dati di connessione</a>).</li>
+<li>Se il nome utente o la password di una scheda SmartLAN/G sono cambiati, Home Assistant chiede quelli attuali (vedi <a href="../setup/#reauthentication">Quando il PIN non viene più accettato</a>); puoi anche inserirli con <strong>Riconfigura</strong> (vedi <a href="../setup/#changing-the-connection-details-reconfigure">Cambiare i dati di connessione</a>).</li>
+<li><strong>Centrale irraggiungibile a lungo:</strong> Home Assistant mostra le entità come non disponibili e continua a riprovare; non c'è una riparazione, perché di solito si risolve da sé (alimentazione, rete, un'altra app sulla scheda). Se la scheda ha un nuovo indirizzo, inseriscilo con <strong>Riconfigura</strong>; <strong>Cerca nella rete</strong>, quando aggiungi una centrale, mostra le schede nella sottorete di Home Assistant con i loro indirizzi.</li>
 </ul>
 <h3 id="search-finds-no-board">La ricerca non trova nessuna scheda<a class="headerlink" href="#search-finds-no-board" title="Permanent link">&para;</a></h3>
 <ul>
@@ -1061,11 +1226,11 @@
 </ul>
 <h3 id="after-the-panels-programming-was-changed">Dopo una modifica alla programmazione della centrale<a class="headerlink" href="#after-the-panels-programming-was-changed" title="Permanent link">&para;</a></h3>
 <p>Dopo una modifica alla sua programmazione, fatta con il software dell'installatore o da una tastiera, la centrale può smettere di rispondere per un breve periodo. Nel frattempo Home Assistant mostra le entità come non disponibili, e di nuovo come al solito quando la centrale risponde. Quando la centrale non ha risposto per un po', il log dice per quanto tempo.</p>
-<p>L'integrazione non si accorge da sola di una modifica alla programmazione. Per prendere nuovi nomi, zone o scenari, usa <strong>Rileggi la configurazione della centrale</strong> (vedi <a href="../setup/#re-reading-the-panel-configuration">Configurazione</a>).</p>
+<p>L'integrazione controlla poi se la programmazione della centrale corrisponde ancora alla configurazione letta, e una riparazione dice cosa è cambiato (vedi <a href="#repair-configuration-changed">La programmazione della centrale è cambiata</a>). Per prendere subito nuovi nomi, zone o scenari, usa <strong>Rileggi la configurazione della centrale</strong> (vedi <a href="../setup/#re-reading-the-panel-configuration">Configurazione</a>).</p>
 <h3 id="commands-not-carried-out">Comandi non eseguiti<a class="headerlink" href="#commands-not-carried-out" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Il messaggio di errore dice perché (vedi <a href="#when-the-panel-refuses-a-command">Quando la centrale rifiuta un comando</a>).</li>
-<li>Controlla che il PIN sia un PIN utente valido della centrale, con le aree che vuoi comandare. La configurazione e <strong>Riconfigura</strong> rifiutano un PIN che non corrisponde a nessun codice utente; per una centrale configurata con una versione precedente dell'integrazione, il log mostra un avviso (<em>"The PIN does not match any user code of the panel"</em>) ogni volta che l'integrazione si collega. Cambialo con <strong>Riconfigura</strong> (vedi <a href="../setup/#changing-the-connection-details-reconfigure">Cambiare i dati di connessione</a>).</li>
+<li>Controlla che il PIN sia un PIN utente valido della centrale, con le aree che vuoi comandare. La configurazione e <strong>Riconfigura</strong> rifiutano un PIN che non corrisponde a nessun codice utente. Quando il PIN salvato non corrisponde più a nessuno, Home Assistant chiede il PIN attuale (vedi <a href="../setup/#reauthentication">Quando il PIN non viene più accettato</a>); puoi anche cambiarlo con <strong>Riconfigura</strong> (vedi <a href="../setup/#changing-the-connection-details-reconfigure">Cambiare i dati di connessione</a>).</li>
 <li><strong>L'inserimento viene rifiutato perché ci sono zone non pronte</strong>: chiudi o escludi le zone che il messaggio elenca, oppure imposta <strong>Quando le zone non sono pronte</strong> su <em>Inserisci comunque e avvisa</em> (o usa <code>force: true</code> in un'azione). Vedi <a href="../actions-events/#zones-not-ready">Zone non pronte</a>.</li>
 </ul>
 <h3 id="entities-missing-or-not-updating">Entità mancanti o non aggiornate<a class="headerlink" href="#entities-missing-or-not-updating" title="Permanent link">&para;</a></h3>

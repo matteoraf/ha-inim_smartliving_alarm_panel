@@ -455,6 +455,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#reauthentication" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Quando il PIN non viene più accettato
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#re-reading-the-panel-configuration" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -750,6 +761,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#reauthentication" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Quando il PIN non viene più accettato
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#re-reading-the-panel-configuration" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -923,6 +945,15 @@
 <li>Il tipo di scheda (SmartLAN/SI o SmartLAN/G) non si può cambiare qui: per farlo, rimuovi l'integrazione e aggiungila di nuovo.</li>
 </ul>
 </details>
+<h2 id="reauthentication">Quando il PIN non viene più accettato<a class="headerlink" href="#reauthentication" title="Permanent link">&para;</a></h2>
+<p>L'integrazione cerca il PIN tra i codici utente della centrale all'avvio, e di nuovo quando la centrale rifiuta un comando per il PIN (al massimo una volta al minuto). Se il PIN non corrisponde più a un codice utente (è stato cambiato o cancellato sulla centrale), Home Assistant chiede quello attuale:</p>
+<ol>
+<li>Vai in <strong>Impostazioni</strong> → <strong>Dispositivi e servizi</strong> e apri <strong>Inim SmartLiving Alarm</strong>: la voce della tua centrale mostra la richiesta. Compare anche in <strong>Impostazioni</strong> → <strong>Sistema</strong> → <strong>Riparazioni</strong>.</li>
+<li>Apri la richiesta, inserisci il PIN di un codice utente della centrale e fai clic su <strong>Invia</strong>.</li>
+</ol>
+<p>L'integrazione controlla il PIN e legge la configurazione della centrale, come <strong>Riconfigura</strong>, poi si ricarica. Fino ad allora le entità continuano ad aggiornarsi, ma i comandi vengono rifiutati.</p>
+<p>Per una scheda SmartLAN/G di cui sono stati cambiati il nome utente o la password, le sue risposte non si possono più leggere: Home Assistant chiede il nome utente e la password attuali; lascia vuoto il PIN per mantenere quello salvato. Succede all'avvio dell'integrazione, oppure quando tre letture di fila non sono riuscite per questo motivo mentre è in funzione; nel frattempo le entità non sono disponibili.</p>
+<p>L'indirizzo e la porta non si cambiano qui: usa <strong>Riconfigura</strong> per questi, o per usare di proposito un altro codice utente (vedi <a href="#changing-the-connection-details-reconfigure">Cambiare i dati di connessione</a>).</p>
 <h2 id="re-reading-the-panel-configuration">Rileggere la configurazione della centrale<a class="headerlink" href="#re-reading-the-panel-configuration" title="Permanent link">&para;</a></h2>
 <p>L'integrazione legge i nomi e la programmazione della centrale quando la aggiungi: i nomi di aree, zone, scenari, codici utente, chiavi, tastiere, lettori, espansioni, timer, sirene e numeri di telefono (solo i nomi); quali tastiere, lettori, espansioni e sirene sono abilitati; le impostazioni delle zone e la definizione degli scenari. Se li cambi in seguito sulla centrale (da una tastiera o dal software dell'installatore), rileggili con:</p>
 <ul>
@@ -930,6 +961,7 @@
 <li>l'azione <strong>Rileggi la configurazione della centrale</strong>, <code>inim_smartliving_alarm.reread_panel_configuration</code> (vedi <a href="../actions-events/#action-reread-panel-configuration">Azioni</a>).</li>
 </ul>
 <p>L'integrazione si ricarica poi con la nuova configurazione.</p>
+<p>L'integrazione controlla anche da sola se la programmazione della centrale corrisponde ancora alla configurazione letta: all'avvio, una volta alla settimana, al termine della modalità programmazione e dopo che la centrale non ha risposto per un po'. Se è diversa, una riparazione dice cosa è cambiato e la rilegge da lì (vedi <a href="../troubleshooting/#repair-configuration-changed">La programmazione della centrale è cambiata</a>); fino ad allora in Home Assistant non cambia nulla.</p>
 <details class="note">
 <summary>Cosa cambia dopo una rilettura</summary>
 <ul>

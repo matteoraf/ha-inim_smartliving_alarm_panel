@@ -734,7 +734,7 @@
 
 
 <h1 id="system-report">Report di sistema<a class="headerlink" href="#system-report" title="Permanent link">&para;</a></h1>
-<p>Quando segnali un problema, un report di sistema dice cosa sa l'integrazione della tua centrale: modello e firmware, scheda, la programmazione della centrale come letta da essa, lo stato, il registro eventi, le opzioni e le entità dell'integrazione, e le statistiche di connessione.</p>
+<p>Quando segnali un problema, un report di sistema dice cosa sa l'integrazione della tua centrale: modello e firmware, scheda, la programmazione della centrale come letta da essa, lo stato, il registro eventi, le opzioni e le entità dell'integrazione, le sue riparazioni, gli ultimi controlli del PIN e della programmazione della centrale, lo scarto stimato dell'orologio della centrale, e le statistiche di connessione.</p>
 <h2 id="sharing-a-report">Condividere un report<a class="headerlink" href="#sharing-a-report" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Apri la pagina del dispositivo della centrale: <strong>Impostazioni</strong> → <strong>Dispositivi e servizi</strong> → <strong>Inim SmartLiving Alarm</strong> → la tua centrale.</li>
@@ -781,6 +781,10 @@
 <li>Scarica di nuovo la diagnostica entro 10 minuti per avere una <strong>copia leggibile</strong> dello stesso report (contiene <code>PRIVATE COPY</code>), per controllare cosa condividi. <strong>Non condividerla</strong>: tienila privata ed eliminala quando non ti serve più. Una notifica te lo ricorda dopo il primo download. I due file hanno lo stesso nome, quindi il browser salva il secondo con un numero aggiunto (per esempio <code>(1)</code>): allega il primo, che contiene <code>encrypted</code> e <code>redacted_view</code>, MAI quello che contiene <code>PRIVATE COPY</code>.</li>
 </ol>
 <p>Poi il livello torna a <em>Oscurato</em>. Non viene salvato nulla: il report resta in memoria solo fino al secondo download, al massimo per 10 minuti.</p>
+</details>
+<details class="note">
+<summary>Le riparazioni nel report</summary>
+<p>Il report elenca le <a href="../troubleshooting/#repairs">riparazioni</a> aperte per la centrale, se Home Assistant sta chiedendo il PIN, gli ultimi controlli del PIN e della programmazione della centrale (quando, perché, cosa hanno trovato), lo scarto stimato dell'orologio della centrale e se la modalità aggiornamento lento è attiva. Home Assistant aggiunge anche da solo al file le riparazioni dell'integrazione, a ogni livello, con il nome della centrale come impostato in Home Assistant.</p>
 </details>
 <details class="note">
 <summary>Cosa viene letto e cosa no</summary>

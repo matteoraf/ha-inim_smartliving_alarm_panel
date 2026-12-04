@@ -608,6 +608,9 @@
 <p>Termostati delle tastiere: i programmi giornaliero e settimanale si possono cambiare solo dalla tastiera. L'obiettivo mostrato per un programma segue l'orologio di Home Assistant, mentre la centrale segue il suo. Il firmware 5.1 non riporta se un termostato sta riscaldando o raffrescando in quel momento, e i termostati sono stati provati solo su una 1050 con firmware 6.07 tramite SmartLAN/SI, non con il firmware 5.1 né con una scheda SmartLAN/G. Una temperatura ambiente sotto 0 °C viene mostrata come sconosciuta.</p>
 </li>
 <li>
+<p>Lo scarto dell'orologio della centrale viene ricavato dagli orari degli eventi che la centrale registra, quindi si conosce solo quando la centrale registra eventi, e solo entro il tempo tra due letture degli eventi (10 secondi per impostazione predefinita). Home Assistant non imposta l'orologio della centrale (vedi <a href="../troubleshooting/#repair-panel-clock">L'orologio della centrale è indietro o avanti</a>).</p>
+</li>
+<li>
 <p>Le uscite analogiche non vengono proposte. Un'uscita su terminale in una delle prime tre posizioni di terminale della centrale non si può comandare a distanza: il comando delle uscite della centrale non può indirizzare quelle posizioni.</p>
 </li>
 <li>
