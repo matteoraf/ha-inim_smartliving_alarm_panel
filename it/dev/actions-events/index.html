@@ -1032,7 +1032,7 @@
 <tbody>
 <tr>
 <td>Aree azzerate</td>
-<td>ogni area con memorie allarmi o manomissioni, un comando per ciascuna</td>
+<td>ogni area del tuo codice utente con memorie allarmi o manomissioni, un comando per ciascuna</td>
 <td>ogni area che il tuo codice utente può usare, in un solo comando</td>
 </tr>
 <tr>
@@ -1042,7 +1042,7 @@
 </tr>
 <tr>
 <td>Un'area che il tuo codice utente non può usare</td>
-<td>fallisce con un errore che nomina l'area</td>
+<td>resta com'è, senza errori</td>
 <td>resta com'è, senza errori</td>
 </tr>
 <tr>
@@ -1173,6 +1173,7 @@
 <ul>
 <li>Con più centrali, l'editor mostra ogni numero di area con il nome che ha su ogni centrale che la importa; la centrale che scegli decide quale viene inserita.</li>
 <li>Un'area che non è importata da quella centrale (per esempio, una che hai deselezionato dopo aver scritto l'automazione) viene rifiutata con un messaggio, e non viene inviato nulla.</li>
+<li>Un'area che il tuo codice utente non può comandare viene rifiutata con l'errore <em>Il codice utente … non può comandare …</em>, e non viene inviato nulla. L'editor elenca solo le aree importate che il tuo codice utente può comandare (vedi <a href="../entities/#items-outside-your-user-code">Voci fuori dal tuo codice utente</a>).</li>
 <li>Non riesce anche quando la centrale non viene trovata o non è caricata, quando ci sono zone non pronte e l'opzione dice <em>Rifiuta</em>, e quando la centrale rifiuta il comando.</li>
 </ul>
 </details>
@@ -1217,9 +1218,9 @@
 <span class="w">  </span><span class="nt">config_entry_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">your_config_entry_id</span>
 <span class="w">  </span><span class="nt">scenario</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
 </code></pre></div>
-<p>Uno scenario che non è importato da quella centrale viene rifiutato con un messaggio. Un'attivazione non riuscita mostra anche una notifica e genera l'evento <a href="#event-scenario-activation-failed"><code>inim_smartliving_alarm_scenario_activation_failed</code></a>.</p>
+<p>Uno scenario che non è importato da quella centrale viene rifiutato con un messaggio. Uno scenario che cambia delle aree, ma nessuna del tuo codice utente, viene rifiutato prima di inviare qualcosa; l'editor elenca solo gli scenari importati che cambiano una delle sue aree. Un'attivazione non riuscita mostra anche una notifica e genera l'evento <a href="#event-scenario-activation-failed"><code>inim_smartliving_alarm_scenario_activation_failed</code></a>.</p>
 <h3 id="action-alarm-reset">Reset allarme<a class="headerlink" href="#action-alarm-reset" title="Permanent link">&para;</a></h3>
-<p><code>inim_smartliving_alarm.alarm_reset</code>: fa il reset delle memorie allarmi e manomissioni di ogni area della centrale che ne ha.</p>
+<p><code>inim_smartliving_alarm.alarm_reset</code>: fa il reset delle memorie allarmi e manomissioni di ogni area della centrale che ne ha e che il tuo codice utente può comandare. Le altre aree mantengono le loro memorie, senza errori.</p>
 <table>
 <thead>
 <tr>
@@ -1338,7 +1339,7 @@
 </tr>
 <tr>
 <td><code>reason</code></td>
-<td><code>zones_blocked</code>, <code>no_areas_identified</code>, <code>unknown_zones_error</code>, <code>no_data_available</code>, <code>disarm_failed</code>, <code>panel_programming</code>, <code>command_failed</code>, <code>unknown</code>, oppure il motivo dato dalla centrale (vedi sotto), tranne <code>open_zones</code> e <code>refused</code>, che danno <code>zones_blocked</code> o <code>unknown_zones_error</code></td>
+<td><code>zones_blocked</code>, <code>no_areas_identified</code>, <code>unknown_zones_error</code>, <code>no_data_available</code>, <code>disarm_failed</code>, <code>panel_programming</code>, <code>command_failed</code>, <code>not_in_user_code</code> (non inviato: lo scenario non cambia nessuna delle aree del tuo codice utente), <code>unknown</code>, oppure il motivo dato dalla centrale (vedi sotto), tranne <code>open_zones</code> e <code>refused</code>, che danno <code>zones_blocked</code> o <code>unknown_zones_error</code></td>
 </tr>
 <tr>
 <td><code>panel_result</code></td>

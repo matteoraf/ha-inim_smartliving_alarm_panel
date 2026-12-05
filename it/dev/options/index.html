@@ -836,7 +836,7 @@
 <li><strong>Inserimento totale (fuori)</strong>: uno scenario importato che inserisce tutte le aree importate (prima uno che le inserisce tutte in modalità totale, poi quello con il numero più basso).</li>
 <li><strong>Disinserimento</strong>: lo scenario importato con il numero più basso che disinserisce tutte le aree importate.</li>
 </ul>
-<p>Quello che uno scenario fa alle aree che non importi non conta. Se nessuno scenario va bene, la modalità resta senza scenario. Vengono proposti solo gli scenari che importi, e i campi di associazione compaiono solo se è importato almeno uno scenario.</p>
+<p>Quello che uno scenario fa alle aree che non importi, o che il tuo codice utente non può comandare, non conta. Se nessuno scenario va bene, la modalità resta senza scenario. Vengono proposti solo gli scenari che importi, e non quelli che cambiano delle aree ma nessuna del tuo codice utente (verrebbero rifiutati); i campi di associazione compaiono solo se si può proporre almeno uno scenario.</p>
 </details>
 <h2 id="changing-the-options-later">Cambiare le opzioni in seguito<a class="headerlink" href="#changing-the-options-later" title="Permanent link">&para;</a></h2>
 <ol>
@@ -860,12 +860,13 @@
 <p>Seleziona quello che vuoi in Home Assistant. Deselezionare un'area, una zona, uno scenario, un'uscita o un termostato <strong>rimuove le sue entità</strong>, insieme a ogni nome o ID entità che gli hai dato; selezionandolo di nuovo, le entità tornano con i loro ID originali.</p>
 <p>Le tastiere che rilevano la temperatura ambiente hanno il termostato selezionato durante la configurazione, anche se non lo usi; deseleziona quelli che non vuoi (vedi <a href="../entities/#thermostats">Termostati</a>).</p>
 <p>Uno scenario usato da una modalità del pannello di allarme non si può deselezionare: prima scegli un altro scenario per quella modalità in <strong>Impostazioni generali</strong>.</p>
+<p>Il passaggio indica le aree che il tuo codice utente può comandare. Non viene deselezionato nulla al posto tuo: le aree e le zone fuori dal codice mantengono i loro sensori, ma i loro interruttori rifiutano il comando, e gli scenari che non cambiano nessuna delle sue aree non hanno il pulsante (vedi <a href="../entities/#items-outside-your-user-code">Voci fuori dal tuo codice utente</a>).</p>
 <h3 id="area-switches-arm-mode-per-area">Modalità di inserimento per area<a class="headerlink" href="#area-switches-arm-mode-per-area" title="Permanent link">&para;</a></h3>
-<p>L'interruttore di ogni area, quando lo accendi, inserisce nella modalità scelta qui. <em>Usa la predefinita</em> segue <strong>Modalità di inserimento predefinita delle aree</strong> in <strong>Impostazioni generali</strong>. Per esempio, puoi impostare le camere da letto su <em>Parziale</em> e lasciare le altre sulla predefinita.</p>
+<p>L'interruttore di ogni area, quando lo accendi, inserisce nella modalità scelta qui. <em>Usa la predefinita</em> segue <strong>Modalità di inserimento predefinita delle aree</strong> in <strong>Impostazioni generali</strong>. Per esempio, puoi impostare le camere da letto su <em>Parziale</em> e lasciare le altre sulla predefinita. Sono elencate solo le aree importate che il tuo codice utente può comandare.</p>
 <p><img alt="La scelta di una modalità di inserimento per l'interruttore di ogni area" src="../images/options-area-switches.webp" width="480" /></p>
 <h3 id="general-settings">Impostazioni generali<a class="headerlink" href="#general-settings" title="Permanent link">&para;</a></h3>
 <p><img alt="Le impostazioni generali" src="../images/options-general.webp" width="480" /></p>
-<p>Il passaggio indica il codice utente a cui appartiene il PIN attuale e le aree che comanda. Lascia vuoto <strong>Nuovo codice PIN</strong> per mantenere il PIN attuale; un nuovo PIN viene verificato con la centrale come durante la configurazione.</p>
+<p>Il passaggio indica il codice utente a cui appartiene il PIN attuale e le aree che comanda. Lascia vuoto <strong>Nuovo codice PIN</strong> per mantenere il PIN attuale; un nuovo PIN viene verificato con la centrale come durante la configurazione. Le modalità del pannello allarme si possono associare agli scenari importati che cambiano una delle aree del tuo codice utente; uno scenario già associato resta in elenco.</p>
 <h3 id="polling">Aggiornamento<a class="headerlink" href="#polling" title="Permanent link">&para;</a></h3>
 <p><img alt="Le opzioni di aggiornamento" src="../images/options-polling.webp" width="480" /></p>
 <p>L'integrazione legge lo stato della centrale a parti, ciascuna con il proprio intervallo, in secondi:</p>

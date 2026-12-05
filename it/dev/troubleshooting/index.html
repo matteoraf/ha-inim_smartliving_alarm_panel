@@ -1100,6 +1100,7 @@
 <p><strong>1. L'integrazione non ha inviato il comando.</strong></p>
 <ul>
 <li>Prima di inserire o attivare uno scenario, l'integrazione controlla le zone (vedi <a href="../actions-events/#zones-not-ready">Zone non pronte</a>). Se alcune non sono pronte e l'opzione dice <em>Rifiuta</em>, il messaggio le elenca e alla centrale non viene inviato nulla.</li>
+<li>Il tuo codice utente non può comandare l'area, la zona o lo scenario (<em>"Il codice utente 2 - Anna non può comandare Garage: non è stato inviato nulla."</em>): la centrale rifiuterebbe il comando, quindi non viene inviato. Usa un PIN il cui codice utente ha quell'area sulla centrale, oppure vedi <a href="../entities/#items-outside-your-user-code">Voci fuori dal tuo codice utente</a>.</li>
 <li>Mentre la centrale è in programmazione ignora i comandi, quindi non ne viene inviato nessuno (<em>"Il comando per Area 3 non è stato inviato: la centrale è in programmazione. Riprova al termine della programmazione."</em>). Se la centrale entra in programmazione mentre un comando viene inviato, il messaggio dice che il comando potrebbe non essere stato eseguito: controlla l'area o la zona, e riprova al termine della programmazione.</li>
 </ul>
 <p><strong>2. La centrale l'ha rifiutato.</strong> Il messaggio dà il motivo della centrale:</p>
@@ -1133,9 +1134,9 @@
 <td>La programmazione della zona sulla centrale non lo consente.</td>
 </tr>
 <tr>
-<td>La zona non appartiene a nessuna area</td>
+<td>Nessuna delle aree della zona è nel codice utente</td>
 <td><code>no_areas</code></td>
-<td>La programmazione della zona sulla centrale non lo consente.</td>
+<td>La zona non appartiene a nessuna area, o a nessuna delle aree del tuo codice utente: aggiungine una al codice sulla centrale, oppure usa un altro codice.</td>
 </tr>
 <tr>
 <td>Errore di zona doppia</td>
@@ -1189,7 +1190,7 @@
 <h2 id="repairs">Riparazioni<a class="headerlink" href="#repairs" title="Permanent link">&para;</a></h2>
 <p>Alcune situazioni richiedono un tuo intervento. Home Assistant le elenca in <strong>Impostazioni</strong> → <strong>Sistema</strong> → <strong>Riparazioni</strong>, ciascuna con il nome della centrale; alcune si risolvono da lì con <strong>Invia</strong>. Un PIN che la centrale non accetta più viene chiesto in un modo a parte: vedi <a href="../setup/#reauthentication">Quando il PIN non viene più accettato</a>.</p>
 <h3 id="repair-configuration-changed">La programmazione della centrale è cambiata<a class="headerlink" href="#repair-configuration-changed" title="Permanent link">&para;</a></h3>
-<p>La programmazione della centrale è diversa dalla configurazione letta in precedenza da Home Assistant: la riparazione elenca cosa è diverso (nomi, zone, scenari, aree, uscite, periferiche abilitate, opzioni generali o firmware). Finché non viene riletta, nomi, zone, scenari e uscite in Home Assistant possono non essere aggiornati.</p>
+<p>La programmazione della centrale è diversa dalla configurazione letta in precedenza da Home Assistant: la riparazione elenca cosa è diverso (nomi, zone, scenari, aree, uscite, i permessi del codice utente, periferiche abilitate, opzioni generali o firmware). Se il PIN non corrisponde più a nessun codice utente, Home Assistant chiede invece quello attuale (vedi <a href="../setup/#reauthentication">Quando il PIN non viene più accettato</a>). Finché non viene riletta, nomi, zone, scenari e uscite in Home Assistant possono non essere aggiornati.</p>
 <p>L'integrazione lo controlla da sola all'avvio (a meno che non abbia appena letto la configurazione), una volta alla settimana, al termine della modalità programmazione e dopo che la centrale non ha risposto per un po' (la centrale si riavvia dopo una modifica fatta con il software dell'installatore). Il controllo parte circa un minuto e mezzo dopo, legge la configurazione come <strong>Rileggi la configurazione della centrale</strong> (circa 50 richieste, un paio di secondi con SmartLAN/SI) e non scrive nulla sulla centrale. Mentre l'opzione di sistema <strong>Abilita il polling per gli aggiornamenti</strong> della voce è disattivata, non viene fatto né all'avvio né ogni settimana.</p>
 <ul>
 <li><strong>Cosa fare:</strong> apri la riparazione e fai clic su <strong>Invia</strong>. Home Assistant rilegge la configurazione e ricarica l'integrazione, come <strong>Rileggi la configurazione della centrale</strong> (vedi <a href="../setup/#re-reading-the-panel-configuration">Rileggere la configurazione della centrale</a>): opzioni e ID delle entità restano invariati, e aree, zone e scenari aggiunti sulla centrale compaiono, non selezionati, nelle opzioni.</li>
@@ -1203,7 +1204,7 @@
 <li><strong>Quando scompare:</strong> da sola, quando la centrale registra un evento entro 2 minuti dall'ora di Home Assistant; impostare l'orologio ne registra uno. Fino ad allora resta anche dopo un riavvio.</li>
 </ul>
 <h3 id="repair-leftover-entities">Entità non più aggiornate<a class="headerlink" href="#repair-leftover-entities" title="Permanent link">&para;</a></h3>
-<p>Le versioni precedenti alla 0.4 creavano entità di zona per terminali che sulla centrale non sono zone (terminali non usati o di uscita). Non vengono più aggiornate. Apri la riparazione e fai clic su <strong>Invia</strong> per rimuoverle da Home Assistant: la riparazione prima le elenca. Automazioni, script e plance che le usano non le troveranno più. Alla centrale non viene inviato nulla. Puoi anche eliminarle tu da <strong>Impostazioni</strong> → <strong>Dispositivi e servizi</strong> → <strong>Entità</strong>; la riparazione scompare quando non ne resta nessuna.</p>
+<p>Le versioni precedenti alla 0.4 creavano entità di zona per terminali che sulla centrale non sono zone (terminali non usati o di uscita). I pulsanti degli scenari e le uscite non vengono più creati quando il tuo codice utente non può usarli: uno scenario che cambia delle aree, ma nessuna del codice, o un'uscita che il codice non può più comandare. Queste entità non vengono più aggiornate. Apri la riparazione e fai clic su <strong>Invia</strong> per rimuoverle da Home Assistant: la riparazione prima le elenca. Automazioni, script e plance che le usano non le troveranno più. Alla centrale non viene inviato nulla. Puoi anche eliminarle tu da <strong>Impostazioni</strong> → <strong>Dispositivi e servizi</strong> → <strong>Entità</strong>; la riparazione scompare quando non ne resta nessuna.</p>
 <h3 id="repair-unsupported-panel">Centrale non supportata<a class="headerlink" href="#repair-unsupported-panel" title="Permanent link">&para;</a></h3>
 <p>Una centrale senza una mappa di memoria propria (firmware 5.0x, un altro modello) configurata con una versione precedente continua a funzionare con la mappa della SmartLiving 1050: vedi <a href="../limitations/#known-limitations">Limitazioni note</a>. Segnalala su GitHub indicando modello e firmware.</p>
 <details class="note">
@@ -1252,7 +1253,7 @@
 <h3 id="commands-not-carried-out">Comandi non eseguiti<a class="headerlink" href="#commands-not-carried-out" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Il messaggio di errore dice perché (vedi <a href="#when-the-panel-refuses-a-command">Quando la centrale rifiuta un comando</a>).</li>
-<li>Controlla che il PIN sia un PIN utente valido della centrale, con le aree che vuoi comandare. La configurazione e <strong>Riconfigura</strong> rifiutano un PIN che non corrisponde a nessun codice utente. Quando il PIN salvato non corrisponde più a nessuno, Home Assistant chiede il PIN attuale (vedi <a href="../setup/#reauthentication">Quando il PIN non viene più accettato</a>); puoi anche cambiarlo con <strong>Riconfigura</strong> (vedi <a href="../setup/#changing-the-connection-details-reconfigure">Cambiare i dati di connessione</a>).</li>
+<li>Controlla che il PIN sia un PIN utente valido della centrale, con le aree che vuoi comandare. Un codice utente legato a un timer funziona solo mentre quel timer è attivo: l'attributo <code>timer</code> del sensore <em>Codice utente</em> lo indica, e il registro lo dice quando la centrale rifiuta un comando per un codice di questo tipo. La configurazione e <strong>Riconfigura</strong> rifiutano un PIN che non corrisponde a nessun codice utente. Quando il PIN salvato non corrisponde più a nessuno, Home Assistant chiede il PIN attuale (vedi <a href="../setup/#reauthentication">Quando il PIN non viene più accettato</a>); puoi anche cambiarlo con <strong>Riconfigura</strong> (vedi <a href="../setup/#changing-the-connection-details-reconfigure">Cambiare i dati di connessione</a>).</li>
 <li><strong>L'inserimento viene rifiutato perché ci sono zone non pronte</strong>: chiudi o escludi le zone che il messaggio elenca, oppure imposta <strong>Quando le zone non sono pronte</strong> su <em>Inserisci comunque e avvisa</em> (o usa <code>force: true</code> in un'azione). Vedi <a href="../actions-events/#zones-not-ready">Zone non pronte</a>.</li>
 </ul>
 <h3 id="entities-briefly-unavailable">Entità non disponibili per un momento<a class="headerlink" href="#entities-briefly-unavailable" title="Permanent link">&para;</a></h3>

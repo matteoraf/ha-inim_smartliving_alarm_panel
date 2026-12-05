@@ -503,6 +503,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#items-outside-your-user-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Voci fuori dal tuo codice utente
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#sensors" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -797,6 +808,17 @@
     <span class="md-ellipsis">
       
         Scenari
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#items-outside-your-user-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Voci fuori dal tuo codice utente
       
     </span>
   </a>
@@ -1399,7 +1421,7 @@
 </tbody>
 </table>
 <ul>
-<li><strong>Il pulsante</strong> attiva lo scenario. Se non riesce (una zona non pronta, o la centrale rifiuta), un errore e una notifica persistente danno il motivo.</li>
+<li><strong>Il pulsante</strong> attiva lo scenario. Se non riesce (una zona non pronta, o la centrale rifiuta), un errore e una notifica persistente danno il motivo. Uno scenario che cambia delle aree, ma nessuna del tuo codice utente, non ha il pulsante (vedi <a href="#items-outside-your-user-code">Voci fuori dal tuo codice utente</a>).</li>
 <li>Per gli scenari, <em>N</em> è il numero dello scenario meno 1: lo scenario 1 è <code>scenario_0</code>. I numeri delle aree e delle zone, e il campo <code>scenario</code> dell'azione <code>activate_scenario</code>, partono da 1.</li>
 </ul>
 <details class="note">
@@ -1431,6 +1453,16 @@
 </tbody>
 </table>
 </details>
+<h2 id="items-outside-your-user-code">Voci fuori dal tuo codice utente<a class="headerlink" href="#items-outside-your-user-code" title="Permanent link">&para;</a></h2>
+<p>I comandi vengono inviati con il codice utente del tuo PIN, e la centrale esegue solo quello che quel codice può fare (vedi il sensore <em>Codice utente</em> in <a href="#diagnostic-and-configuration-entities">Entità di diagnostica e di configurazione</a>). L'integrazione segue le stesse regole, quindi un comando che la centrale rifiuterebbe non viene inviato:</p>
+<ul>
+<li><strong>Le aree fuori dal codice</strong> mantengono l'interruttore, il selettore della modalità di inserimento e i sensori binari, così vedi ancora il loro stato. Accendere o spegnere l'interruttore, o scegliere una modalità, dà l'errore <em>Il codice utente … non può comandare …</em>, e non viene inviato nulla.</li>
+<li><strong>Le zone che non sono in nessuna area del codice</strong> mantengono i loro sensori e l'interruttore; escludere o includere una di queste zone dà lo stesso errore.</li>
+<li><strong>Gli scenari</strong> cambiano solo le aree del tuo codice utente: la centrale lascia le altre aree come sono. Uno scenario che cambia delle aree, ma nessuna del codice, non ha il pulsante (il suo sensore binario <em>attivo</em> resta); se è associato a una modalità del pannello allarme, non riesce, con lo stesso errore.</li>
+<li><strong>Le uscite</strong> che il tuo codice utente non può comandare non vengono proposte (vedi <a href="#outputs">Uscite</a>).</li>
+<li><strong>Un codice utente legato a un timer</strong> funziona solo mentre quel timer è attivo: l'attributo <code>timer</code> del sensore <em>Codice utente</em> lo indica.</li>
+</ul>
+<p>L'opzione di accesso remoto del codice e il suo tipo non cambiano quello che Home Assistant propone.</p>
 <h2 id="sensors">Sensori<a class="headerlink" href="#sensors" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1862,7 +1894,7 @@
 <details class="note">
 <summary>Dettagli e attributi</summary>
 <ul>
-<li><strong>Codice utente</strong>: i comandi funzionano solo sulle aree di questo codice utente. Sconosciuto se il PIN non corrisponde a nessun codice utente: in quel caso i comandi vengono rifiutati. Viene verificato di nuovo ogni volta che viene ricaricata l'integrazione.</li>
+<li><strong>Codice utente</strong>: i comandi funzionano solo sulle aree di questo codice utente (vedi <a href="#items-outside-your-user-code">Voci fuori dal tuo codice utente</a>). Sconosciuto se il PIN non corrisponde a nessun codice utente: in quel caso i comandi vengono rifiutati. Viene verificato di nuovo ogni volta che viene ricaricata l'integrazione, e dal controllo della configurazione (vedi <a href="../setup/#re-reading-the-panel-configuration">Configurazione</a>).</li>
 <li><strong>Periferiche</strong>: non dice se un dispositivo risponde.</li>
 <li><strong>Modalità programmazione</strong>: acceso mentre la centrale viene programmata da una tastiera, o mentre ricarica la sua configurazione. In quel momento i comandi non vengono inviati. Disponibile solo per le centrali con firmware uguale o superiore al 5.1.</li>
 <li><strong>Rifiuta l'inserimento con zone non pronte</strong>: letto con la configurazione della centrale; sconosciuto finché la configurazione non viene riletta da questa versione. Vedi <a href="../actions-events/#zones-not-ready">Zone non pronte</a>.</li>
@@ -1892,6 +1924,16 @@
 <td><code>type</code></td>
 <td>Codice utente</td>
 <td><code>standard</code>, <code>manager</code>, <code>master</code></td>
+</tr>
+<tr>
+<td><code>timer</code></td>
+<td>Codice utente</td>
+<td>il timer con cui il codice funziona solo mentre è attivo, per nome; vuoto se non è legato a un timer</td>
+</tr>
+<tr>
+<td><code>outputs</code></td>
+<td>Codice utente</td>
+<td>le uscite che può comandare, per nome</td>
 </tr>
 <tr>
 <td><code>keypads</code>, <code>readers</code>, <code>expanders</code>, <code>sirens</code></td>
