@@ -14,7 +14,7 @@
         <link rel="prev" href="../entities/">
       
       
-        <link rel="next" href="../troubleshooting/">
+        <link rel="next" href="../dashboard/">
       
       
         
@@ -666,6 +666,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../dashboard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dashboard
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../troubleshooting/" class="md-nav__link">
         
   
@@ -990,6 +1017,7 @@
 <h1 id="actions-and-events">Actions and events<a class="headerlink" href="#actions-and-events" title="Permanent link">&para;</a></h1>
 <p>This page shows how to arm, disarm and run scenarios from dashboards and automations, and how automations can react to the integration's events. The <a href="#actions">reference</a> at the end lists every field.</p>
 <h2 id="from-a-dashboard">From a dashboard<a class="headerlink" href="#from-a-dashboard" title="Permanent link">&para;</a></h2>
+<p>The integration's own <a href="../dashboard/">dashboard</a> lays all of this out for you, and follows the options. To build your own:</p>
 <ul>
 <li><strong>The whole panel</strong>: add the alarm panel entity to Home Assistant's alarm panel card. Its buttons run the scenarios you mapped in the <a href="../options/#initial-options">options</a>.</li>
 <li>
@@ -1086,7 +1114,7 @@
 <span class="w">  </span><span class="no">· {{ e.description_local }}{% if e.authorized_by %} · {{ e.authorized_by }}{% endif %}{% if e.affected_areas and e.affected_areas != 'None' %} · {{ e.affected_areas }}{% endif %}</span>
 <span class="w">  </span><span class="no">{% endfor %}</span>
 </code></pre></div>
-<p>The repository's <a href="https://github.com/matteoraf/ha-inim_smartliving_alarm_panel/tree/main/Examples">Examples</a> folder has a larger dashboard, made for version 0.3: its entity IDs and some cards may need changes.</p>
+<p>The integration's <a href="../dashboard/">dashboard</a> shows the events as a table by day, with who did it and where.</p>
 <h2 id="automations-on-the-panels-events">Automations on the panel's events<a class="headerlink" href="#automations-on-the-panels-events" title="Permanent link">&para;</a></h2>
 <p>The panel's <a href="../entities/#panel-events">event entities</a> (<em>Alarms</em>, <em>Tamper</em>, <em>Faults</em>, <em>Arming</em>, <em>Bypass</em>, <em>Access</em>) trigger automations when the panel logs something. In the automation editor, add a trigger on the entity's state and, as a condition, the event type you want; the event's data are the entity's attributes. Replace <code>home</code> with your panel's name in the entity IDs below.</p>
 <p>A notification for each zone alarm, with the zone:</p>
@@ -1410,13 +1438,13 @@
         
         
           
-          <a href="../troubleshooting/" class="md-footer__link md-footer__link--next" aria-label="Next: Troubleshooting">
+          <a href="../dashboard/" class="md-footer__link md-footer__link--next" aria-label="Next: Dashboard">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Troubleshooting
+                Dashboard
               </div>
             </div>
             <div class="md-footer__button md-icon">
