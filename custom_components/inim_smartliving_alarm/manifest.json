@@ -4,7 +4,7 @@
     "categories": ["security_safety.alarm_systems"],
     "codeowners": ["@matteoraf"],
     "config_flow": true,
-    "dependencies": [],
+    "dependencies": ["frontend", "http"],
     "documentation": "https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/",
     "integration_type": "device",
     "iot_class": "local_polling",

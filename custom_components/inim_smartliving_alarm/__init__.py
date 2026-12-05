@@ -34,6 +34,7 @@ from .const import (
     PLATFORMS,
 )
 from .coordinator import InimDataUpdateCoordinator
+from .frontend import async_register_frontend
 from .panel_config import (
     PanelConfigError,
     PanelUnreachable,
@@ -60,6 +61,7 @@ from .stored_config import (
 )
 from .thermostats import first_selection, keypads_to_check, thermostats_signal
 from .user_code import log_user_code_limits
+from .websocket_api import async_register_websocket_commands
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -71,8 +73,11 @@ _OLD_DEFAULT_POLLING_INTERVAL = 30
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Register the integration's actions."""
+    """Register the integration's actions, its websocket commands and its
+    dashboard module."""
     async_register_services(hass)
+    async_register_websocket_commands(hass)
+    await async_register_frontend(hass)
     return True
 
 

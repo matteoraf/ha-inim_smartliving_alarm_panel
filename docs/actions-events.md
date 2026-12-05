@@ -4,6 +4,8 @@ This page shows how to arm, disarm and run scenarios from dashboards and automat
 
 ## From a dashboard { #from-a-dashboard }
 
+The integration's own [dashboard](dashboard.md) lays all of this out for you, and follows the options. To build your own:
+
 *   **The whole panel**: add the alarm panel entity to Home Assistant's alarm panel card. Its buttons run the scenarios you mapped in the [options](options.md#initial-options).
 *   **One area**: add the area's switch (on arms, off disarms) or its arming mode select (choose the mode). A tile card with the select's options feature shows the modes as a list:
 
@@ -92,7 +94,7 @@ content: >-
   {% endfor %}
 ```
 
-The repository's [Examples](https://github.com/matteoraf/ha-inim_smartliving_alarm_panel/tree/main/Examples) folder has a larger dashboard, made for version 0.3: its entity IDs and some cards may need changes.
+The integration's [dashboard](dashboard.md) shows the events as a table by day, with who did it and where.
 
 ## Automations on the panel's events { #automations-on-the-panels-events }
 

@@ -100,6 +100,7 @@ nav:
   - Opzioni: options.md
   - Entità: entities.md
   - Azioni ed eventi: actions-events.md
+  - Plancia: dashboard.md
   - Risoluzione dei problemi: troubleshooting.md
   - Report di sistema: system-report.md
   - Aggiornare la versione: upgrading.md

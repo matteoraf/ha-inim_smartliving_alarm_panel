@@ -16,7 +16,7 @@ Questa integrazione permette a Home Assistant di gestire una centrale di allarme
 1.  **Verifica i [requisiti](installation.md#requirements)**: una centrale supportata, una scheda SmartLAN/SI o SmartLAN/G sulla tua rete e un codice utente (PIN) della centrale.
 2.  **[Installa l'integrazione](installation.md#installing)** e riavvia Home Assistant.
 3.  **[Aggiungi la tua centrale](setup.md#adding-a-panel)**: inserisci l'indirizzo della scheda e il PIN, poi scegli cosa importare.
-4.  **[Trova le tue entità](entities.md)** nella pagina del dispositivo della centrale e aggiungile a una plancia.
+4.  **[Trova le tue entità](entities.md)** nella pagina del dispositivo della centrale e aggiungi la [plancia](dashboard.md) dell'integrazione o le tue schede.
 
 Arrivi da una versione precedente? Leggi prima [Aggiornare la versione](upgrading.md) e fai un backup prima di aggiornare. Qualcosa non funziona? Vedi [Risoluzione dei problemi](troubleshooting.md).
 
@@ -34,6 +34,7 @@ Arrivi da una versione precedente? Leggi prima [Aggiornare la versione](upgradin
 | Sirene e chiamate | Fermare le sirene e fare il reset degli allarmi; cancellare la coda telefonica | [Entità](entities.md#sirens-and-calls) |
 | Registro eventi | Vedere gli eventi recenti della centrale, con i dettagli completi | [Entità](entities.md#sensors) |
 | Automazioni | Inserire aree, attivare scenari e fare il reset delle memorie allarmi con le azioni; reagire agli eventi | [Azioni ed eventi](actions-events.md) |
+| Una plancia | Aggiungere una plancia che dispone tutto ciò che hai importato e segue le opzioni | [Plancia](dashboard.md) |
 
 Prima di inserire un'area o attivare uno scenario, l'integrazione chiede alla centrale quali zone non sono pronte, poi rifiuta il comando oppure inserisce comunque con un avviso, come scegli tu (vedi [Zone non pronte](actions-events.md#zones-not-ready)).
 

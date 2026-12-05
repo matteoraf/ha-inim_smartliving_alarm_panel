@@ -5,6 +5,8 @@ from collections.abc import AsyncGenerator, Awaitable, Callable, Iterable, Itera
 import socket
 from typing import Any
 
+from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL, UrlManager
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -28,6 +30,38 @@ from .fake_panel import FakePanel
 def auto_enable_custom_integrations(enable_custom_integrations):
     """Let the Home Assistant test instance load integrations from custom_components/."""
     return
+
+
+class StaticPaths:
+    """Stands in for Home Assistant's HTTP server: keeps the static paths."""
+
+    def __init__(self) -> None:
+        """No paths yet."""
+        self.paths: list[StaticPathConfig] = []
+
+    async def async_register_static_paths(
+        self, configs: Iterable[StaticPathConfig]
+    ) -> None:
+        """Keep the paths."""
+        self.paths.extend(configs)
+
+
+@pytest.fixture
+async def hass(
+    hass: HomeAssistant, request: pytest.FixtureRequest
+) -> AsyncGenerator[HomeAssistant]:
+    """Home Assistant with stand-ins for the integration's dependencies.
+
+    The frontend (which needs the home-assistant-frontend package) is taken
+    as set up, with its list of modules to load; so is the HTTP server,
+    replaced by StaticPaths. Tests marked real_http set up the real one.
+    """
+    hass.config.components.add("frontend")
+    hass.data[DATA_EXTRA_MODULE_URL] = UrlManager(lambda *_: None, [])
+    if request.node.get_closest_marker("real_http") is None:
+        hass.config.components.add("http")
+        hass.http = StaticPaths()
+    yield hass
 
 
 @pytest.fixture

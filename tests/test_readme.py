@@ -8,6 +8,14 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 README = ROOT / "README.md"
 MKDOCS = ROOT / "mkdocs.yml"
+# The dashboard module, which links to the documentation's Dashboard page
+DASHBOARD_MODULE = (
+    ROOT
+    / "custom_components"
+    / "inim_smartliving_alarm"
+    / "frontend"
+    / "inim-smartliving.js"
+)
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from docs_version import (  # noqa: E402
@@ -94,12 +102,13 @@ def test_the_rest_stays() -> None:
 
 
 def test_site_links_match_the_version() -> None:
-    """The README and the manifest link to the site's version of this release.
+    """The README, the manifest and the dashboard module link to the site's
+    version of this release.
 
     The development branch links to the dev version, a release branch to its
     own version (0.4 for 0.4.0b1 and 0.4.0): a release changes the manifest
     version, and these links with it. The Italian link is the same version in
-    Italian; the manifest links to the English pages.
+    Italian; the manifest and the dashboard module link to the English pages.
     """
     found = site_version(manifest_version())
     expected = tuple(found.link(language) for language in LANGUAGES)
@@ -111,6 +120,11 @@ def test_site_links_match_the_version() -> None:
         assert link.startswith(expected), link
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     assert manifest["documentation"] == found.url
+    # The dashboard's entry in Home Assistant's Add dashboard dialog
+    module = DASHBOARD_MODULE.read_text(encoding="utf-8")
+    [documentation] = re.findall(r'^const DOCUMENTATION =\s*"([^"]+)";', module, re.M)
+    assert documentation == f"{manifest['documentation']}dashboard/"
+    assert "  - Dashboard: dashboard.md" in MKDOCS.read_text(encoding="utf-8")
 
 
 def heading_ids(page: Path) -> set[str]:

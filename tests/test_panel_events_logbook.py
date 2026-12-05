@@ -7,7 +7,6 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 import pytest
-from pytest_homeassistant_custom_component.common import mock_component
 from pytest_homeassistant_custom_component.components.recorder.common import (
     async_wait_recording_done,
 )
@@ -22,6 +21,7 @@ async def mock_recorder_before_hass(async_test_recorder: Any) -> None:
     """A recorder for these tests, set up before Home Assistant."""
 
 
+@pytest.mark.real_http
 async def test_logbook_lists_each_event(
     recorder_mock: Any,
     hass: HomeAssistant,
@@ -31,7 +31,7 @@ async def test_logbook_lists_each_event(
 ) -> None:
     """Each event told is a logbook entry of its entity, with the time it
     was told as its state."""
-    mock_component(hass, "frontend")  # the logbook's panel, not needed here
+    # The frontend (for the logbook's panel) is the conftest's stand-in
     assert await async_setup_component(hass, "logbook", {})
     entity_id = "event.test_panel_events_alarms"
     log(panel, 0, agent=36, areas=0b100)

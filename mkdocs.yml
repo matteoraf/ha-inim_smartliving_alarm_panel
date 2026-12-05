@@ -115,6 +115,7 @@ nav:
   - Options: options.md
   - Entities: entities.md
   - Actions and events: actions-events.md
+  - Dashboard: dashboard.md
   - Troubleshooting: troubleshooting.md
   - System report: system-report.md
   - Upgrading: upgrading.md

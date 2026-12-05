@@ -15,7 +15,8 @@ Taking the screenshots again (for example after an interface change):
 3.  Add the panel: "SmartLAN/SI board", host 127.0.0.1, port 15004,
     PIN 1234, panel name "Home"; keep what the items step proposes.
 4.  Set the states each image needs with the console (for example
-    "area 1 total", "zone 3 open"), and turn every analytics option off.
+    "area 1 total", "zone 3 open", "fault mains_failure on"), and turn every
+    analytics option off.
 5.  Capture at twice the screen resolution and crop to the dialog or card.
 6.  Save as WebP (lossless, at most 200 kB and 1600 px wide) in docs/images/,
     named as the image it replaces.
@@ -30,6 +31,7 @@ import argparse
 import asyncio
 from pathlib import Path
 import sys
+import textwrap
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -51,13 +53,39 @@ ZONE_STATES = {
     "alarm": c.ZONE_ALARM,
     "tamper": c.ZONE_TAMPER,
 }
-HELP = """commands:
+# The faults the integration shows, in the order of their flags (bytes 0-1
+# of the panel's faults: bit 0 of the first byte first)
+FAULTS = (
+    "zone_fuse_fault",
+    "ibus_fuse_fault",
+    "battery_failure",
+    "mains_failure",
+    "telephone_line_down",
+    "radio_jamming",
+    "low_battery_wireless_zone",
+    "wireless_zone_loss",
+    "gsm_fault",
+    "detector_dusty",
+    "zone_fault",
+    "siren_fault",
+    "tamper_or_device_loss",
+    "power_supply_fault",
+    "ip_connection_lost",
+    "keypad_fault",
+)
+FAULT_NAMES = textwrap.fill(
+    ", ".join(FAULTS), width=78, initial_indent=" " * 40, subsequent_indent=" " * 40
+)
+HELP = f"""commands:
   area N total|partial|instant|disarm   arm or disarm area N (1-10)
   zone N rest|open|alarm|tamper         set zone N (1-100); open in an armed
                                         area sets off its alarm
   bypass N on|off                       bypass zone N, or include it again
+  fault NAME on|off                     set or clear a fault; NAME is one of:
+{FAULT_NAMES}
   reset                                 reset the alarm memories
-  status                                areas, zones not at rest, bypasses
+  status                                areas, zones not at rest, bypasses,
+                                        faults
   quit                                  close the console"""
 
 
@@ -105,6 +133,18 @@ class Console:
         self.state.zone_included[number - 1] = not on
         return f"zone {number}: {'bypassed' if on else 'included'}"
 
+    def fault(self, name: str, on: bool) -> str:
+        s = self.state
+        flags = int.from_bytes(s.faults[:2], "little")
+        bit = 1 << FAULTS.index(name)
+        flags = flags | bit if on else flags & ~bit
+        s.faults = flags.to_bytes(2, "little") + s.faults[2:]
+        return f"{name}: {'on' if on else 'off'}"
+
+    def active_faults(self) -> list[str]:
+        flags = int.from_bytes(self.state.faults[:2], "little")
+        return [name for index, name in enumerate(FAULTS) if flags >> index & 1]
+
     def reset(self) -> str:
         s = self.state
         s.area_alarm_memory = s.area_tamper_memory = 0
@@ -118,6 +158,7 @@ class Console:
             f"armed areas: {s.armed_areas() or 'none'}",
             f"alarm in areas: {s.area_numbers(s.area_alarm) or 'none'}",
             f"alarm memory in areas: {s.area_numbers(s.area_alarm_memory) or 'none'}",
+            f"faults: {', '.join(self.active_faults()) or 'none'}",
         ]
         for index, state in enumerate(s.zone_states):
             if state != c.ZONE_REST and names[index]:
@@ -137,6 +178,8 @@ class Console:
                     return self.zone(int(number), name)
                 case ["bypass", number, ("on" | "off") as value]:
                     return self.bypass(int(number), value == "on")
+                case ["fault", name, ("on" | "off") as value] if name in FAULTS:
+                    return self.fault(name, value == "on")
                 case ["reset"]:
                     return self.reset()
                 case ["status"]:
