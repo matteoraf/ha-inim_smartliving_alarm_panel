@@ -4,6 +4,8 @@ Questa pagina spiega come inserire, disinserire e attivare scenari da plance e a
 
 ## Da una plancia { #from-a-dashboard }
 
+La [plancia](dashboard.md) dell'integrazione dispone tutto questo per te, e segue le opzioni. Per costruirne una tua:
+
 *   **L'intera centrale**: aggiungi l'entità del pannello di allarme alla scheda *Pannello degli Allarmi* di Home Assistant. I suoi pulsanti attivano gli scenari che hai associato nelle [opzioni](options.md#initial-options).
 *   **Un'area**: aggiungi l'interruttore dell'area (acceso inserisce, spento disinserisce) o il suo selettore della modalità di inserimento (scegli la modalità). Una scheda riquadro con la funzione delle opzioni del selettore mostra le modalità come elenco:
 
@@ -92,7 +94,7 @@ content: >-
   {% endfor %}
 ```
 
-La cartella [Examples](https://github.com/matteoraf/ha-inim_smartliving_alarm_panel/tree/main/Examples) del repository contiene una plancia più grande, fatta per la versione 0.3: i suoi ID delle entità e alcune schede possono richiedere modifiche.
+La [plancia](dashboard.md) dell'integrazione mostra gli eventi come una tabella per giorno, con chi è stato e dove.
 
 ## Automazioni sugli eventi della centrale { #automations-on-the-panels-events }
 

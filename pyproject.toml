@@ -33,4 +33,5 @@ markers = [
     "real_panel: opt-in tests against a real panel (need INIM_PANEL_HOST)",
     "scheduled_polling: entries keep reading the polling groups on their schedule",
     "configuration_check: entries check the panel configuration by themselves",
+    "real_http: Home Assistant's HTTP server is set up (instead of a stand-in)",
 ]

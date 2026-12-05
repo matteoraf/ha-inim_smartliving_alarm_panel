@@ -26,6 +26,10 @@ jobs:
         run: ruff check tests custom_components scripts
       - name: Ruff format
         run: ruff format --check tests custom_components scripts
+      # The dashboard's JavaScript, with Node's own test runner (Node is on
+      # the runner image; no packages to install)
+      - name: JavaScript tests
+        run: node --test
 
   pytest:
     name: Pytest (Home Assistant ${{ matrix.home-assistant }})

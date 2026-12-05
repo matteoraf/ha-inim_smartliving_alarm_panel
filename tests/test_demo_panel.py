@@ -1,15 +1,26 @@
 """The demo panel the documentation's screenshots are taken from."""
 
+from pathlib import Path
+import sys
+
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 import pytest
 
 from custom_components.inim_smartliving_alarm.const import DOMAIN
+from custom_components.inim_smartliving_alarm.protocol.status import (
+    Fault,
+    decode_faults,
+)
 
 from .conftest import add_entry, offered, proposed
 from .fake_panel import FakePanel, captures, const as c, panel_1050, panel_demo
 from .fake_panel.state import DEMO_NAMES_IT
 from .test_config_flow import si_input
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+
+from docs_demo_panel import FAULTS, Console  # noqa: E402
 
 PLACEHOLDER = ("Area ", "Zone ", "User ", "Scenario ", "Key ", "Utente ", "Chiave ")
 
@@ -106,3 +117,21 @@ async def test_entities(hass: HomeAssistant, socket_enabled) -> None:
         assert await hass.config_entries.async_unload(entry.entry_id)
     finally:
         await fake.stop()
+
+
+def test_console_faults() -> None:
+    """The console sets each fault the integration shows, and clears it."""
+    console = Console(FakePanel(panel_demo()))
+    assert set(FAULTS) == {fault.value for fault in Fault}
+    for fault in Fault:
+        assert console.run(f"fault {fault} on") == f"{fault}: on"
+        assert decode_faults(console.state.faults + bytes(2)).active == {fault}
+        assert f"faults: {fault}" in console.run("status")
+        assert console.run(f"fault {fault} off") == f"{fault}: off"
+    console.run("fault mains_failure on")
+    console.run("fault keypad_fault on")
+    faults = decode_faults(console.state.faults + bytes(2))
+    assert faults.active == {Fault.MAINS_FAILURE, Fault.KEYPAD_FAULT}
+    assert faults.supply_voltage == 13.8  # the voltage is kept
+    assert "faults: mains_failure, keypad_fault" in console.run("status")
+    assert console.run("fault unknown on").startswith("commands:")

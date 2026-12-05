@@ -17,7 +17,8 @@ from .conftest import add_entry
 from .fake_panel import FakePanel
 from .test_configuration_check import start_fix, submit_fix
 
-pytestmark = pytest.mark.usefixtures("socket_enabled")
+# The repairs integration needs the HTTP server
+pytestmark = [pytest.mark.usefixtures("socket_enabled"), pytest.mark.real_http]
 
 COMPONENT = (
     Path(__file__).parent.parent / "custom_components" / "inim_smartliving_alarm"

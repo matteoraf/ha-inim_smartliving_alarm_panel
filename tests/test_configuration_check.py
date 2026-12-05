@@ -486,6 +486,7 @@ async def raise_changed(
     return issue
 
 
+@pytest.mark.real_http  # the repairs integration needs the HTTP server
 async def test_fix_reads_stores_and_reloads(
     hass: HomeAssistant, entry: ConfigEntry, panel: FakePanel, not_recent: list[float]
 ) -> None:
@@ -536,6 +537,7 @@ async def test_issue_cleared_by_the_button(
     assert changed_issue(hass, entry) is None
 
 
+@pytest.mark.real_http  # the repairs integration needs the HTTP server
 async def test_fix_in_programming_mode(
     hass: HomeAssistant, entry: ConfigEntry, panel: FakePanel, not_recent: list[float]
 ) -> None:
@@ -548,6 +550,7 @@ async def test_fix_in_programming_mode(
     assert changed_issue(hass, entry) is not None
 
 
+@pytest.mark.real_http  # the repairs integration needs the HTTP server
 async def test_fix_with_the_panel_away(
     hass: HomeAssistant, entry: ConfigEntry, panel: FakePanel, not_recent: list[float]
 ) -> None:
@@ -560,6 +563,7 @@ async def test_fix_with_the_panel_away(
     assert result["errors"] == {"base": "cannot_connect"}
 
 
+@pytest.mark.real_http  # the repairs integration needs the HTTP server
 async def test_fix_of_an_entry_not_loaded(
     hass: HomeAssistant, panel: FakePanel, not_recent: list[float]
 ) -> None:
