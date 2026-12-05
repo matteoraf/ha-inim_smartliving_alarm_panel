@@ -1,6 +1,6 @@
 # Report di sistema { #system-report }
 
-Quando segnali un problema, un report di sistema dice cosa sa l'integrazione della tua centrale: modello e firmware, scheda, la programmazione della centrale come letta da essa, lo stato, il registro eventi, le opzioni e le entità dell'integrazione, le sue riparazioni, gli ultimi controlli del PIN e della programmazione della centrale, lo scarto stimato dell'orologio della centrale, e le statistiche di connessione.
+Quando segnali un problema, un report di sistema dice cosa sa l'integrazione della tua centrale: modello e firmware, scheda, la programmazione della centrale come letta da essa, lo stato, il registro eventi, le opzioni e le entità dell'integrazione, le sue riparazioni, gli ultimi controlli del PIN e della programmazione della centrale, lo scarto stimato dell'orologio della centrale, e le statistiche di connessione. Dall'ultimo caricamento dell'integrazione, il report conta anche quante volte e per quanto tempo le entità sono state non disponibili (con la lettura che è fallita per prima), le letture non riuscite di ciascuna parte dello stato della centrale letta con il proprio [intervallo](options.md#polling), i tempi di risposta della scheda e le ultime richieste non riuscite.
 
 ## Condividere un report { #sharing-a-report }
 
@@ -56,7 +56,7 @@ La copia leggibile contiene tutti i PIN della tua centrale: tienila privata ed e
 
 Il repository contiene un visualizzatore per i report, `scripts/inim_report.py` (Python 3.13 o successivo; per leggere non serve installare nulla). Scarica il repository da GitHub, poi:
 
-*   `python3 scripts/inim_report.py show REPORT.json` mostra un report: prima un riepilogo e le osservazioni, poi aree, zone, scenari, codici, dispositivi, uscite, lo stato attuale delle aree, lo stato, gli eventi, le opzioni dell'integrazione e la connessione. Aggiungi `--html report.html` per una pagina da aprire in un browser. L'elenco delle zone segna i numeri di zona che non sono zone sulla centrale (seconde zone di terminali che non sono doppi, zone di terminali di uscita o inutilizzati), e i conteggi degli stati delle zone li escludono; i report fatti dalla 0.4 non hanno questi segni.
+*   `python3 scripts/inim_report.py show REPORT.json` mostra un report: prima un riepilogo e le osservazioni, poi aree, zone, scenari, codici, dispositivi, uscite, lo stato attuale delle aree, lo stato, gli eventi, le opzioni dell'integrazione, le letture dal suo caricamento e la connessione. Aggiungi `--html report.html` per una pagina da aprire in un browser. L'elenco delle zone segna i numeri di zona che non sono zone sulla centrale (seconde zone di terminali che non sono doppi, zone di terminali di uscita o inutilizzati), e i conteggi degli stati delle zone li escludono; i report fatti dalla 0.4 non hanno questi segni.
 *   `python3 scripts/inim_report.py check REPORT.json` dice se un file è quello da allegare (il report Oscurato, o quello cifrato) oppure la copia privata, che non devi condividere.
 
 Un report cifrato si legge con `show REPORT.json --decrypt` (aggiungi `--html report.html` per la pagina); serve la chiave privata corrispondente e il pacchetto Python `cryptography`. Legge solo i file: non si collega a nulla. Puoi usarlo per vedere il tuo report Oscurato e la tua copia leggibile; il file cifrato mostra la sua vista Oscurato.

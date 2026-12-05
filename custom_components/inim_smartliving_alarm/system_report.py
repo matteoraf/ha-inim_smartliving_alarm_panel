@@ -124,7 +124,8 @@ class ReportInput:
     user_code: Mapping[str, Any] | None = None
     # What the integration found while running, by key of the integration
     # section: the repair issues raised, the PIN's and the configuration's
-    # last checks, the panel clock's offset, slow polling mode
+    # last checks, the panel clock's offset, slow polling mode, the reads
+    # and unavailable periods since the entry was loaded
     integration_state: Mapping[str, Any] = field(default_factory=dict)
 
 

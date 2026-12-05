@@ -497,11 +497,18 @@ async def test_sections_are_decoded(make_report) -> None:
 
 
 async def test_transport_counters(make_report) -> None:
-    """The reads repeated after a lost reply are counted, zero included."""
+    """The reads repeated after a lost reply, and the repeats that failed
+    too, are counted, zero included; replies by time band, and the last
+    failed requests (none here)."""
     report, _state = await make_report(Level.REDACTED)
-    counters = report["transport"]["stats"]["counters"]
+    stats = report["transport"]["stats"]
+    counters = stats["counters"]
     assert counters["reads_repeated_after_timeout"] == 0
+    assert counters["repeated_reads_failed"] == 0
     assert counters["requests"] > 0
+    assert sum(stats["reply_times"].values()) == counters["requests"]
+    assert stats["last_failures"] == []
+    assert "last_errors" not in stats
 
 
 async def test_faults_and_panel_state_are_decoded(make_report) -> None:

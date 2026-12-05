@@ -32,8 +32,11 @@ MENU = {
     "Status": "Status",
     "Events": "Events",
     "Connection": "Transport",
+    "Last failures": "Last failures",
     "Last exchanges": "Last exchanges",
     "Integration": "Integration",
+    "Link": "Link",
+    "Unavailable periods": "Unavailable periods",
 }
 # Zone chips: (tag, label); "All" is added. "Not zones" only for a report
 # that marks them
