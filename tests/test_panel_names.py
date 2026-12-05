@@ -251,6 +251,7 @@ REQUIRED_BLOCKS = (
     "fixed_output_labels",
     "user_code_outputs",
     "extra_output_options",
+    "user_code_record",
 )
 
 

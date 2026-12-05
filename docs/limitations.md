@@ -16,6 +16,8 @@ Known limitations of this version, and what you can do about them:
 
 *   The panel clock's offset is worked out from the times of the events the panel logs, so it is known only once the panel logs events, and only to within the time between two event reads (10 seconds by default). Home Assistant does not set the panel's clock (see [The panel's clock is behind or ahead](troubleshooting.md#repair-panel-clock)).
 
+*   What your user code may do is read from its programming: whether the code is enabled at the moment, and whether the timer a code is tied to is on, are not read. The panel may refuse the commands of a disabled code, or of a code whose timer is off: the message then gives its reason (see [When the panel refuses a command](troubleshooting.md#when-the-panel-refuses-a-command)).
+
 *   Analogue outputs are not offered. A terminal output on one of the panel's first three terminal positions cannot be switched remotely: the panel's output command cannot address those positions.
 
 *   Support for firmware 5.1 is experimental and limited: it has not been tested on a real panel on firmware 5.1; the panel's state flags (such as programming mode), its faults and supply voltage, and the results of commands are assumed to work as on firmware 6; the free events that only firmware 5.1 has are shown as *Free event 1* to *Free event 14*; and firmware 5.1 has no video sensors.

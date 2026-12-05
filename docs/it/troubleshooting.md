@@ -25,6 +25,7 @@ L'inserimento, il disinserimento, l'esclusione di una zona, l'attivazione di uno
 **1. L'integrazione non ha inviato il comando.**
 
 *   Prima di inserire o attivare uno scenario, l'integrazione controlla le zone (vedi [Zone non pronte](actions-events.md#zones-not-ready)). Se alcune non sono pronte e l'opzione dice *Rifiuta*, il messaggio le elenca e alla centrale non viene inviato nulla.
+*   Il tuo codice utente non può comandare l'area, la zona o lo scenario (*"Il codice utente 2 - Anna non può comandare Garage: non è stato inviato nulla."*): la centrale rifiuterebbe il comando, quindi non viene inviato. Usa un PIN il cui codice utente ha quell'area sulla centrale, oppure vedi [Voci fuori dal tuo codice utente](entities.md#items-outside-your-user-code).
 *   Mentre la centrale è in programmazione ignora i comandi, quindi non ne viene inviato nessuno (*"Il comando per Area 3 non è stato inviato: la centrale è in programmazione. Riprova al termine della programmazione."*). Se la centrale entra in programmazione mentre un comando viene inviato, il messaggio dice che il comando potrebbe non essere stato eseguito: controlla l'area o la zona, e riprova al termine della programmazione.
 
 **2. La centrale l'ha rifiutato.** Il messaggio dà il motivo della centrale:
@@ -35,7 +36,7 @@ L'inserimento, il disinserimento, l'esclusione di una zona, l'attivazione di uno
 | Il PIN non è abilitato | `code_not_enabled` | Il codice utente non comanda quell'area: abilitalo sulla centrale o usa un altro codice. |
 | Non consente l'inserimento con zone non pronte | `open_zones` | Chiudi o escludi le zone aperte dell'area, poi inserisci di nuovo. |
 | La zona non può essere esclusa | `cannot_be_bypassed` | La programmazione della zona sulla centrale non lo consente. |
-| La zona non appartiene a nessuna area | `no_areas` | La programmazione della zona sulla centrale non lo consente. |
+| Nessuna delle aree della zona è nel codice utente | `no_areas` | La zona non appartiene a nessuna area, o a nessuna delle aree del tuo codice utente: aggiungine una al codice sulla centrale, oppure usa un altro codice. |
 | Errore di zona doppia | `double_zone_error` | La programmazione della zona sulla centrale non lo consente. |
 | È già nello stato richiesto | `already_in_state` | Non c'è nulla da fare: la zona o l'area era già come richiesto. |
 | Il terminale è fuori intervallo | `slot_out_of_range` | Il terminale della zona o dell'uscita è cambiato sulla centrale: usa **Rileggi la configurazione della centrale**. |
@@ -56,7 +57,7 @@ Alcune situazioni richiedono un tuo intervento. Home Assistant le elenca in **Im
 
 ### La programmazione della centrale è cambiata { #repair-configuration-changed }
 
-La programmazione della centrale è diversa dalla configurazione letta in precedenza da Home Assistant: la riparazione elenca cosa è diverso (nomi, zone, scenari, aree, uscite, periferiche abilitate, opzioni generali o firmware). Finché non viene riletta, nomi, zone, scenari e uscite in Home Assistant possono non essere aggiornati.
+La programmazione della centrale è diversa dalla configurazione letta in precedenza da Home Assistant: la riparazione elenca cosa è diverso (nomi, zone, scenari, aree, uscite, i permessi del codice utente, periferiche abilitate, opzioni generali o firmware). Se il PIN non corrisponde più a nessun codice utente, Home Assistant chiede invece quello attuale (vedi [Quando il PIN non viene più accettato](setup.md#reauthentication)). Finché non viene riletta, nomi, zone, scenari e uscite in Home Assistant possono non essere aggiornati.
 
 L'integrazione lo controlla da sola all'avvio (a meno che non abbia appena letto la configurazione), una volta alla settimana, al termine della modalità programmazione e dopo che la centrale non ha risposto per un po' (la centrale si riavvia dopo una modifica fatta con il software dell'installatore). Il controllo parte circa un minuto e mezzo dopo, legge la configurazione come **Rileggi la configurazione della centrale** (circa 50 richieste, un paio di secondi con SmartLAN/SI) e non scrive nulla sulla centrale. Mentre l'opzione di sistema **Abilita il polling per gli aggiornamenti** della voce è disattivata, non viene fatto né all'avvio né ogni settimana.
 
@@ -73,7 +74,7 @@ La centrale registra i suoi eventi con l'ora del proprio orologio. Dagli orari d
 
 ### Entità non più aggiornate { #repair-leftover-entities }
 
-Le versioni precedenti alla 0.4 creavano entità di zona per terminali che sulla centrale non sono zone (terminali non usati o di uscita). Non vengono più aggiornate. Apri la riparazione e fai clic su **Invia** per rimuoverle da Home Assistant: la riparazione prima le elenca. Automazioni, script e plance che le usano non le troveranno più. Alla centrale non viene inviato nulla. Puoi anche eliminarle tu da **Impostazioni** → **Dispositivi e servizi** → **Entità**; la riparazione scompare quando non ne resta nessuna.
+Le versioni precedenti alla 0.4 creavano entità di zona per terminali che sulla centrale non sono zone (terminali non usati o di uscita). I pulsanti degli scenari e le uscite non vengono più creati quando il tuo codice utente non può usarli: uno scenario che cambia delle aree, ma nessuna del codice, o un'uscita che il codice non può più comandare. Queste entità non vengono più aggiornate. Apri la riparazione e fai clic su **Invia** per rimuoverle da Home Assistant: la riparazione prima le elenca. Automazioni, script e plance che le usano non le troveranno più. Alla centrale non viene inviato nulla. Puoi anche eliminarle tu da **Impostazioni** → **Dispositivi e servizi** → **Entità**; la riparazione scompare quando non ne resta nessuna.
 
 ### Centrale non supportata { #repair-unsupported-panel }
 
@@ -136,7 +137,7 @@ L'integrazione controlla poi se la programmazione della centrale corrisponde anc
 ### Comandi non eseguiti { #commands-not-carried-out }
 
 *   Il messaggio di errore dice perché (vedi [Quando la centrale rifiuta un comando](#when-the-panel-refuses-a-command)).
-*   Controlla che il PIN sia un PIN utente valido della centrale, con le aree che vuoi comandare. La configurazione e **Riconfigura** rifiutano un PIN che non corrisponde a nessun codice utente. Quando il PIN salvato non corrisponde più a nessuno, Home Assistant chiede il PIN attuale (vedi [Quando il PIN non viene più accettato](setup.md#reauthentication)); puoi anche cambiarlo con **Riconfigura** (vedi [Cambiare i dati di connessione](setup.md#changing-the-connection-details-reconfigure)).
+*   Controlla che il PIN sia un PIN utente valido della centrale, con le aree che vuoi comandare. Un codice utente legato a un timer funziona solo mentre quel timer è attivo: l'attributo `timer` del sensore *Codice utente* lo indica, e il registro lo dice quando la centrale rifiuta un comando per un codice di questo tipo. La configurazione e **Riconfigura** rifiutano un PIN che non corrisponde a nessun codice utente. Quando il PIN salvato non corrisponde più a nessuno, Home Assistant chiede il PIN attuale (vedi [Quando il PIN non viene più accettato](setup.md#reauthentication)); puoi anche cambiarlo con **Riconfigura** (vedi [Cambiare i dati di connessione](setup.md#changing-the-connection-details-reconfigure)).
 *   **L'inserimento viene rifiutato perché ci sono zone non pronte**: chiudi o escludi le zone che il messaggio elenca, oppure imposta **Quando le zone non sono pronte** su *Inserisci comunque e avvisa* (o usa `force: true` in un'azione). Vedi [Zone non pronte](actions-events.md#zones-not-ready).
 
 ### Entità non disponibili per un momento { #entities-briefly-unavailable }

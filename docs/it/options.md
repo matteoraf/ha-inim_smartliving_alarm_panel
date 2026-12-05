@@ -16,7 +16,7 @@ La configurazione propone lo scenario di **inserimento totale (fuori)** e quello
     *   **Inserimento totale (fuori)**: uno scenario importato che inserisce tutte le aree importate (prima uno che le inserisce tutte in modalità totale, poi quello con il numero più basso).
     *   **Disinserimento**: lo scenario importato con il numero più basso che disinserisce tutte le aree importate.
 
-    Quello che uno scenario fa alle aree che non importi non conta. Se nessuno scenario va bene, la modalità resta senza scenario. Vengono proposti solo gli scenari che importi, e i campi di associazione compaiono solo se è importato almeno uno scenario.
+    Quello che uno scenario fa alle aree che non importi, o che il tuo codice utente non può comandare, non conta. Se nessuno scenario va bene, la modalità resta senza scenario. Vengono proposti solo gli scenari che importi, e non quelli che cambiano delle aree ma nessuna del tuo codice utente (verrebbero rifiutati); i campi di associazione compaiono solo se si può proporre almeno uno scenario.
 
 ## Cambiare le opzioni in seguito { #changing-the-options-later }
 
@@ -41,9 +41,11 @@ Le tastiere che rilevano la temperatura ambiente hanno il termostato selezionato
 
 Uno scenario usato da una modalità del pannello di allarme non si può deselezionare: prima scegli un altro scenario per quella modalità in **Impostazioni generali**.
 
+Il passaggio indica le aree che il tuo codice utente può comandare. Non viene deselezionato nulla al posto tuo: le aree e le zone fuori dal codice mantengono i loro sensori, ma i loro interruttori rifiutano il comando, e gli scenari che non cambiano nessuna delle sue aree non hanno il pulsante (vedi [Voci fuori dal tuo codice utente](entities.md#items-outside-your-user-code)).
+
 ### Modalità di inserimento per area { #area-switches-arm-mode-per-area }
 
-L'interruttore di ogni area, quando lo accendi, inserisce nella modalità scelta qui. *Usa la predefinita* segue **Modalità di inserimento predefinita delle aree** in **Impostazioni generali**. Per esempio, puoi impostare le camere da letto su *Parziale* e lasciare le altre sulla predefinita.
+L'interruttore di ogni area, quando lo accendi, inserisce nella modalità scelta qui. *Usa la predefinita* segue **Modalità di inserimento predefinita delle aree** in **Impostazioni generali**. Per esempio, puoi impostare le camere da letto su *Parziale* e lasciare le altre sulla predefinita. Sono elencate solo le aree importate che il tuo codice utente può comandare.
 
 ![La scelta di una modalità di inserimento per l'interruttore di ogni area](images/options-area-switches.webp){ width="480" }
 
@@ -51,7 +53,7 @@ L'interruttore di ogni area, quando lo accendi, inserisce nella modalità scelta
 
 ![Le impostazioni generali](images/options-general.webp){ width="480" }
 
-Il passaggio indica il codice utente a cui appartiene il PIN attuale e le aree che comanda. Lascia vuoto **Nuovo codice PIN** per mantenere il PIN attuale; un nuovo PIN viene verificato con la centrale come durante la configurazione.
+Il passaggio indica il codice utente a cui appartiene il PIN attuale e le aree che comanda. Lascia vuoto **Nuovo codice PIN** per mantenere il PIN attuale; un nuovo PIN viene verificato con la centrale come durante la configurazione. Le modalità del pannello allarme si possono associare agli scenari importati che cambiano una delle aree del tuo codice utente; uno scenario già associato resta in elenco.
 
 ### Aggiornamento { #polling }
 

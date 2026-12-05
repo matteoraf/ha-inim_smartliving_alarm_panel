@@ -11,10 +11,11 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 
 from .api import SmartLivingPanel
-from .const import DATA_INITIAL_PANEL_CONFIG, DOMAIN
+from .const import CONF_OUTPUTS, DATA_INITIAL_PANEL_CONFIG, DOMAIN
 from .protocol.errors import UnsupportedPanelError
 from .protocol.model import model_for
-from .stored_config import stored_zones
+from .selection import available_outputs, code_may_activate, item_of_unique_id
+from .stored_config import stored_model, stored_output_mask, stored_zones
 
 UNSUPPORTED_PANEL = "unsupported_panel"
 CONFIGURATION_CHANGED = "configuration_changed"
@@ -33,6 +34,8 @@ _ZONE_ENTITY_PREFIXES = (
     "_zone_tamper_",
     "_zone_enabled_switch_",
 )
+# Unique ID suffix of a scenario button, before the 0-based scenario number
+_SCENARIO_BUTTON_PREFIX = "_scenario_button_"
 
 
 def issue_id(key: str, entry_id: str) -> str:
@@ -157,33 +160,62 @@ def async_report_panel_clock(
 # --------------------------------------------------------- leftover entities
 
 
-def leftover_zone_entities(hass: HomeAssistant, entry: ConfigEntry) -> list[str]:
-    """The entities of zone numbers that are not zones on the panel, sorted.
+def leftover_entities(hass: HomeAssistant, entry: ConfigEntry) -> list[str]:
+    """The entities that are no longer created or updated, sorted.
 
-    Such entities (unused or output terminals, second zones of terminals
-    that are not double) were created by earlier versions and are no
-    longer updated.
+    Those of zone numbers that are not zones on the panel (unused or output
+    terminals, second zones of terminals that are not double), created by
+    earlier versions; the buttons of scenarios that change none of the user
+    code's areas; and those of outputs the user code may no longer switch.
     """
     config = entry.data.get(DATA_INITIAL_PANEL_CONFIG) or {}
     not_zones = {zone.number for zone in stored_zones(config) if not zone.exists}
-    if not not_zones:
-        return []
+    # Without the stored output mask no output is offered: none is left over
+    outputs = (
+        set(available_outputs(config))
+        if stored_output_mask(config) is not None
+        else None
+    )
+    model = stored_model(config)
+    terminals = model.terminals if model is not None else None
     leftovers = []
     for entity in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id):
         suffix = entity.unique_id.removeprefix(entry.entry_id)
-        for prefix in _ZONE_ENTITY_PREFIXES:
-            number = suffix.removeprefix(prefix)
-            if number != suffix and number.isdigit() and int(number) in not_zones:
+        if suffix == entity.unique_id:
+            continue
+        if _is_zone_leftover(suffix, not_zones):
+            leftovers.append(entity.entity_id)
+            continue
+        scenario = suffix.removeprefix(_SCENARIO_BUTTON_PREFIX)
+        if scenario != suffix and scenario.isdigit():
+            if not code_may_activate(config, int(scenario) + 1):
                 leftovers.append(entity.entity_id)
-                break
+            continue
+        item = item_of_unique_id(entry.entry_id, entity.unique_id, terminals)
+        if (
+            outputs is not None
+            and item is not None
+            and item[0] == CONF_OUTPUTS
+            and item[1] not in outputs
+        ):
+            leftovers.append(entity.entity_id)
     return sorted(leftovers)
+
+
+def _is_zone_leftover(suffix: str, not_zones: set[int]) -> bool:
+    """Whether a unique ID suffix is a zone entity's of a number not a zone."""
+    for prefix in _ZONE_ENTITY_PREFIXES:
+        number = suffix.removeprefix(prefix)
+        if number != suffix and number.isdigit() and int(number) in not_zones:
+            return True
+    return False
 
 
 @callback
 def async_report_leftover_entities(
     hass: HomeAssistant, entry: ConfigEntry, count: int
 ) -> None:
-    """Entities left by an earlier version, which the fix flow removes."""
+    """Entities no longer created or updated, which the fix flow removes."""
     if not count:
         async_clear(hass, entry, LEFTOVER_ENTITIES)
         return

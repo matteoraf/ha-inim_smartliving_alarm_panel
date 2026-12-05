@@ -156,7 +156,7 @@ Gli attributi del sensore della zona sono la programmazione della zona, come let
 | `button.…_scenario_N` | Attiva scenario N (*nome*) | – |
 | `binary_sensor.…_scenario_N_active` | Scenario N attivo (*nome*) | acceso mentre lo scenario è quello attivo sulla centrale |
 
-*   **Il pulsante** attiva lo scenario. Se non riesce (una zona non pronta, o la centrale rifiuta), un errore e una notifica persistente danno il motivo.
+*   **Il pulsante** attiva lo scenario. Se non riesce (una zona non pronta, o la centrale rifiuta), un errore e una notifica persistente danno il motivo. Uno scenario che cambia delle aree, ma nessuna del tuo codice utente, non ha il pulsante (vedi [Voci fuori dal tuo codice utente](#items-outside-your-user-code)).
 *   Per gli scenari, *N* è il numero dello scenario meno 1: lo scenario 1 è `scenario_0`. I numeri delle aree e delle zone, e il campo `scenario` dell'azione `activate_scenario`, partono da 1.
 
 ??? note "Attributi delle entità degli scenari"
@@ -166,6 +166,18 @@ Gli attributi del sensore della zona sono la programmazione della zona, come let
     | `scenario_index` | pulsante, sensore binario | il numero dello scenario meno 1 |
     | `scenario_name` | pulsante, sensore binario | il nome dello scenario sulla centrale |
     | `area_actions_details` | pulsante | cosa fa lo scenario a ogni area, per numero di area: `keep`, `total`, `partial`, `instant`, `disarm`, `unknown` |
+
+## Voci fuori dal tuo codice utente { #items-outside-your-user-code }
+
+I comandi vengono inviati con il codice utente del tuo PIN, e la centrale esegue solo quello che quel codice può fare (vedi il sensore *Codice utente* in [Entità di diagnostica e di configurazione](#diagnostic-and-configuration-entities)). L'integrazione segue le stesse regole, quindi un comando che la centrale rifiuterebbe non viene inviato:
+
+*   **Le aree fuori dal codice** mantengono l'interruttore, il selettore della modalità di inserimento e i sensori binari, così vedi ancora il loro stato. Accendere o spegnere l'interruttore, o scegliere una modalità, dà l'errore *Il codice utente … non può comandare …*, e non viene inviato nulla.
+*   **Le zone che non sono in nessuna area del codice** mantengono i loro sensori e l'interruttore; escludere o includere una di queste zone dà lo stesso errore.
+*   **Gli scenari** cambiano solo le aree del tuo codice utente: la centrale lascia le altre aree come sono. Uno scenario che cambia delle aree, ma nessuna del codice, non ha il pulsante (il suo sensore binario *attivo* resta); se è associato a una modalità del pannello allarme, non riesce, con lo stesso errore.
+*   **Le uscite** che il tuo codice utente non può comandare non vengono proposte (vedi [Uscite](#outputs)).
+*   **Un codice utente legato a un timer** funziona solo mentre quel timer è attivo: l'attributo `timer` del sensore *Codice utente* lo indica.
+
+L'opzione di accesso remoto del codice e il suo tipo non cambiano quello che Home Assistant propone.
 
 ## Sensori { #sensors }
 
@@ -334,7 +346,7 @@ Compaiono nelle sezioni *Diagnostica* e *Configurazione* della pagina del dispos
 
 ??? note "Dettagli e attributi"
 
-    *   **Codice utente**: i comandi funzionano solo sulle aree di questo codice utente. Sconosciuto se il PIN non corrisponde a nessun codice utente: in quel caso i comandi vengono rifiutati. Viene verificato di nuovo ogni volta che viene ricaricata l'integrazione.
+    *   **Codice utente**: i comandi funzionano solo sulle aree di questo codice utente (vedi [Voci fuori dal tuo codice utente](#items-outside-your-user-code)). Sconosciuto se il PIN non corrisponde a nessun codice utente: in quel caso i comandi vengono rifiutati. Viene verificato di nuovo ogni volta che viene ricaricata l'integrazione, e dal controllo della configurazione (vedi [Configurazione](setup.md#re-reading-the-panel-configuration)).
     *   **Periferiche**: non dice se un dispositivo risponde.
     *   **Modalità programmazione**: acceso mentre la centrale viene programmata da una tastiera, o mentre ricarica la sua configurazione. In quel momento i comandi non vengono inviati. Disponibile solo per le centrali con firmware uguale o superiore al 5.1.
     *   **Rifiuta l'inserimento con zone non pronte**: letto con la configurazione della centrale; sconosciuto finché la configurazione non viene riletta da questa versione. Vedi [Zone non pronte](actions-events.md#zones-not-ready).
@@ -346,6 +358,8 @@ Compaiono nelle sezioni *Diagnostica* e *Configurazione* della pagina del dispos
     | `number` | Codice utente | il numero del codice utente |
     | `areas` | Codice utente | le aree che comanda, per nome |
     | `type` | Codice utente | `standard`, `manager`, `master` |
+    | `timer` | Codice utente | il timer con cui il codice funziona solo mentre è attivo, per nome; vuoto se non è legato a un timer |
+    | `outputs` | Codice utente | le uscite che può comandare, per nome |
     | `keypads`, `readers`, `expanders`, `sirens` | Periferiche | i nomi dei dispositivi abilitati |
     | `until` | Modalità aggiornamento lento | quando la modalità si spegne da sola; vuoto mentre è spenta o tenuta accesa finché non la spegni |
 

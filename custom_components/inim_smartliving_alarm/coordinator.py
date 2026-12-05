@@ -630,11 +630,17 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
             return
         self.note_pin_check("refused_command")
         if found:
+            number = (self.panel.user_code_index or 0) + 1
+            code = self.panel.user_code
+            timer = code.enabling_timer if code is not None else None
             _LOGGER.warning(
                 "%s: the panel refused a command for the PIN, which still "
-                "matches user code %s",
+                "matches user code %s%s",
                 self.name,
-                (self.panel.user_code_index or 0) + 1,
+                number,
+                ""
+                if timer is None
+                else f"; user code {number} works only while timer {timer} is on",
             )
             return
         _LOGGER.warning(

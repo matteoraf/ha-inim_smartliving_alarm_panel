@@ -6819,6 +6819,12 @@
     "friendly_name": "Test Panel User code",
     "icon": "mdi:account-key",
     "number": 1,
+    "outputs": [
+     "O1",
+     "O2",
+     "O3"
+    ],
+    "timer": null,
     "type": "master"
    },
    "disabled_by": null,

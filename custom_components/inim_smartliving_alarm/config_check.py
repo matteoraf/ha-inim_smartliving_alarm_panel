@@ -3,10 +3,12 @@
 The configuration is stored when the panel is set up, reconfigured or read
 again; a change made on the panel afterwards (by the installer, or from a
 keypad) is not seen by itself. The check reads the configuration with the
-same reads as the Re-read panel configuration button, compares it with
+same reads as the Re-read panel configuration button (which look the PIN
+up again, so a change to its user code is seen too), compares it with
 the stored one block by block, and raises a repair issue only when they
-differ: its fix reads and stores the configuration. Nothing is written to
-the panel.
+differ: its fix reads and stores the configuration. A PIN that no longer
+matches any user code asks for the current one instead. Nothing is
+written to the panel.
 
 It runs when the integration starts (unless that start has just stored
 the configuration), once a week, after programming mode ends and after the
@@ -54,6 +56,7 @@ from .stored_config import (
     TERMINAL_RECORDS,
     TIMER_LABELS,
     USER_CODE_OUTPUTS,
+    USER_CODE_RECORD,
     ZONE_LABELS,
     ZONE_RECORDS,
     changed_blocks,
@@ -112,7 +115,8 @@ _CHANGE_WORDS: dict[str, tuple[str, ...]] = {
     "zones": (ZONE_RECORDS, TERMINAL_RECORDS),
     "scenarios": (SCENARIO_RECORDS,),
     "areas": (AREA_RECORDS,),
-    "outputs": (FIXED_OUTPUT_RECORDS, USER_CODE_OUTPUTS, EXTRA_OUTPUT_OPTIONS),
+    "outputs": (FIXED_OUTPUT_RECORDS, EXTRA_OUTPUT_OPTIONS),
+    "user_code": (USER_CODE_RECORD, USER_CODE_OUTPUTS),
     "devices": (PERIPHERALS, PHYSICAL_MAP),
     "general_options": (GENERAL_OPTIONS,),
     "firmware": (MODEL_STRING,),
@@ -291,7 +295,17 @@ class ConfigurationCheck:
         if not self._panel.user_code_found:
             # Read empty while the PIN matches no user code: Home Assistant
             # asks for the PIN, which stores the configuration again
-            changed = [name for name in changed if name != USER_CODE_OUTPUTS]
+            changed = [
+                name
+                for name in changed
+                if name not in (USER_CODE_OUTPUTS, USER_CODE_RECORD)
+            ]
+            _LOGGER.warning(
+                "%s: the PIN no longer matches any user code of the panel; Home "
+                "Assistant asks for the current one",
+                title,
+            )
+            self._entry.async_start_reauth(self._hass)
         self._hass.data.setdefault(_LAST_CHECKED, {})[self._entry.entry_id] = (
             _monotonic()
         )

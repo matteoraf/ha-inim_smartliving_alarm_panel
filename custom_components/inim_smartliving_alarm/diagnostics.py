@@ -41,6 +41,7 @@ from .const import (
 from .discovery import async_board_reply
 from .issues import active_issues
 from .notifications import async_texts
+from .protocol.config import fixed_output_number, terminal_output_number
 from .protocol.errors import ProtocolError
 from .protocol.masking import Level
 from .report_crypto import encrypt
@@ -255,6 +256,18 @@ async def _async_report_input(
             else panel.user_code_index + 1,
             "areas": sorted(panel.user_areas),
         }
+        if (code := panel.user_code) is not None:
+            code_type = code.type
+            user_code |= {
+                "type": None if code_type is None else code_type.name.lower(),
+                "remote_access": code.remote_access,
+                "enabling_timer": code.enabling_timer,
+                # In the panel's output numbering (terminals, then O1-O3)
+                "outputs": sorted(
+                    [terminal_output_number(t, panel.model) for t in code.outputs]
+                    + [fixed_output_number(f, panel.model) for f in code.fixed_outputs]
+                ),
+            }
     stats = panel.transport.stats
     facts = EntryFacts(
         title=entry.title,

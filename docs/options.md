@@ -16,7 +16,7 @@ The setup proposes **Arm Away** and **Disarm** from what your scenarios do to th
     *   **Arm Away**: an imported scenario that arms every imported area (one that arms them all in total mode first, then the lowest number).
     *   **Disarm**: the lowest-numbered imported scenario that disarms every imported area.
 
-    What a scenario does to areas you do not import does not matter. If no scenario fits, the mode stays without a scenario. Only the scenarios you import are offered, and the mapping fields are shown only when at least one scenario is imported.
+    What a scenario does to areas you do not import, or that your user code may not operate, does not matter. If no scenario fits, the mode stays without a scenario. Only the scenarios you import are offered, and not those that change areas, none of them your user code's (they would be refused); the mapping fields are shown only when at least one scenario can be offered.
 
 ## Changing the options later { #changing-the-options-later }
 
@@ -41,9 +41,11 @@ The keypads that report a room temperature have their thermostat ticked at setup
 
 A scenario that an alarm panel mode uses cannot be unticked: choose another scenario for that mode in **General settings** first.
 
+The step names the areas your user code may operate. Nothing is unticked for you: areas and zones outside it keep their sensors, but their switches refuse, and scenarios that change none of its areas get no button (see [Items outside your user code](entities.md#items-outside-your-user-code)).
+
 ### Area switches arm mode per area { #area-switches-arm-mode-per-area }
 
-Each area's switch arms in the mode chosen here when you turn it on. *Use the default* follows **Area switches default arm mode** in **General settings**. For example, set the bedrooms to *Partial* and leave the others at the default.
+Each area's switch arms in the mode chosen here when you turn it on. *Use the default* follows **Area switches default arm mode** in **General settings**. For example, set the bedrooms to *Partial* and leave the others at the default. Only the imported areas your user code may operate are listed.
 
 ![Choosing an arm mode for each area switch](images/options-area-switches.webp){ width="480" }
 
@@ -51,7 +53,7 @@ Each area's switch arms in the mode chosen here when you turn it on. *Use the de
 
 ![The general settings](images/options-general.webp){ width="480" }
 
-The step names the user code the current PIN belongs to and the areas it controls. Leave **New PIN Code** empty to keep the current PIN; a new PIN is checked with the panel as at setup.
+The step names the user code the current PIN belongs to and the areas it controls. Leave **New PIN Code** empty to keep the current PIN; a new PIN is checked with the panel as at setup. The alarm panel modes can be mapped to the imported scenarios that change one of your user code's areas; a scenario mapped already stays listed.
 
 ### Polling { #polling }
 

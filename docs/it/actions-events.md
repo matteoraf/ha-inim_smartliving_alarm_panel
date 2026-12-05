@@ -47,9 +47,9 @@ Anche il pulsante **Stop sirene e reset allarmi** (vedi [Sirene e chiamate](enti
 
 | | Azione *Reset allarme* | Pulsante *Stop sirene e reset allarmi* |
 |---|---|---|
-| Aree azzerate | ogni area con memorie allarmi o manomissioni, un comando per ciascuna | ogni area che il tuo codice utente può usare, in un solo comando |
+| Aree azzerate | ogni area del tuo codice utente con memorie allarmi o manomissioni, un comando per ciascuna | ogni area che il tuo codice utente può usare, in un solo comando |
 | Serve prima la lettura dello stato della centrale | sì: non fa nulla finché lo stato non è stato letto | no |
-| Un'area che il tuo codice utente non può usare | fallisce con un errore che nomina l'area | resta com'è, senza errori |
+| Un'area che il tuo codice utente non può usare | resta com'è, senza errori | resta com'è, senza errori |
 | Equivale a | il reset di area da una tastiera Inim | *Stop sirene* nell'app Inim |
 
 Entrambi fanno finire un allarme in corso, e questo spegne le sirene. Da un'automazione, premi il pulsante con:
@@ -159,6 +159,7 @@ Nessuna delle azioni restituisce una risposta. Se un comando non viene eseguito,
 
     *   Con più centrali, l'editor mostra ogni numero di area con il nome che ha su ogni centrale che la importa; la centrale che scegli decide quale viene inserita.
     *   Un'area che non è importata da quella centrale (per esempio, una che hai deselezionato dopo aver scritto l'automazione) viene rifiutata con un messaggio, e non viene inviato nulla.
+    *   Un'area che il tuo codice utente non può comandare viene rifiutata con l'errore *Il codice utente … non può comandare …*, e non viene inviato nulla. L'editor elenca solo le aree importate che il tuo codice utente può comandare (vedi [Voci fuori dal tuo codice utente](entities.md#items-outside-your-user-code)).
     *   Non riesce anche quando la centrale non viene trovata o non è caricata, quando ci sono zone non pronte e l'opzione dice *Rifiuta*, e quando la centrale rifiuta il comando.
 
 ### Attiva scenario { #action-activate-scenario }
@@ -178,11 +179,11 @@ data:
   scenario: 2
 ```
 
-Uno scenario che non è importato da quella centrale viene rifiutato con un messaggio. Un'attivazione non riuscita mostra anche una notifica e genera l'evento [`inim_smartliving_alarm_scenario_activation_failed`](#event-scenario-activation-failed).
+Uno scenario che non è importato da quella centrale viene rifiutato con un messaggio. Uno scenario che cambia delle aree, ma nessuna del tuo codice utente, viene rifiutato prima di inviare qualcosa; l'editor elenca solo gli scenari importati che cambiano una delle sue aree. Un'attivazione non riuscita mostra anche una notifica e genera l'evento [`inim_smartliving_alarm_scenario_activation_failed`](#event-scenario-activation-failed).
 
 ### Reset allarme { #action-alarm-reset }
 
-`inim_smartliving_alarm.alarm_reset`: fa il reset delle memorie allarmi e manomissioni di ogni area della centrale che ne ha.
+`inim_smartliving_alarm.alarm_reset`: fa il reset delle memorie allarmi e manomissioni di ogni area della centrale che ne ha e che il tuo codice utente può comandare. Le altre aree mantengono le loro memorie, senza errori.
 
 | Campo | Obbligatorio | Tipo e valori | Predefinito | Esempio |
 |---|---|---|---|---|
@@ -239,7 +240,7 @@ triggers:
 | `action` | cosa è stato chiesto, in inglese, per esempio `arm away`, `activate scenario 'Night'` (l'azione) o `activate scenario 'Night' (index 1)` (un pulsante di scenario) |
 | `scenario_index` | il numero dello scenario meno 1 |
 | `scenario_name` | il nome dello scenario |
-| `reason` | `zones_blocked`, `no_areas_identified`, `unknown_zones_error`, `no_data_available`, `disarm_failed`, `panel_programming`, `command_failed`, `unknown`, oppure il motivo dato dalla centrale (vedi sotto), tranne `open_zones` e `refused`, che danno `zones_blocked` o `unknown_zones_error` |
+| `reason` | `zones_blocked`, `no_areas_identified`, `unknown_zones_error`, `no_data_available`, `disarm_failed`, `panel_programming`, `command_failed`, `not_in_user_code` (non inviato: lo scenario non cambia nessuna delle aree del tuo codice utente), `unknown`, oppure il motivo dato dalla centrale (vedi sotto), tranne `open_zones` e `refused`, che danno `zones_blocked` o `unknown_zones_error` |
 | `panel_result` | il motivo della centrale quando ha rifiutato il comando (compresi `open_zones` e `refused`), `unknown` per un motivo che l'integrazione non conosce, oppure `null` quando la centrale non l'ha rifiutato |
 | `blocking_zones` | le zone che l'hanno bloccato, ognuna con `zone_id`, `zone_name`, `status` (`not_ready`, `alarmed`, `short` o `tamper`) e `areas` (per nome) |
 | `message` | una descrizione, sempre in inglese, qualunque sia la lingua di Home Assistant |

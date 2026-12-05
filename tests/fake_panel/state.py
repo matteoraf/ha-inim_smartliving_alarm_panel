@@ -628,12 +628,16 @@ class PanelState:
         return c.RESULT_OK
 
     def execute_reset(self, payload: bytes) -> int:
-        """Register 0x2008: PIN + 16-bit area mask."""
+        """Register 0x2008: PIN + 16-bit area mask.
+
+        Only the areas the code may use are reset; with none of them in the
+        mask the command is refused.
+        """
         code = self._code_index(payload[0:6])
         if code is None:
             return c.RESULT_INVALID_CODE
-        areas = int.from_bytes(payload[6:8], "little")
-        if areas & ~self._code_area_mask(code):
+        areas = int.from_bytes(payload[6:8], "little") & self._code_area_mask(code)
+        if not areas:
             return c.RESULT_OPEN_ZONES  # "code not enabled" for this command
         self._reset_areas(areas, code)
         return c.RESULT_OK
@@ -665,6 +669,8 @@ class PanelState:
         if second and self.terminal_types[terminal] != c.TERMINAL_DOUBLE:
             return c.RESULT_DOUBLE_ZONE
         zone = terminal + (self.layout.terminals if second else 0)
+        if not self.zone_areas[zone] & self._code_area_mask(code):
+            return c.RESULT_NO_AREAS
         exclude = action == 1
         if self.zone_included[zone] != exclude:
             return c.RESULT_ALREADY_IN_STATE
@@ -718,16 +724,25 @@ class PanelState:
         return c.RESULT_OK
 
     def execute_scenario(self, payload: bytes) -> int:
-        """Register 0x200A: PIN + scenario number."""
+        """Register 0x200A: PIN + scenario number.
+
+        Areas the code may not use are left as they are; a scenario that
+        changes areas, none of them the code's, is refused.
+        """
         code = self._code_index(payload[0:6])
         if code is None:
             return c.RESULT_INVALID_CODE
         scenario = payload[6]
         if scenario >= c.NUM_SCENARIOS:
             return c.RESULT_CODE_NOT_ENABLED
-        actions = self._scenario_actions(self.scenario_records[scenario])
         allowed = self._code_area_mask(code)
-        if any(not allowed >> (area - 1) & 1 for area in actions):
+        programmed = self._scenario_actions(self.scenario_records[scenario])
+        actions = {
+            area: action
+            for area, action in programmed.items()
+            if allowed >> (area - 1) & 1
+        }
+        if programmed and not actions:
             return c.RESULT_CODE_NOT_ENABLED
         if any(
             action != c.MODE_DISARMED and self._blocks_arming(area)

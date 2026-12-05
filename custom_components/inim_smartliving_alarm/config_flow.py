@@ -86,6 +86,8 @@ from .selection import (
     available_thermostats,
     mapped_scenarios,
     numbers,
+    operable_areas,
+    operable_scenarios,
     output_label,
     outputs_shown,
     panel_config,
@@ -103,7 +105,7 @@ from .stored_config import (
 )
 from .thermostats import with_new_keypads
 from .transport.base import TransportError
-from .user_code import user_code_placeholders
+from .user_code import stored_user_areas_placeholder, user_code_placeholders
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -547,6 +549,7 @@ class InimAlarmConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     CONF_PANEL_NAME, DEFAULT_PANEL_NAME
                 ),
                 **peripheral_placeholders(config),
+                **stored_user_areas_placeholder(config),
             },
         )
 
@@ -559,9 +562,12 @@ class InimAlarmConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         initial_config_data = self._flow_data[DATA_INITIAL_PANEL_CONFIG]
         selection = self._flow_data["selection"]
 
-        # Modes can be mapped to the imported scenarios only
+        # Modes can be mapped to the imported scenarios that change one of
+        # the user code's areas only
         scenario_choices = _scenario_choices(
-            initial_config_data, selection[CONF_SCENARIOS], await async_texts(self.hass)
+            initial_config_data,
+            operable_scenarios(initial_config_data, selection[CONF_SCENARIOS]),
+            await async_texts(self.hass),
         )
 
         if user_input is not None:
@@ -939,13 +945,14 @@ class InimAlarmOptionsFlowHandler(config_entries.OptionsFlow):
 
         One select per area, named by its number and label; "Use the
         default" follows the general "Area switches default arm mode" option. Only
-        areas set otherwise are stored, and only imported ones.
+        areas set otherwise are stored, and only imported ones the user code
+        may operate (the switches of the others refuse).
         """
         config = self.initial_panel_config
         options = self.config_entry.options
         fields = {
             f"{number} - {area_label(config, number)}": number
-            for number in selected(options, config, CONF_AREAS)
+            for number in operable_areas(config, selected(options, config, CONF_AREAS))
         }
         if user_input is not None:
             modes = {
@@ -992,7 +999,10 @@ class InimAlarmOptionsFlowHandler(config_entries.OptionsFlow):
         """
         config = self.initial_panel_config
         errors: dict[str, str] = {}
-        placeholders = peripheral_placeholders(config)
+        placeholders = {
+            **peripheral_placeholders(config),
+            **stored_user_areas_placeholder(config),
+        }
         options = self.config_entry.options
         if user_input is not None:
             chosen = _chosen_items(user_input)
@@ -1100,12 +1110,19 @@ class InimAlarmOptionsFlowHandler(config_entries.OptionsFlow):
                     _LOGGER.info("PIN changed for %s", entry.title)
                 return self.async_create_entry(title="", data=options)
 
-        # Modes can be mapped to the imported scenarios only
+        # Modes can be mapped to the imported scenarios that change one of
+        # the user code's areas only; a scenario mapped already stays listed
+        mapped = set(mapped_scenarios(self.config_entry.options).values())
         scenario_choices = _scenario_choices(
             self.initial_panel_config,
-            selected(
-                self.config_entry.options, self.initial_panel_config, CONF_SCENARIOS
-            ),
+            [
+                number
+                for number in selected(
+                    self.config_entry.options, self.initial_panel_config, CONF_SCENARIOS
+                )
+                if number in mapped
+                or operable_scenarios(self.initial_panel_config, [number])
+            ],
             await async_texts(self.hass),
         )
 

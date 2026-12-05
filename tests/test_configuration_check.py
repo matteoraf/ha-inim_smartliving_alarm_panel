@@ -6,7 +6,7 @@ import logging
 from typing import Any
 from unittest.mock import patch
 
-from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntry, ConfigEntryState
 from homeassistant.core import HassJob, HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import issue_registry as ir
@@ -166,6 +166,35 @@ async def test_outputs_of_a_pin_that_matches_no_code_are_not_a_change(
     check = coordinator.config_check
     assert await check.async_check(CheckTrigger.WEEKLY) is CheckResult.SAME
     assert changed_issue(hass, entry) is None
+
+
+async def test_user_code_change_raises_the_issue(
+    hass: HomeAssistant, entry: ConfigEntry, panel: FakePanel, not_recent: list[float]
+) -> None:
+    """The user code's areas changed on the panel: the check looks the PIN up
+    again and names the user code's permissions; the live code follows."""
+    record = panel.state.code_records[0]
+    panel.state.code_records[0] = (0x007F).to_bytes(2, "little") + record[2:]
+    coordinator = coordinator_of(hass, entry)
+    check = coordinator.config_check
+    assert await check.async_check(CheckTrigger.WEEKLY) is CheckResult.CHANGED
+    issue = changed_issue(hass, entry)
+    assert issue is not None
+    assert issue.translation_placeholders["changes"] == "the user code's permissions"
+    assert check.last["changed"] == ["user_code_record"]
+    assert coordinator.panel.user_areas == frozenset(range(1, 8))
+
+
+async def test_pin_that_matches_no_code_asks_for_it(
+    hass: HomeAssistant, entry: ConfigEntry, panel: FakePanel, not_recent: list[float]
+) -> None:
+    """The check finds the PIN matches no code: no repair, the PIN is asked."""
+    panel.state.pins[0] = "2468"
+    check = coordinator_of(hass, entry).config_check
+    assert await check.async_check(CheckTrigger.WEEKLY) is CheckResult.SAME
+    await hass.async_block_till_done()
+    assert changed_issue(hass, entry) is None
+    assert entry.async_get_active_flows(hass, {SOURCE_REAUTH})
 
 
 async def test_changes_in_italian(

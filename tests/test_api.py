@@ -352,3 +352,73 @@ async def test_over_smartlan_g(socket_enabled: None) -> None:
         await fake.stop()
     assert fake.protocol_errors == []
     assert transport.connections_opened == 1
+
+
+async def test_configuration_looks_the_pin_up_again(
+    make_panel, fake_panel: FakePanel, caplog: pytest.LogCaptureFixture
+) -> None:
+    """read_configuration holds the user code's record; once the panel is
+    identified it looks the PIN up again, so a change to the code is seen."""
+    caplog.set_level(logging.DEBUG, logger="custom_components.inim_smartliving_alarm")
+    table = range(SL1050.pin_table, SL1050.pin_table + SL1050.pin_table_length)
+
+    def lookups() -> int:
+        return len([r for r in fake_panel.requests if r.address == table.start])
+
+    panel = make_panel()
+    fake_panel.requests.clear()
+    config = await panel.read_configuration()
+    assert lookups() == 1  # the identification's own lookup only
+    assert config.user_code_record == fake_panel.state.code_records[0]
+
+    record = fake_panel.state.code_records[0]
+    fake_panel.state.code_records[0] = (0x007F).to_bytes(2, "little") + record[2:]
+    fake_panel.requests.clear()
+    config = await panel.read_configuration()
+    assert lookups() == 1
+    assert config.user_code_record[0:2] == b"\x7f\x00"
+    assert panel.user_areas == frozenset(range(1, 8))
+    # The PIN table by size only: never PIN 1234 as stored in it
+    assert "<- 251 bytes, not logged" in caplog.text
+    assert "01 02 03 04 ff ff" not in caplog.text
+
+    # A PIN that no longer matches: an empty record
+    fake_panel.state.pins[0] = "2468"
+    config = await panel.read_configuration()
+    assert config.user_code_record == b""
+    assert not panel.user_code_found
+
+
+async def test_fake_panel_rules_for_a_code_with_some_areas(
+    make_panel, fake_panel: FakePanel
+) -> None:
+    """Code 2 (areas 1-7): reset and scenarios act on its areas only, and
+    are refused with none in common; a zone in none of its areas is not
+    bypassed (result 7)."""
+    state = fake_panel.state
+    panel = make_panel("4321")
+
+    state.area_alarm_memory = 1 << 1 | 1 << 8  # areas 2 and 9
+    assert (await panel.reset_alarm_memory(frozenset({2, 9}))).ok
+    assert state.area_alarm_memory == 1 << 8
+    result = await panel.reset_alarm_memory(frozenset({9}))
+    assert result.reason == "code_not_enabled"
+
+    state.zone_areas[32] = 1 << 8  # zone 33: area 9 only
+    result = await panel.bypass_zone(32, bypass=True)
+    assert (result.code, result.reason) == (7, "no_areas")
+    assert state.zone_included[32]
+
+    def record(modes: dict[int, int]) -> bytes:
+        data = bytearray(c.SCENARIO_RECORD_LENGTH)
+        for area, mode in modes.items():
+            data[(area - 1) // 2] |= mode << (4 * ((area - 1) % 2))
+        return bytes(data)
+
+    state.scenario_records[5] = record({1: c.MODE_AWAY, 9: c.MODE_AWAY})
+    state.scenario_records[4] = record({9: c.MODE_AWAY})
+    state.scenario_records[6] = record({})
+    assert (await panel.activate_scenario(5, check_ready=False)).ok
+    assert state.armed_areas() == [1]
+    assert not (await panel.activate_scenario(4, check_ready=False)).ok
+    assert (await panel.activate_scenario(6, check_ready=False)).ok

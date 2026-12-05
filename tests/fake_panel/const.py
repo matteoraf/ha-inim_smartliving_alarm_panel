@@ -180,6 +180,7 @@ RESULT_NULL_TERMINAL = 5
 RESULT_NOT_ENABLED = 6  # zone cannot be bypassed / output not enabled
 RESULT_DOUBLE_ZONE = 8
 RESULT_OUTPUT_LOCKED = 7  # output: its areas are armed
+RESULT_NO_AREAS = 7  # bypass: none of the zone's areas is the code's
 
 # Event codes (bits 0-6 of the last byte of a 9-byte event record)
 EVENT_ZONE_ALARM = 0

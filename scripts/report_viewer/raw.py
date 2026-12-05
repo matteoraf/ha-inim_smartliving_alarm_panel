@@ -186,7 +186,7 @@ def _plain(value: Any) -> str:
             + "}"
         )
     if isinstance(value, Enum):
-        return value.name.lower()
+        return (value.name or str(value.value)).lower()
     if isinstance(value, (set, frozenset)):
         return "[" + ", ".join(_plain(v) for v in sorted(value)) + "]"
     if isinstance(value, (list, tuple)):

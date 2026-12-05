@@ -350,7 +350,9 @@ class PanelUserCodeSensor(SensorEntity):
     """The user code the PIN belongs to: its name, never the PIN.
 
     Unknown if the PIN matches no user code (commands are refused then).
-    The attributes give its number, the areas it controls and its type.
+    The attributes give its number, the areas it controls, its type, the
+    timer it works with only while that timer is on, and the outputs it may
+    switch.
     Static: checked again when the integration reloads.
     """
 
@@ -375,6 +377,8 @@ class PanelUserCodeSensor(SensorEntity):
             "number": info.number if info else None,
             "areas": info.areas if info else [],
             "type": info.code_type if info else None,
+            "timer": info.timer if info else None,
+            "outputs": (info.outputs or []) if info else [],
         }
 
     @property

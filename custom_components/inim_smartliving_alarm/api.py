@@ -295,6 +295,9 @@ class PanelConfiguration:
     user_output_mask: bytes
     # Extra output options (L + 3 bytes); empty where the address is not known
     extra_output_options: bytes
+    # The record of the PIN's user code, without its PIN (empty if the PIN
+    # matches none)
+    user_code_record: bytes = b""
 
 
 @dataclass(slots=True)
@@ -612,6 +615,7 @@ class SmartLivingPanel:
         self.user_code_index: int | None = None
         self.user_code: UserCode | None = None
         self._user_output_mask = b""
+        self._user_code_record = b""
         # The state flags are read only from models with a profile: other
         # firmware may lay out the faults register differently
         self.reads_panel_state = False
@@ -732,7 +736,7 @@ class SmartLivingPanel:
         index = find_code_index(table, self._pin, model)
         del table
         code = None
-        output_mask = b""
+        output_mask = record = b""
         if index is None:
             areas = frozenset(range(1, model.areas + 1))
         else:
@@ -745,6 +749,7 @@ class SmartLivingPanel:
             output_mask = code_output_mask(record, model)
         self._user_areas = areas
         self._user_output_mask = output_mask
+        self._user_code_record = record
         self.user_code_found = index is not None
         self.user_code_index, self.user_code = index, code
 
@@ -767,11 +772,19 @@ class SmartLivingPanel:
     async def read_configuration(self) -> PanelConfiguration:
         """Read labels, enabled peripherals, terminals, zones and scenarios.
 
-        Raises ProgrammingModeError if the panel is in programming mode
-        before or after the reads, as the configuration may be changing.
+        The PIN is looked up again (as when the panel is identified, which
+        a first session does already), so that the configuration holds the
+        current record of its user code. Raises ProgrammingModeError if the
+        panel is in programming mode before or after the reads, as the
+        configuration may be changing.
         """
         async with self.transport.session() as session:
+            identified = self._model is not None
             model = await self._identify(session)
+            if identified:
+                await self._find_user_code(session, model)
+                if self.user_code_found:
+                    self.pin_refused = False
             await self._check_not_programming(session)
             pointers = await session.read_ram(reg.LABELS_AREAS, _LABEL_POINTERS_LENGTH)
 
@@ -868,6 +881,7 @@ class SmartLivingPanel:
             fixed_output_records=fixed_outputs,
             user_output_mask=self._user_output_mask,
             extra_output_options=extra_output_options,
+            user_code_record=self._user_code_record,
         )
 
     # ------------------------------------------------------------------ status
