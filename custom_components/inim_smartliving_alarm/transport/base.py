@@ -7,6 +7,12 @@ it may also accept a connection and close it at once. So the transport
 keeps one connection, replaces it before it can go idle, pauses briefly
 before reconnecting (also when another transport for the same board closed), and repeats a read once if its connection was lost.
 
+The board may also read a request and never answer it, while a new
+connection is answered at once. A read waits a shorter time for its reply
+than a write, and a read left without a reply is repeated once, on a new
+connection. A write is never repeated: a command whose acknowledgement was
+lost may have been carried out.
+
 While another client holds the SmartLAN/SI board's only connection, the
 board ignores a new one: the attempt times out. When the board is shared
 with other clients, a brief connect (one attempt, a short timeout) lets a
@@ -48,7 +54,11 @@ _LOGGER = logging.getLogger(__name__)
 
 CONNECT_TIMEOUT = 5.0
 CONNECT_ATTEMPTS = 3
-REPLY_TIMEOUT = 5.0
+REPLY_TIMEOUT = 5.0  # for the acknowledgement of a write
+# For the reply of a read: replies come in milliseconds, and in about 2 s at
+# the slowest (right after a new connection); one that has not come by then
+# does not come, and the read is repeated on a new connection
+READ_REPLY_TIMEOUT = 3.0
 RECONNECT_PAUSE = 0.15  # after a close, before the next connection attempt
 IDLE_RECONNECT = (
     5.0  # replace a connection idle for longer (the board drops it at ~6.7 s)
@@ -151,6 +161,8 @@ class TransportStats:
         """Start from zero."""
         self.started = time.time()
         self.counters: Counter[str] = Counter()
+        # Shown at zero too: a report then tells that no read was repeated
+        self.counters["reads_repeated_after_timeout"] = 0
         self.command_results: Counter[str] = Counter()
         self._round_trips: deque[float] = deque(maxlen=200)  # seconds
         self._connect_times: deque[float] = deque(maxlen=50)
@@ -257,31 +269,44 @@ class Session:
         """Send a read request and return the checked data.
 
         A read is repeated once on a new connection if the connection was
-        lost; it is not repeated after a timeout. The reply of a sensitive
-        read (such as the PIN table) is never logged.
+        lost or no reply came within the read reply timeout. The reply of a
+        sensitive read (such as the PIN table) is never logged.
         """
-        with_checksum = self._transport.reply_checksum
+        transport = self._transport
+        with_checksum = transport.reply_checksum
         for attempt in (1, 2):
             try:
-                reply = await self._transport.exchange(
+                reply = await transport.exchange(
                     frame,
                     length + 1 if with_checksum else length,
                     log_reply=not sensitive,
+                    reply_timeout=transport.read_reply_timeout,
                 )
             except ConnectionLost:
                 if attempt == 2:
                     raise
-                self._transport.stats.counters["repeated_reads"] += 1
+                transport.stats.counters["repeated_reads"] += 1
                 _LOGGER.debug("Connection lost during a read; repeating it")
+                continue
+            except ReplyTimeout:
+                if attempt == 2:
+                    raise
+                # exchange() closed the connection: a late reply to this
+                # request can never be read as the reply to the repeat
+                transport.stats.counters["reads_repeated_after_timeout"] += 1
+                _LOGGER.debug(
+                    "No reply within %g s; repeating the read on a new connection",
+                    transport.read_reply_timeout,
+                )
                 continue
             try:
                 if with_checksum:
                     return parse_read_reply(reply, length)
                 return parse_plain_read_reply(reply, length)
             except ProtocolError:
-                self._transport.stats.counters["checksum_errors"] += 1
-                self._transport.stats.error("checksum_error")
-                await self._transport.disconnect()  # do not reuse an out-of-step link
+                transport.stats.counters["checksum_errors"] += 1
+                transport.stats.error("checksum_error")
+                await transport.disconnect()  # do not reuse an out-of-step link
                 raise
         raise AssertionError("unreachable")
 
@@ -366,15 +391,21 @@ class PanelTransport:
         connect_timeout: float = CONNECT_TIMEOUT,
         connect_attempts: int = CONNECT_ATTEMPTS,
         reply_timeout: float = REPLY_TIMEOUT,
+        read_reply_timeout: float = READ_REPLY_TIMEOUT,
         reconnect_pause: float = RECONNECT_PAUSE,
         idle_reconnect: float = IDLE_RECONNECT,
     ) -> None:
-        """Set up the transport; nothing connects until the first request."""
+        """Set up the transport; nothing connects until the first request.
+
+        reply_timeout is the wait for a write's acknowledgement,
+        read_reply_timeout the wait for a read's reply.
+        """
         self.host = host
         self.port = port
         self.connect_timeout = connect_timeout
         self.connect_attempts = connect_attempts
         self.reply_timeout = reply_timeout
+        self.read_reply_timeout = read_reply_timeout
         self.reconnect_pause = reconnect_pause
         self.idle_reconnect = idle_reconnect
         # Shared with other clients: one connection attempt with a short
@@ -452,10 +483,17 @@ class PanelTransport:
     # ------------------------------------------------- with the lock held
 
     async def exchange(
-        self, data: bytes, reply_length: int, *, log_reply: bool = True
+        self,
+        data: bytes,
+        reply_length: int,
+        *,
+        log_reply: bool = True,
+        reply_timeout: float | None = None,
     ) -> bytes:
         """Send bytes and read a reply of known length (lock must be held).
 
+        The reply is awaited for reply_timeout seconds (default: the
+        transport's reply_timeout).
         At debug level the request is logged with the PIN masked, and the
         reply unless log_reply is False.
         """
@@ -469,7 +507,8 @@ class PanelTransport:
             self._writer.write(self._encode(data))
             await self._writer.drain()
             reply = await asyncio.wait_for(
-                self._read_reply(self._reader, reply_length), self.reply_timeout
+                self._read_reply(self._reader, reply_length),
+                self.reply_timeout if reply_timeout is None else reply_timeout,
             )
         except TimeoutError as err:
             self._record(data, sent, "timeout")

@@ -70,6 +70,55 @@ async def test_entities_unavailable_while_polls_fail(
     assert state_of(hass, entry, ALARM_PANEL) != STATE_UNAVAILABLE
 
 
+async def test_one_lost_reply_keeps_the_entities_available(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    panel: FakePanel,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A request the board reads and never answers is repeated: the poll
+    goes through, a little later, with nothing logged above debug."""
+    coordinator = hass.data[DOMAIN][entry.entry_id][DATA_COORDINATOR]
+    transport = coordinator.panel.transport
+    transport.read_reply_timeout = 0.2
+    panel.drop_replies = 1
+    caplog.clear()
+    with caplog.at_level(logging.INFO):
+        await refresh(hass, entry)
+    assert panel.drop_replies == 0  # the reply was lost
+    assert coordinator.last_update_success is True
+    assert state_of(hass, entry, ALARM_PANEL) != STATE_UNAVAILABLE
+    assert transport.stats.counters["reads_repeated_after_timeout"] == 1
+    assert not [r for r in caplog.records if r.levelno >= logging.INFO]
+
+
+async def test_two_lost_replies_in_a_row_make_the_entities_unavailable(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    panel: FakePanel,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """When the repeat is left without a reply too, the poll fails as before."""
+    coordinator = hass.data[DOMAIN][entry.entry_id][DATA_COORDINATOR]
+    coordinator.panel.transport.read_reply_timeout = 0.2
+    panel.drop_replies = 2
+    caplog.clear()
+    await refresh(hass, entry)
+    assert coordinator.last_update_success is False
+    assert state_of(hass, entry, ALARM_PANEL) == STATE_UNAVAILABLE
+    errors = [
+        record.getMessage()
+        for record in caplog.records
+        if record.name.endswith(".coordinator") and record.levelno >= logging.ERROR
+    ]
+    assert len(errors) == 1
+    assert errors[0].startswith("Error fetching")
+
+    await refresh(hass, entry)
+    assert coordinator.last_update_success is True
+    assert state_of(hass, entry, ALARM_PANEL) != STATE_UNAVAILABLE
+
+
 async def test_failed_platform_setup_keeps_nothing(
     hass: HomeAssistant, entry: ConfigEntry, panel: FakePanel
 ) -> None:

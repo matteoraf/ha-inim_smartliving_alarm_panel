@@ -139,6 +139,12 @@ L'integrazione controlla poi se la programmazione della centrale corrisponde anc
 *   Controlla che il PIN sia un PIN utente valido della centrale, con le aree che vuoi comandare. La configurazione e **Riconfigura** rifiutano un PIN che non corrisponde a nessun codice utente. Quando il PIN salvato non corrisponde più a nessuno, Home Assistant chiede il PIN attuale (vedi [Quando il PIN non viene più accettato](setup.md#reauthentication)); puoi anche cambiarlo con **Riconfigura** (vedi [Cambiare i dati di connessione](setup.md#changing-the-connection-details-reconfigure)).
 *   **L'inserimento viene rifiutato perché ci sono zone non pronte**: chiudi o escludi le zone che il messaggio elenca, oppure imposta **Quando le zone non sono pronte** su *Inserisci comunque e avvisa* (o usa `force: true` in un'azione). Vedi [Zone non pronte](actions-events.md#zones-not-ready).
 
+### Entità non disponibili per un momento { #entities-briefly-unavailable }
+
+In alcune occasioni una scheda SmartLAN legge una richiesta e non risponde, mentre a una nuova connessione risponde subito. L'integrazione aspetta 3 secondi la risposta a una lettura, poi invia la lettura un'altra volta su una nuova connessione. Quella lettura arriva così con circa 3-4 secondi di ritardo e le entità restano disponibili; nel log non compare nulla sopra il livello debug. In un [log di debug](#debug-log) ogni lettura ripetuta compare come *No reply within 3 s; repeating the read on a new connection*, e il [report di sistema](system-report.md) le conta nelle sue statistiche di connessione (`reads_repeated_after_timeout`).
+
+Le entità vengono ancora mostrate come non disponibili quando nemmeno la lettura ripetuta riceve risposta, o quando non si riesce ad aprire una connessione: la scheda è allora irraggiungibile e il log lo dice come sempre (vedi [Connessione impossibile](#cannot-connect)). Un comando non viene mai inviato due volte: se la sua conferma non arriva entro 5 secondi viene segnalato come non riuscito, e la lettura successiva mostra se la centrale lo ha eseguito.
+
 ### Entità mancanti o non aggiornate { #entities-missing-or-not-updating }
 
 *   Controlla i log di Home Assistant (**Impostazioni** → **Sistema** → **Registri**) per gli errori dell'integrazione `inim_smartliving_alarm`.

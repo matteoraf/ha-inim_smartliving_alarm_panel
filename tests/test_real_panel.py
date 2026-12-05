@@ -140,7 +140,13 @@ ProxyFactory = Callable[[WriteGuard | None], Awaitable[PanelProxy]]
 
 def client_for(host: str, port: int, pin: str) -> SmartLivingPanel:
     """A panel that waits as long as the proxy may take to reach the panel."""
-    return create_panel(host, port, pin, reply_timeout=REPLY_TIMEOUT)
+    return create_panel(
+        host,
+        port,
+        pin,
+        reply_timeout=REPLY_TIMEOUT,
+        read_reply_timeout=REPLY_TIMEOUT,
+    )
 
 
 async def read_status(client: SmartLivingPanel) -> PanelStatus | None:

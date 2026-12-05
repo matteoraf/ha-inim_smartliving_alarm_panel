@@ -419,7 +419,7 @@ async def fake() -> AsyncGenerator[FakePanel]:
 
 @pytest.fixture
 async def api(fake: FakePanel) -> AsyncGenerator[SmartLivingPanel]:
-    panel = create_panel(fake.host, fake.port, "1234", reply_timeout=0.3)
+    panel = create_panel(fake.host, fake.port, "1234", read_reply_timeout=0.3)
     yield panel
     await panel.close()
 
@@ -1041,7 +1041,7 @@ async def test_unanswered_keypad_stays_available_for_the_rest(
     """A keypad that stops answering: its temperature unknown, logged once,
     left out of the next read; everything else stays available."""
     entry = await add_with_thermostats(hass, thermostats_fake)
-    hass.data[DOMAIN][entry.entry_id][DATA_PANEL].transport.reply_timeout = 0.2
+    hass.data[DOMAIN][entry.entry_id][DATA_PANEL].transport.read_reply_timeout = 0.2
     thermostats_fake.state.silent_keypads = {0}
     with caplog.at_level(logging.WARNING):
         await refresh(hass, entry)
@@ -1060,8 +1060,9 @@ async def test_unanswered_keypad_stays_available_for_the_rest(
         for r in thermostats_fake.requests
         if r.space == "peripheral" and r.instance == 0
     ]
-    # The check and the first read at setup, the first refresh here
-    assert len(asked) == 3
+    # The check and the first read at setup, the first refresh here (left
+    # without a reply, so asked again once)
+    assert len(asked) == 4
     thermostats_fake.state.silent_keypads = set()
     with caplog.at_level(logging.INFO):
         await refresh(hass, entry)
@@ -1312,7 +1313,7 @@ async def test_check_lets_the_reads_through(
     thermostats_fake.state.silent_keypads = {2, 3, 4}
     entry = await add_with_thermostats(hass, thermostats_fake, [1])
     coordinator = hass.data[DOMAIN][entry.entry_id][DATA_COORDINATOR]
-    coordinator.panel.transport.reply_timeout = 0.3
+    coordinator.panel.transport.read_reply_timeout = 0.3
     check = asyncio.create_task(coordinator.async_probe_thermostats([2, 3, 4]))
     await asyncio.sleep(0.1)
     await coordinator.async_refresh()
