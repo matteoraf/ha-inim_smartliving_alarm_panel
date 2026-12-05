@@ -8,33 +8,54 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
 )
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from .attribute_values import zone_programming_attributes
 from .const import (
-    CONF_LIMIT_AREAS,
-    CONF_LIMIT_SCENARIOS,
-    CONF_LIMIT_ZONES,
+    CONF_AREAS,
     CONF_PANEL_NAME,
+    CONF_SCENARIOS,
+    CONF_ZONES,
     DATA_COORDINATOR,
     DATA_INITIAL_PANEL_CONFIG,
-    DEFAULT_LIMIT_AREAS,
-    DEFAULT_LIMIT_SCENARIOS,
-    DEFAULT_LIMIT_ZONES,
     DEFAULT_PANEL_NAME,
     DOMAIN,
-    KEY_INIT_AREA_NAMES,
-    KEY_INIT_AREAS,
-    KEY_INIT_SCENARIO_NAMES,
-    KEY_INIT_SCENARIOS,
-    KEY_INIT_ZONE_NAMES,
-    KEY_INIT_ZONES,
     KEY_INIT_ZONES_CONFIG,
     KEY_INIT_ZONES_CONFIG_DETAILED,
+    KEY_LIVE_ALARM_AREAS_LIST,
+    KEY_LIVE_AREAS_STATUS,
+    KEY_LIVE_PANEL_PROGRAMMING,
+    KEY_LIVE_TAMPER_AREAS_LIST,
+    KEY_LIVE_TAMPER_MEMORY_AREAS_LIST,
+    KEY_LIVE_TRIGGERED_AREAS_LIST,
+    KEY_LIVE_ZONE_STATUSES_MAP,
+    KEY_LIVE_ZONE_TAMPER_MEMORY_STATUSES_MAP,
+    KEY_LIVE_ZONE_TEST_STATUSES_MAP,
     KEY_LIVE_ZONE_TRIGGERED_STATUSES_MAP,
+    KEY_LIVE_ZONES_EXCLUDED_STATUS,
+    KEY_LIVE_ZONES_STATUS,
     KEY_LIVE_ZONES_TRIGGERED_STATUS,
+    ZONE_TAMPER_STATES,
+)
+from .legacy import zones_to_create
+from .protocol.config import (
+    Balancing,
+    SensorKind,
+    Terminal,
+    ZoneConfig,
+)
+from .readiness import panel_refuses_not_ready
+from .selection import (
+    area_label,
+    scenario_label,
+    selected,
+    terminal_records,
+    zone_names,
+    zone_records,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -60,28 +81,7 @@ async def async_setup_entry(
     # Get user-defined panel name
     panel_display_name = entry.data.get(CONF_PANEL_NAME, DEFAULT_PANEL_NAME)
 
-    # Get user-defined limits (from options first, then data, then default)
-    limit_zones = entry.options.get(
-        CONF_LIMIT_ZONES, entry.data.get(CONF_LIMIT_ZONES, DEFAULT_LIMIT_ZONES)
-    )
-    limit_areas = entry.options.get(
-        CONF_LIMIT_AREAS, entry.data.get(CONF_LIMIT_AREAS, DEFAULT_LIMIT_AREAS)
-    )
-    limit_scenarios = entry.options.get(
-        CONF_LIMIT_SCENARIOS,
-        entry.data.get(CONF_LIMIT_SCENARIOS, DEFAULT_LIMIT_SCENARIOS),
-    )
-
-    scenario_data = initial_panel_config.get(KEY_INIT_SCENARIOS, {})
-    all_scenario_names = (
-        scenario_data.get(KEY_INIT_SCENARIO_NAMES, []) if scenario_data else []
-    )
-
-    area_data = initial_panel_config.get(KEY_INIT_AREAS, {})
-    all_area_names = area_data.get(KEY_INIT_AREA_NAMES, []) if area_data else []
-
-    zone_data = initial_panel_config.get(KEY_INIT_ZONES, {})
-    all_zone_names = zone_data.get(KEY_INIT_ZONE_NAMES, []) if zone_data else []
+    all_zone_names = zone_names(initial_panel_config)
 
     zone_configurations_data = initial_panel_config.get(KEY_INIT_ZONES_CONFIG, {})
     detailed_zone_configs = (
@@ -91,77 +91,90 @@ async def async_setup_entry(
     )
 
     binary_sensors_to_add = []
+    # The zone and terminal records, decoded from the stored configuration
+    records = zone_records(initial_panel_config)
+    terminals = terminal_records(initial_panel_config)
 
-    num_zones_to_create = min(len(all_zone_names), limit_zones)
-    _LOGGER.debug(
-        "Setting up %s Zone Binary Sensors (Limit: %s, Available: %s)",
-        num_zones_to_create,
-        limit_zones,
-        len(all_zone_names),
+    zones = zones_to_create(
+        all_zone_names,
+        detailed_zone_configs,
+        selected(entry.options, initial_panel_config, CONF_ZONES),
     )
-    for i in range(num_zones_to_create):
-        zone_name = (
-            all_zone_names[i]
-            if i < len(all_zone_names) and all_zone_names[i]
-            else f"Zone {i + 1}"
-        )
-        zone_config_detail = next(
-            (zc for zc in detailed_zone_configs if zc.get("zone_index") == i), None
-        )
+    _LOGGER.debug("Setting up binary sensors for %s zones", len(zones))
+    for zone_index, zone_name, zone_config_detail in zones:
         binary_sensors_to_add.append(
             InimZoneBinarySensor(
                 coordinator,
                 entry,
                 panel_display_name,
                 system_info,
-                i,
+                zone_index,
                 zone_name,
                 zone_config_detail,
+                *_zone_programming(records, terminals, zone_index),
             )
         )
-        # Add the new sensor for "triggered" status
-        binary_sensors_to_add.append(
-            InimZoneTriggeredBinarySensor(
+        binary_sensors_to_add.extend(
+            sensor_class(
                 coordinator,
                 entry,
                 panel_display_name,
                 system_info,
-                i,
+                zone_index,
                 zone_name,
             )
-        )
-
-    num_areas_to_create = min(len(all_area_names), limit_areas)
-    _LOGGER.debug(
-        "Setting up %s Area Triggered Binary Sensors (Limit: %s, Available: %s)",
-        num_areas_to_create,
-        limit_areas,
-        len(all_area_names),
-    )
-    for i in range(num_areas_to_create):
-        area_name = all_area_names[i] if all_area_names[i] else f"Area {i + 1}"
-        binary_sensors_to_add.append(
-            InimAreaTriggeredBinarySensor(
-                coordinator, entry, panel_display_name, system_info, i + 1, area_name
+            for sensor_class in (
+                InimZoneTriggeredBinarySensor,
+                InimZoneTamperBinarySensor,
             )
         )
 
-    num_scenarios_to_create = min(len(all_scenario_names), limit_scenarios)
+    areas = selected(entry.options, initial_panel_config, CONF_AREAS)
     _LOGGER.debug(
-        "Setting up %s Scenario Active Binary Sensors (Limit: %s, Available: %s)",
-        num_scenarios_to_create,
-        limit_scenarios,
-        len(all_scenario_names),
+        "Setting up alarm, tamper and alarm memory binary sensors for areas %s",
+        areas,
     )
-    for i in range(num_scenarios_to_create):
-        scenario_name = (
-            all_scenario_names[i] if all_scenario_names[i] else f"Scenario {i + 1}"
+    for area in areas:
+        area_name = area_label(initial_panel_config, area)
+        binary_sensors_to_add.extend(
+            sensor_class(
+                coordinator, entry, panel_display_name, system_info, area, area_name
+            )
+            for sensor_class in (
+                InimAreaAlarmMemoryBinarySensor,
+                InimAreaAlarmBinarySensor,
+                InimAreaTamperBinarySensor,
+            )
         )
+
+    scenarios = selected(entry.options, initial_panel_config, CONF_SCENARIOS)
+    _LOGGER.debug("Setting up scenario active binary sensors for %s", scenarios)
+    for number in scenarios:
         binary_sensors_to_add.append(
             InimSpecificScenarioActiveBinarySensor(
-                coordinator, entry, panel_display_name, system_info, i, scenario_name
+                coordinator,
+                entry,
+                panel_display_name,
+                system_info,
+                number - 1,
+                scenario_label(initial_panel_config, number),
             )
         )
+
+    binary_sensors_to_add.append(
+        InimProgrammingModeBinarySensor(
+            coordinator, entry, panel_display_name, system_info
+        )
+    )
+    binary_sensors_to_add.append(
+        InimRefusesNotReadyBinarySensor(
+            coordinator,
+            entry,
+            panel_display_name,
+            system_info,
+            panel_refuses_not_ready(initial_panel_config),
+        )
+    )
 
     if binary_sensors_to_add:
         async_add_entities(binary_sensors_to_add)
@@ -201,6 +214,55 @@ class BaseInimBinarySensor(CoordinatorEntity, BinarySensorEntity):
             sw_version=self._system_info.get("version", "Unknown"),
         )
 
+    def _zone_value(self, group: str, key: str, default: Any = None) -> Any:
+        """This zone's value in a map of the live status (zone sensors only)."""
+        data = self.coordinator.data or {}
+        values = (data.get(group) or {}).get(key) or {}
+        return values.get(self._zone_id_1_based, default)
+
+    def _zone_flag(self, group: str, key: str) -> bool:
+        return bool(self._zone_value(group, key, False))
+
+
+# Device class from the terminal's programming (a wired zone has no detector
+# type): the sensor kind first, then the balancing
+_KIND_CLASSES = {
+    SensorKind.SHOCK: BinarySensorDeviceClass.VIBRATION,
+    SensorKind.ROLLER_BLIND: BinarySensorDeviceClass.OPENING,
+}
+_BALANCING_CLASSES = {
+    Balancing.NORMALLY_OPEN: BinarySensorDeviceClass.OPENING,
+    Balancing.NORMALLY_CLOSED: BinarySensorDeviceClass.OPENING,
+    Balancing.SINGLE_EOL: BinarySensorDeviceClass.OPENING,
+    Balancing.DOUBLE_EOL: BinarySensorDeviceClass.MOTION,
+}
+
+
+def zone_device_class(terminal: Terminal) -> BinarySensorDeviceClass | None:
+    """A guess from the programming: shock, roller blind, then balancing."""
+    return _KIND_CLASSES.get(terminal.sensor_kind) or _BALANCING_CLASSES.get(
+        terminal.balancing
+    )
+
+
+def _zone_programming(
+    records: list[ZoneConfig] | None,
+    terminals: list[Terminal] | None,
+    zone_index: int,
+) -> tuple[dict[str, Any], BinarySensorDeviceClass | None]:
+    """Attributes and device class of a zone (0-based); empty if unknown."""
+    if not records or not terminals or zone_index >= len(records):
+        return {}, None
+    terminal_index = zone_index % len(terminals)
+    terminal = terminals[terminal_index]
+    attributes = zone_programming_attributes(
+        records[zone_index],
+        terminal,
+        terminal_index,
+        second_zone=zone_index >= len(terminals),
+    )
+    return attributes, zone_device_class(terminal)
+
 
 class InimZoneBinarySensor(BaseInimBinarySensor):
     """Binary sensor for the status of an individual Inim Zone."""
@@ -214,27 +276,24 @@ class InimZoneBinarySensor(BaseInimBinarySensor):
         zone_index_0_based: int,
         zone_name: str,
         zone_config_detail: dict[str, Any] | None,
+        programming: dict[str, Any] | None = None,
+        device_class: BinarySensorDeviceClass | None = None,
     ) -> None:
-        """Initialize the Inim zone status binary sensor."""
+        """Initialize the Inim zone status binary sensor.
+
+        programming: the zone's programming attributes; device_class: the
+        guess from its terminal (see zone_device_class).
+        """
         super().__init__(coordinator, config_entry, panel_display_name, system_info)
         self._zone_index_0_based = zone_index_0_based
         self._zone_id_1_based = zone_index_0_based + 1
         self._zone_name = zone_name
         self._zone_config_detail = zone_config_detail if zone_config_detail else {}
+        self._programming = programming or {}
         self._attr_name = f"Zone {self._zone_id_1_based} ({self._zone_name})"
         self._attr_unique_id = f"{config_entry.entry_id}_zone_{self._zone_id_1_based}"
 
-        # Determine device class based on zone configuration
-        self._attr_device_class = None  # Default to None (no specific device class)
-        if self._zone_config_detail:
-            balancing_type = self._zone_config_detail.get("balancing_type_desc")
-            sensor_type = self._zone_config_detail.get("sensor_type_desc")
-
-            if balancing_type == "Double Balancing" or sensor_type == "Shutter type":
-                self._attr_device_class = BinarySensorDeviceClass.MOTION
-            elif balancing_type in ["Normally Closed", "Normally Open"]:
-                self._attr_device_class = BinarySensorDeviceClass.OPENING
-            # If none of the above, it remains None, which is fine for a generic binary sensor.
+        self._attr_device_class = device_class
 
         self._attr_extra_state_attributes = {}  # Initialize attribute dict
         self._update_state_from_coordinator()  # Initial state and attributes
@@ -269,21 +328,15 @@ class InimZoneBinarySensor(BaseInimBinarySensor):
             "zone_id": self._zone_id_1_based,
             "zone_name": self._zone_name,
             "status_text": current_status_text,
+            "test": self._zone_flag(
+                KEY_LIVE_ZONES_EXCLUDED_STATUS, KEY_LIVE_ZONE_TEST_STATUSES_MAP
+            ),
         }
-        if self._zone_config_detail:
-            for key, value in self._zone_config_detail.items():
-                if (
-                    key
-                    not in [
-                        "zone_index",
-                        "config_part1_hex",
-                        "config_part2_hex",
-                    ]
-                    and not key.startswith("_raw")
-                    and not key.endswith("_val")
-                ):
-                    attr_key = key.replace("_desc", "")
-                    attrs[attr_key] = value
+        # The physical slot comes from the stored terminal map
+        if "internal_index" in self._zone_config_detail:
+            attrs["internal_index"] = self._zone_config_detail["internal_index"]
+        # The zone's programming, decoded from the stored records
+        attrs.update(self._programming)
         return attrs
 
     @property
@@ -293,7 +346,10 @@ class InimZoneBinarySensor(BaseInimBinarySensor):
 
 
 class InimZoneTriggeredBinarySensor(BaseInimBinarySensor):
-    """Binary sensor for the persistent triggered status of an Inim Zone."""
+    """Alarm memory of a zone: on after an alarm until the memory is reset.
+
+    Was the "triggered" sensor; its unique and object IDs are kept.
+    """
 
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
 
@@ -310,7 +366,9 @@ class InimZoneTriggeredBinarySensor(BaseInimBinarySensor):
         super().__init__(coordinator, config_entry, panel_display_name, system_info)
         self._zone_id_1_based = zone_index_0_based + 1
         self._zone_name = zone_name
-        self._attr_name = f"Zone {self._zone_id_1_based} Triggered ({self._zone_name})"
+        self._attr_name = (
+            f"Zone {self._zone_id_1_based} Alarm memory ({self._zone_name})"
+        )
         self._attr_unique_id = (
             f"{config_entry.entry_id}_zone_triggered_{self._zone_id_1_based}"
         )
@@ -343,14 +401,76 @@ class InimZoneTriggeredBinarySensor(BaseInimBinarySensor):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
+        """Return the state attributes, with the terminal's tamper memory."""
+        return {
+            "zone_id": self._zone_id_1_based,
+            "zone_name": self._zone_name,
+            "tamper_memory": self._zone_flag(
+                KEY_LIVE_ZONES_TRIGGERED_STATUS,
+                KEY_LIVE_ZONE_TAMPER_MEMORY_STATUSES_MAP,
+            ),
+        }
+
+
+class InimZoneTamperBinarySensor(BaseInimBinarySensor):
+    """A zone in tamper or short circuit now."""
+
+    _attr_device_class = BinarySensorDeviceClass.TAMPER
+
+    def __init__(
+        self,
+        coordinator: Any,
+        config_entry: ConfigEntry,
+        panel_display_name: str,
+        system_info: dict[str, Any],
+        zone_index_0_based: int,
+        zone_name: str,
+    ) -> None:
+        """Initialize the zone tamper binary sensor."""
+        super().__init__(coordinator, config_entry, panel_display_name, system_info)
+        self._zone_id_1_based = zone_index_0_based + 1
+        self._zone_name = zone_name
+        self._attr_name = f"Zone {self._zone_id_1_based} Tamper ({self._zone_name})"
+        self._attr_unique_id = (
+            f"{config_entry.entry_id}_zone_tamper_{self._zone_id_1_based}"
+        )
+        self._update_state_from_coordinator()
+
+    @property
+    def suggested_object_id(self) -> str | None:
+        """Return a suggested object ID for the entity."""
+        return f"{self._panel_display_name}_zone_{self._zone_id_1_based}_tamper"
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._update_state_from_coordinator()
+        self.async_write_ha_state()
+
+    def _status(self) -> str:
+        return self._zone_value(
+            KEY_LIVE_ZONES_STATUS, KEY_LIVE_ZONE_STATUSES_MAP, "Unknown"
+        )
+
+    def _update_state_from_coordinator(self) -> None:
+        self._attr_is_on = self._status() in ZONE_TAMPER_STATES
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
         """Return the state attributes."""
-        return {"zone_id": self._zone_id_1_based, "zone_name": self._zone_name}
+        return {
+            "zone_id": self._zone_id_1_based,
+            "zone_name": self._zone_name,
+            "status_text": self._status(),
+        }
 
 
-class InimAreaTriggeredBinarySensor(BaseInimBinarySensor):
-    """Binary sensor indicating if an Inim Area is currently triggered."""
+class InimAreaBinarySensor(BaseInimBinarySensor):
+    """On while an area is in one of the area lists of the live status."""
 
-    _attr_device_class = BinarySensorDeviceClass.SAFETY
+    _status_key: str  # list of areas in the coordinator's areas_status
+    _label: str  # shown in the name
+    _unique_id_suffix: str
+    _object_id_suffix: str
 
     def __init__(
         self,
@@ -361,40 +481,86 @@ class InimAreaTriggeredBinarySensor(BaseInimBinarySensor):
         area_id_1_based: int,
         area_name: str,
     ) -> None:
-        """Initialize the Inim area triggered binary sensor."""
+        """Initialize the area binary sensor."""
         super().__init__(coordinator, config_entry, panel_display_name, system_info)
         self._area_id_1_based = area_id_1_based
         self._area_name = area_name
-        self._attr_name = f"Area {self._area_id_1_based} Triggered ({self._area_name})"
+        self._attr_name = (
+            f"Area {self._area_id_1_based} {self._label} ({self._area_name})"
+        )
         self._attr_unique_id = (
-            f"{config_entry.entry_id}_area_{self._area_id_1_based}_triggered_bs"
+            f"{config_entry.entry_id}_area_{self._area_id_1_based}"
+            f"_{self._unique_id_suffix}"
         )
         self._update_state_from_coordinator()
 
     @property
     def suggested_object_id(self) -> str | None:
         """Return a suggested object ID for the entity."""
-        return f"{self._panel_display_name}_area_{self._area_id_1_based}_triggered"
+        return (
+            f"{self._panel_display_name}_area_{self._area_id_1_based}"
+            f"_{self._object_id_suffix}"
+        )
 
     @callback
     def _handle_coordinator_update(self) -> None:
         self._update_state_from_coordinator()
         self.async_write_ha_state()
 
+    def _areas(self, key: str) -> list[int]:
+        if self.coordinator.data and self.coordinator.data.get(KEY_LIVE_AREAS_STATUS):
+            return self.coordinator.data[KEY_LIVE_AREAS_STATUS].get(key) or []
+        return []
+
     def _update_state_from_coordinator(self) -> None:
-        is_on_state = False
-        if self.coordinator.data and self.coordinator.data.get("areas_status"):
-            triggered_list = self.coordinator.data["areas_status"].get(
-                "triggered_areas", []
-            )
-            if self._area_id_1_based in triggered_list:
-                is_on_state = True
-        self._attr_is_on = is_on_state
+        self._attr_is_on = self._area_id_1_based in self._areas(self._status_key)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return the state attributes."""
         return {"area_id": self._area_id_1_based, "area_name": self._area_name}
+
+
+class InimAreaAlarmMemoryBinarySensor(InimAreaBinarySensor):
+    """Alarm memory of an area: on after an alarm until the memory is reset.
+
+    Was the "triggered" sensor; its unique and object IDs are kept.
+    """
+
+    _attr_device_class = BinarySensorDeviceClass.SAFETY
+    _status_key = KEY_LIVE_TRIGGERED_AREAS_LIST
+    _label = "Alarm memory"
+    _unique_id_suffix = "triggered_bs"
+    _object_id_suffix = "triggered"
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return the state attributes, with the area's tamper memory."""
+        return {
+            **super().extra_state_attributes,
+            "tamper_memory": self._area_id_1_based
+            in self._areas(KEY_LIVE_TAMPER_MEMORY_AREAS_LIST),
+        }
+
+
+class InimAreaAlarmBinarySensor(InimAreaBinarySensor):
+    """An area in alarm now."""
+
+    _attr_device_class = BinarySensorDeviceClass.SAFETY
+    _status_key = KEY_LIVE_ALARM_AREAS_LIST
+    _label = "Alarm"
+    _unique_id_suffix = "alarm_bs"
+    _object_id_suffix = "alarm"
+
+
+class InimAreaTamperBinarySensor(InimAreaBinarySensor):
+    """An area in tamper now."""
+
+    _attr_device_class = BinarySensorDeviceClass.TAMPER
+    _status_key = KEY_LIVE_TAMPER_AREAS_LIST
+    _label = "Tamper"
+    _unique_id_suffix = "tamper_bs"
+    _object_id_suffix = "tamper"
 
 
 class InimSpecificScenarioActiveBinarySensor(BaseInimBinarySensor):
@@ -451,3 +617,72 @@ class InimSpecificScenarioActiveBinarySensor(BaseInimBinarySensor):
             "scenario_index": self._scenario_index_0_based,
             "scenario_name": self._scenario_name,
         }
+
+
+class InimProgrammingModeBinarySensor(BaseInimBinarySensor):
+    """On while the panel is in programming mode; it ignores commands then.
+
+    Unavailable when the panel's state flags are not read (a panel handled
+    with another model's layout).
+    """
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "programming_mode"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_icon = "mdi:wrench-clock"
+
+    def __init__(
+        self,
+        coordinator: Any,
+        config_entry: ConfigEntry,
+        panel_display_name: str,
+        system_info: dict[str, Any],
+    ) -> None:
+        """Initialize the programming mode sensor of the panel."""
+        super().__init__(coordinator, config_entry, panel_display_name, system_info)
+        self._attr_unique_id = f"{config_entry.entry_id}_programming_mode"
+
+    def _value(self) -> bool | None:
+        return (self.coordinator.data or {}).get(KEY_LIVE_PANEL_PROGRAMMING)
+
+    @property
+    def available(self) -> bool:
+        """Available while the state flags are read."""
+        return super().available and self._value() is not None
+
+    @property
+    def is_on(self) -> bool | None:
+        """Whether the panel is in programming mode."""
+        return self._value()
+
+
+class InimRefusesNotReadyBinarySensor(BaseInimBinarySensor):
+    """On when the panel itself refuses arming with zones not ready.
+
+    An installer setting read with the panel configuration; when it is on,
+    each zone's programming decides whether it stops arming. Unknown until
+    the configuration is read again by this version.
+    """
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "refuses_arming_not_ready"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_icon = "mdi:shield-alert-outline"
+
+    def __init__(
+        self,
+        coordinator: Any,
+        config_entry: ConfigEntry,
+        panel_display_name: str,
+        system_info: dict[str, Any],
+        refuses: bool | None,
+    ) -> None:
+        """Initialize from the stored configuration."""
+        super().__init__(coordinator, config_entry, panel_display_name, system_info)
+        self._attr_unique_id = f"{config_entry.entry_id}_refuses_arming_not_ready"
+        self._refuses = refuses
+
+    @property
+    def is_on(self) -> bool | None:
+        """Whether the panel refuses arming with zones not ready."""
+        return self._refuses

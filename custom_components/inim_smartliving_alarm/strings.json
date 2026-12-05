@@ -3,12 +3,93 @@
       "step": {
         "user": {
           "title": "Inim SmartLiving Alarm Setup",
-          "description": "Please enter the connection details for your Inim SmartLAN module.",
+          "description": "Search the network for SmartLAN boards, or choose how the panel is connected to enter its details. The search only finds boards on the same subnet as Home Assistant.",
+          "menu_options": {
+            "discover": "Search the network",
+            "smartlan_si": "SmartLAN/SI board",
+            "smartlan_g": "SmartLAN/G board"
+          }
+        },
+        "discover": {
+          "title": "Boards found",
+          "description": "Boards found on Home Assistant's subnet that are not set up yet: {count}. Choose one; its address is filled in on the next page.",
+          "data": {
+            "found_board": "Board"
+          }
+        },
+        "discover_none": {
+          "title": "No new boards found",
+          "description": "No SmartLAN board that is not set up yet answered. The search only reaches boards on the same subnet as Home Assistant: enter a board on another subnet or VLAN by hand. The search also needs the UDP ports 5001 and 7001 free on the Home Assistant host.",
+          "menu_options": {
+            "discover": "Search again",
+            "smartlan_si": "SmartLAN/SI board",
+            "smartlan_g": "SmartLAN/G board"
+          }
+        },
+        "smartlan_si": {
+          "title": "SmartLAN/SI connection",
+          "description": "Enter the connection details of the SmartLAN/SI board and a user PIN of the panel.",
           "data": {
             "host": "Host",
             "port": "Port",
             "pin": "PIN Code",
             "panel_name": "Panel Name"
+          },
+          "data_description": {
+            "port": "5004 unless it was changed in the board's settings.",
+            "pin": "A user code of the panel (1 to 6 digits). Commands are sent with it, so it needs the areas you want to control."
+          }
+        },
+        "smartlan_g": {
+          "title": "SmartLAN/G connection",
+          "description": "Enter the connection details of the SmartLAN/G board and a user PIN of the panel.",
+          "data": {
+            "host": "Host",
+            "port": "Port",
+            "username": "Board user name",
+            "password": "Board password",
+            "pin": "PIN Code",
+            "panel_name": "Panel Name"
+          },
+          "data_description": {
+            "port": "The port set in the board's settings (the installer software proposes 5004).",
+            "username": "The user name of the board's web page; together with the password it encrypts the connection.",
+            "password": "The password of the board's web page.",
+            "pin": "A user code of the panel (1 to 6 digits). Commands are sent with it, so it needs the areas you want to control."
+          }
+        },
+        "items": {
+          "title": "Areas, zones, scenarios and outputs",
+          "description": "Choose what to import from {panel_name}. Each one ticked gets its entities. Proposed: the zones that belong to an area, the areas of those zones and the scenarios that change an area; the outputs the installer marked as home automation outputs. You can change this later in the integration's options.\n\n**Found on the panel**\n- Keypads: {keypads}\n- Readers: {readers}\n- Expanders: {expanders}\n- Sirens: {sirens}",
+          "sections": {
+            "areas": {
+              "name": "Areas",
+              "description": "The areas of the panel.",
+              "data": {
+                "areas": "Areas to import"
+              }
+            },
+            "zones": {
+              "name": "Zones",
+              "description": "The zones of the panel: only terminals programmed as zones are listed.",
+              "data": {
+                "zones": "Zones to import"
+              }
+            },
+            "scenarios": {
+              "name": "Scenarios",
+              "description": "The scenarios of the panel.",
+              "data": {
+                "scenarios": "Scenarios to import"
+              }
+            },
+            "outputs": {
+              "name": "Outputs",
+              "description": "The outputs your user code may switch: terminal outputs and the fixed outputs O1-O3. Only the outputs the installer marked as home automation outputs are ticked for you: an output can drive a siren, a lock or a gate, so tick only the ones you mean to switch from Home Assistant. An output on one of the panel's first three terminal positions cannot be switched remotely and is not listed.",
+              "data": {
+                "outputs": "Outputs to import"
+              }
+            }
           }
         },
         "initial_options": {
@@ -16,56 +97,438 @@
           "description": "Set the initial options for your Inim Alarm integration. These can be changed later from the integration's configuration page.",
           "data": {
             "polling_interval": "Polling Interval (seconds)",
-            "limit_areas": "Number of Areas to import",
-            "limit_zones": "Number of Zones to import",
-            "limit_scenarios": "Number of Scenarios to import",
             "event_log_size": "Number of Events to store in log",
-            "reader_names": "Reader Names (comma-separated)",
             "scenario_arm_home": "Arm Home Scenario",
             "scenario_arm_away": "Arm Away Scenario",
             "scenario_arm_night": "Arm Night Scenario",
             "scenario_arm_vacation": "Arm Vacation Scenario",
             "scenario_disarm": "Disarm Scenario"
           }
+        },
+        "reconfigure": {
+          "title": "Reconfigure Inim SmartLiving Alarm",
+          "description": "Update the connection details of {panel_name}. The panel is contacted with the new details and its configuration (names, zones, scenarios) is read again. Entities and options are kept.",
+          "data": {
+            "host": "Host",
+            "port": "Port",
+            "username": "Board user name",
+            "password": "Board password",
+            "pin": "PIN Code"
+          },
+          "data_description": {
+            "password": "Leave empty to keep the current password.",
+            "pin": "Leave empty to keep the current PIN."
+          }
         }
       },
       "error": {
-        "cannot_connect": "Failed to connect. Please check the Host and Port and ensure the panel is reachable.",
+        "cannot_connect": "Failed to connect. Please check the Host and Port (and, for SmartLAN/G, the user name and password) and ensure the panel is reachable and no other client is connected to it.",
         "auth_failed": "Authentication failed. Please check your connection.",
         "invalid_panel_response": "Received an invalid response from the panel. Please check your connection and configuration.",
         "validation_error_detail": "A validation error occurred while fetching initial data from the panel.",
-        "unknown": "An unknown error occurred. Please check the logs for more details."
+        "unknown": "An unknown error occurred. Please check the logs for more details.",
+        "invalid_auth": "The SmartLAN/G board did not accept the connection. Please check the user name and password.",
+        "invalid_board_reply": "The SmartLAN/G board answered, but its reply was not in the expected format. If the user name and password are correct, this board version may not be supported yet: please report it on GitHub with a debug log.",
+        "invalid_pin": "The PIN does not match any user code of the panel.",
+        "invalid_pin_format": "The PIN must be 1 to 6 digits.",
+        "unsupported_firmware": "The panel's firmware is not supported: firmware 5.1 or newer is needed.",
+        "unsupported_model": "This SmartLiving model is not supported yet. Please report it on GitHub with the model and firmware shown on the panel.",
+        "panel_programming": "The panel is in programming mode, so its configuration cannot be read now. Try again when programming has ended."
       },
       "abort": {
-        "already_configured": "This Inim Alarm panel is already configured."
+        "already_configured": "This Inim Alarm panel is already configured.",
+        "reconfigure_successful": "The connection details were updated and the integration was reloaded."
       }
     },
     "options": {
       "step": {
         "init": {
           "title": "Inim SmartLiving Alarm Options",
-          "description": "Adjust the settings for your Inim Alarm integration.",
+          "description": "Choose what to change.",
+          "menu_options": {
+            "items": "Areas, zones, scenarios and outputs",
+            "area_switches": "Area switches arm mode per area",
+            "general": "General settings"
+          }
+        },
+        "items": {
+          "title": "Areas, zones, scenarios and outputs",
+          "description": "Choose what to import. Entities of the items you untick are removed; ticking them again brings them back. Zones wired later and new scenarios are not ticked by themselves: tick them here after re-reading the panel configuration.\n\n**Found on the panel**\n- Keypads: {keypads}\n- Readers: {readers}\n- Expanders: {expanders}\n- Sirens: {sirens}",
+          "sections": {
+            "areas": {
+              "name": "Areas",
+              "description": "The areas of the panel.",
+              "data": {
+                "areas": "Areas to import"
+              }
+            },
+            "zones": {
+              "name": "Zones",
+              "description": "The zones of the panel: only terminals programmed as zones are listed.",
+              "data": {
+                "zones": "Zones to import"
+              }
+            },
+            "scenarios": {
+              "name": "Scenarios",
+              "description": "The scenarios of the panel.",
+              "data": {
+                "scenarios": "Scenarios to import"
+              }
+            },
+            "outputs": {
+              "name": "Outputs",
+              "description": "The outputs your user code may switch: terminal outputs and the fixed outputs O1-O3. Only the outputs the installer marked as home automation outputs are ticked for you: an output can drive a siren, a lock or a gate, so tick only the ones you mean to switch from Home Assistant. An output on one of the panel's first three terminal positions cannot be switched remotely and is not listed.",
+              "data": {
+                "outputs": "Outputs to import"
+              }
+            }
+          }
+        },
+        "area_switches": {
+          "title": "Area switches arm mode per area",
+          "description": "The mode each area's switch arms in when it is turned on. *Use the default* follows **Area switches default arm mode** in the general settings. The arming mode select of each area and the `arm_area` action are not affected."
+        },
+        "general": {
+          "title": "General settings",
+          "description": "Adjust the settings for your Inim Alarm integration.\n\nCommands are sent with the user code **{user_code}**, which controls these areas: {user_areas}.",
           "data": {
             "pin": "New PIN Code",
             "polling_interval": "Polling Interval (seconds)",
-            "limit_areas": "Number of Areas to import",
-            "limit_zones": "Number of Zones to import",
-            "limit_scenarios": "Number of Scenarios to import",
             "event_log_size": "Number of Events to store in log",
-            "reader_names": "Reader Names (comma-separated list for Reader 1, Reader 2, etc.)",
             "scenario_arm_home": "Arm Home Scenario",
             "scenario_arm_away": "Arm Away Scenario",
             "scenario_arm_night": "Arm Night Scenario",
             "scenario_arm_vacation": "Arm Vacation Scenario",
-            "scenario_disarm": "Disarm Scenario"
+            "scenario_disarm": "Disarm Scenario",
+            "area_switches_default_arm_mode": "Area switches default arm mode",
+            "zones_not_ready": "When zones are not ready"
+          },
+          "data_description": {
+            "pin": "Leave empty to keep the current PIN.",
+            "area_switches_default_arm_mode": "Mode used when an area switch is turned on, unless its area has its own mode under Area switches arm mode per area. The arming mode select of each area sets any mode.",
+            "zones_not_ready": "Before arming areas or activating a scenario, the panel is asked which zones are not ready. Refuse: nothing is sent and an error lists the zones. Arm anyway: the command is sent and a notification lists the zones, which can trigger an alarm. Either way the inim_smartliving_alarm_zones_not_ready event lists them."
           }
         }
       },
       "error": {
-        "cannot_connect_new_pin": "Failed to connect to the panel. Please check connection.",
-        "auth_failed_new_pin": "Authentication failed with the new PIN. The PIN has not been changed.",
-        "pin_validation_error": "An error occurred while validating the new PIN.",
-        "unknown_pin_error": "An unknown error occurred while validating the new PIN. Please check the logs."
+        "cannot_connect": "Failed to connect. Please check the Host and Port (and, for SmartLAN/G, the user name and password) and ensure the panel is reachable and no other client is connected to it.",
+        "auth_failed": "Authentication failed. Please check your connection.",
+        "invalid_panel_response": "Received an invalid response from the panel. Please check your connection and configuration.",
+        "validation_error_detail": "A validation error occurred while fetching initial data from the panel.",
+        "unknown": "An unknown error occurred. Please check the logs for more details.",
+        "invalid_auth": "The SmartLAN/G board did not accept the connection. Please check the user name and password.",
+        "invalid_board_reply": "The SmartLAN/G board answered, but its reply was not in the expected format. If the user name and password are correct, this board version may not be supported yet: please report it on GitHub with a debug log.",
+        "invalid_pin": "The PIN does not match any user code of the panel.",
+        "invalid_pin_format": "The PIN must be 1 to 6 digits.",
+        "unsupported_firmware": "The panel's firmware is not supported: firmware 5.1 or newer is needed.",
+        "unsupported_model": "This SmartLiving model is not supported yet. Please report it on GitHub with the model and firmware shown on the panel.",
+        "panel_programming": "The panel is in programming mode, so its configuration cannot be read now. Try again when programming has ended.",
+        "mapped_scenario_not_imported": "These scenarios are used by alarm panel modes: {scenarios}. Change those modes in the general settings first."
+      }
+    },
+    "exceptions": {
+      "cannot_connect": {
+        "message": "Failed to connect to the panel at {host}:{port}. The panel configuration was not changed."
+      },
+      "invalid_panel_configuration": {
+        "message": "The panel returned an incomplete or invalid configuration ({error}). The panel configuration was not changed."
+      },
+      "entry_not_found": {
+        "message": "No Inim SmartLiving Alarm entry with ID {entry_id} was found."
+      },
+      "entry_not_loaded": {
+        "message": "{title} is not loaded, so its panel configuration cannot be read again."
+      },
+      "command_failed": {
+        "message": "The command for {target} could not be completed: {error}"
+      },
+      "zones_not_ready": {
+        "message": "{target} was not armed because these zones are not ready: {zones}. Close or bypass them, or set \"When zones are not ready\" to arm anyway in the integration's options."
+      },
+      "panel_programming": {
+        "message": "The command for {target} was not sent: the panel is in programming mode. Try again when programming has ended."
+      },
+      "panel_programming_started": {
+        "message": "The panel entered programming mode while the command for {target} was sent, so it may not have been carried out. Check {target} and try again when programming has ended."
+      },
+      "panel_programming_config": {
+        "message": "The panel is in programming mode, so its configuration was not read. Try again when programming has ended. The panel configuration was not changed."
+      },
+      "refused_invalid_code": {
+        "message": "The panel did not accept the PIN for {target}. The PIN may have been changed or deleted on the panel: enter the current one with Reconfigure."
+      },
+      "refused_open_zones": {
+        "message": "The panel refused to arm {target}: it does not allow arming while zones are not ready."
+      },
+      "refused_code_not_enabled": {
+        "message": "The panel refused the command for {target}: the PIN is not enabled for it."
+      },
+      "refused_already_in_state": {
+        "message": "The panel did not change {target}: it is already in the requested state."
+      },
+      "refused_slot_out_of_range": {
+        "message": "The panel refused the command for {target}: its terminal is out of range."
+      },
+      "refused_slot_not_connected": {
+        "message": "The panel refused the command for {target}: its terminal is not connected."
+      },
+      "refused_null_terminal": {
+        "message": "The panel refused the command for {target}: its terminal is not in use."
+      },
+      "refused_cannot_be_bypassed": {
+        "message": "The panel refused the command for {target}: the zone cannot be bypassed."
+      },
+      "refused_no_areas": {
+        "message": "The panel refused the command for {target}: the zone belongs to no area."
+      },
+      "refused_double_zone_error": {
+        "message": "The panel refused the command for {target}: double zone error."
+      },
+      "refused_output_not_enabled": {
+        "message": "The panel refused the command for {target}: the output is not enabled."
+      },
+      "refused_areas_armed": {
+        "message": "The panel refused the command for {target}: the output is locked while its areas are armed."
+      },
+      "refused_refused": {
+        "message": "The panel refused the command for {target}."
+      },
+      "refused_unknown": {
+        "message": "The panel refused the command for {target} (result code {code})."
+      },
+      "scenario_not_mapped": {
+        "message": "No scenario is mapped to {action} for {panel}: choose one in the integration options."
+      },
+      "entry_not_loaded_command": {
+        "message": "{title} is not loaded, so the command cannot be sent."
+      },
+      "area_not_imported": {
+        "message": "Areas {areas} are not imported from {title}. Import them in the integration's options, under Areas, zones, scenarios and outputs."
+      },
+      "scenario_not_imported": {
+        "message": "Scenario {scenario} is not imported from {title}. Import it in the integration's options, under Areas, zones, scenarios and outputs."
+      },
+      "notification_system_report_title": {
+        "message": "Inim system report ready"
+      },
+      "notification_system_report_message": {
+        "message": "The file you just downloaded is encrypted: attach it to your GitHub issue. Download diagnostics once more within 10 minutes to get a readable copy of the same report, to check what you are sharing. Keep that copy private: it contains names, the serial number and addresses (Full), or also PINs, phone numbers and passwords (Full confidential). Delete it when you no longer need it. The level goes back to Redacted afterwards."
+      },
+      "notification_armed_not_ready_title": {
+        "message": "Inim Alarm - {target} armed with zones not ready"
+      },
+      "notification_armed_not_ready_message": {
+        "message": "{target} was armed although these zones are not ready:\n{zones}"
+      },
+      "notification_armed_not_ready_panel_allows": {
+        "message": "The panel is set to arm with zones not ready, so they can trigger an alarm."
+      },
+      "notification_armed_not_ready_can_trigger": {
+        "message": "They can trigger an alarm unless they are closed or bypassed."
+      },
+      "notification_scenario_blocked_title": {
+        "message": "Inim Alarm - Scenario {scenario} Blocked"
+      },
+      "notification_scenario_blocked_message": {
+        "message": "Cannot activate {scenario}. The following zones are preventing activation:\n{zones}"
+      },
+      "notification_blocking_zone_line": {
+        "message": "{zone} in {areas}"
+      },
+      "notification_relevant_areas": {
+        "message": "relevant area(s)"
+      },
+      "notification_scenario_failed_title": {
+        "message": "Inim Alarm - {scenario} Failed"
+      },
+      "notification_scenario_failed_message": {
+        "message": "Failed to {action} for {entity}. Check panel for details."
+      },
+      "notification_scenario_failed_no_areas": {
+        "message": "Failed to activate {scenario} for {entity}. Check panel for details (no specific areas identified or details missing)."
+      },
+      "notification_scenario_failed_unknown_zones": {
+        "message": "Failed to activate {scenario} for {entity}. No specific zones found in problematic state. Check panel."
+      },
+      "notification_scenario_failed_no_data": {
+        "message": "Failed to {action} for {entity}. Reason undetermined (data unavailable)."
+      },
+      "notification_scenario_failed_disarm": {
+        "message": "Failed to {action} ({scenario}) for {entity}. Check panel."
+      },
+      "notification_action_arm_away": {
+        "message": "arm away"
+      },
+      "notification_action_arm_home": {
+        "message": "arm home"
+      },
+      "notification_action_arm_night": {
+        "message": "arm night"
+      },
+      "notification_action_arm_vacation": {
+        "message": "arm vacation"
+      },
+      "notification_action_disarm": {
+        "message": "disarm"
+      },
+      "notification_action_activate_scenario": {
+        "message": "activate scenario {scenario}"
+      },
+      "choice_none": {
+        "message": "None (Do Not Assign)"
+      },
+      "choice_scenario": {
+        "message": "Scenario {number}: {name}"
+      },
+      "choice_unnamed_scenario": {
+        "message": "Unnamed Scenario {number}"
+      }
+    },
+    "selector": {
+      "area_switches_default_arm_mode": {
+        "options": {
+          "total": "Total",
+          "partial": "Partial",
+          "instant": "Instant"
+        }
+      },
+      "area_switch_arm_mode_by_area": {
+        "options": {
+          "default": "Use the default",
+          "total": "Total",
+          "partial": "Partial",
+          "instant": "Instant"
+        }
+      },
+      "zones_not_ready": {
+        "options": {
+          "refuse": "Refuse",
+          "warn": "Arm anyway and warn"
+        }
+      },
+      "arm_area_mode": {
+        "options": {
+          "total": "Armed total",
+          "partial": "Armed partial",
+          "instant": "Armed instant",
+          "disarm": "Disarmed"
+        }
+      }
+    },
+    "entity": {
+      "binary_sensor": {
+        "programming_mode": {
+          "name": "Programming mode"
+        },
+        "refuses_arming_not_ready": {
+          "name": "Refuses arming with zones not ready"
+        }
+      },
+      "select": {
+        "area_arming_mode": {
+          "name": "Area {area} arming mode",
+          "state": {
+            "disarmed": "Disarmed",
+            "armed_total": "Armed total",
+            "armed_partial": "Armed partial",
+            "armed_instant": "Armed instant"
+          }
+        },
+        "diagnostics_level": {
+          "name": "Diagnostics level",
+          "state": {
+            "redacted": "Redacted",
+            "full": "Full",
+            "confidential": "Full confidential"
+          }
+        }
+      },
+      "sensor": {
+        "peripherals": {
+          "name": "Peripherals"
+        },
+        "user_code": {
+          "name": "User code"
+        }
+      },
+      "switch": {
+        "terminal_output": {
+          "name": "Output {number}"
+        },
+        "fixed_output": {
+          "name": "O{number}"
+        }
+      },
+      "light": {
+        "terminal_output": {
+          "name": "Output {number}"
+        },
+        "fixed_output": {
+          "name": "O{number}"
+        }
+      }
+    },
+    "services": {
+      "alarm_reset": {
+        "name": "Alarm Reset",
+        "description": "Resets every area of the Inim panel that has an alarm or tamper memory."
+      },
+      "reread_panel_configuration": {
+        "name": "Re-read panel configuration",
+        "description": "Reads the configuration of the Inim panel again (names, zone setup, scenarios) and reloads the integration. Options are kept.",
+        "fields": {
+          "config_entry_id": {
+            "name": "Panel",
+            "description": "The Inim SmartLiving panel whose configuration is read again."
+          }
+        }
+      },
+      "arm_area": {
+        "name": "Arm area",
+        "description": "Arms or disarms one or more areas of an Inim panel in a single command. Before arming, the panel is asked which zones are not ready; then the integration's \"When zones are not ready\" option applies: the command is refused, or sent with a warning.",
+        "fields": {
+          "config_entry_id": {
+            "name": "Panel",
+            "description": "The Inim SmartLiving panel."
+          },
+          "areas": {
+            "name": "Areas",
+            "description": "The areas imported from the panel, listed by their names. In YAML, the area numbers as on the panel."
+          },
+          "mode": {
+            "name": "Mode",
+            "description": "How to arm the areas, or disarm them."
+          },
+          "force": {
+            "name": "Arm anyway",
+            "description": "Arm even if zones are not ready, with a warning. The panel can still refuse, if it is set not to allow arming with zones not ready."
+          }
+        }
+      },
+      "activate_scenario": {
+        "name": "Activate scenario",
+        "description": "Activates one scenario of an Inim panel. The panel is asked first which zones are not ready for it; then the integration's \"When zones are not ready\" option applies: the scenario is refused, or activated with a warning.",
+        "fields": {
+          "config_entry_id": {
+            "name": "Panel",
+            "description": "The Inim SmartLiving panel."
+          },
+          "scenario": {
+            "name": "Scenario",
+            "description": "The scenarios imported from the panel, listed by their names. In YAML, the scenario number as on the panel."
+          },
+          "force": {
+            "name": "Activate anyway",
+            "description": "Activate even if zones are not ready, with a warning. The panel can still refuse, if it is set not to allow arming with zones not ready."
+          }
+        }
+      }
+    },
+    "issues": {
+      "unsupported_panel": {
+        "title": "{title}: panel not supported",
+        "description": "{title} is a panel this integration has no memory layout for yet ({panel}). It keeps running as before, read with the SmartLiving 1050's layout, so names, zones, scenarios and the event log may be wrong. A new setup of such a panel is refused. Please report it on GitHub with the model and firmware."
       }
     }
   }

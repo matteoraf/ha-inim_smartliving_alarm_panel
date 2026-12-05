@@ -3,12 +3,93 @@
       "step": {
         "user": {
           "title": "Configurazione Inim SmartLiving",
-          "description": "Inserisci i dettagli di connessione al modulo SmartLAN/SI.",
+          "description": "Cerca le schede SmartLAN nella rete, oppure scegli come è collegata la centrale per inserirne i dati. La ricerca trova solo le schede nella stessa sottorete di Home Assistant.",
+          "menu_options": {
+            "discover": "Cerca nella rete",
+            "smartlan_si": "Scheda SmartLAN/SI",
+            "smartlan_g": "Scheda SmartLAN/G"
+          }
+        },
+        "discover": {
+          "title": "Schede trovate",
+          "description": "Schede trovate nella sottorete di Home Assistant e non ancora configurate: {count}. Scegline una; il suo indirizzo viene inserito nella pagina successiva.",
+          "data": {
+            "found_board": "Scheda"
+          }
+        },
+        "discover_none": {
+          "title": "Nessuna nuova scheda trovata",
+          "description": "Nessuna scheda SmartLAN non ancora configurata ha risposto. La ricerca raggiunge solo le schede nella stessa sottorete di Home Assistant: inserisci a mano una scheda in un'altra sottorete o VLAN. La ricerca richiede anche che le porte UDP 5001 e 7001 siano libere sull'host di Home Assistant.",
+          "menu_options": {
+            "discover": "Cerca di nuovo",
+            "smartlan_si": "Scheda SmartLAN/SI",
+            "smartlan_g": "Scheda SmartLAN/G"
+          }
+        },
+        "smartlan_si": {
+          "title": "Connessione SmartLAN/SI",
+          "description": "Inserisci i dati di connessione della scheda SmartLAN/SI e un codice utente della centrale.",
           "data": {
             "host": "Host",
             "port": "Porta",
             "pin": "Codice PIN",
             "panel_name": "Nome Centrale"
+          },
+          "data_description": {
+            "port": "5004, se non è stata cambiata nelle impostazioni della scheda.",
+            "pin": "Un codice utente della centrale (da 1 a 6 cifre). I comandi vengono inviati con questo codice, che deve quindi avere le aree da comandare."
+          }
+        },
+        "smartlan_g": {
+          "title": "Connessione SmartLAN/G",
+          "description": "Inserisci i dati di connessione della scheda SmartLAN/G e un codice utente della centrale.",
+          "data": {
+            "host": "Host",
+            "port": "Porta",
+            "username": "Nome utente della scheda",
+            "password": "Password della scheda",
+            "pin": "Codice PIN",
+            "panel_name": "Nome Centrale"
+          },
+          "data_description": {
+            "port": "La porta impostata nella scheda (il software dell'installatore propone 5004).",
+            "username": "Il nome utente della pagina web della scheda; insieme alla password cifra la connessione.",
+            "password": "La password della pagina web della scheda.",
+            "pin": "Un codice utente della centrale (da 1 a 6 cifre). I comandi vengono inviati con questo codice, che deve quindi avere le aree da comandare."
+          }
+        },
+        "items": {
+          "title": "Aree, zone, scenari e uscite",
+          "description": "Scegli cosa importare da {panel_name}. Ogni voce selezionata ha le sue entità. Proposte: le zone che appartengono a un'area, le aree di quelle zone e gli scenari che cambiano un'area; le uscite che l'installatore ha indicato come domotiche. Potrai cambiarle in seguito nelle opzioni dell'integrazione.\n\n**Trovati sulla centrale**\n- Tastiere: {keypads}\n- Lettori: {readers}\n- Espansioni: {expanders}\n- Sirene: {sirens}",
+          "sections": {
+            "areas": {
+              "name": "Aree",
+              "description": "Le aree della centrale.",
+              "data": {
+                "areas": "Aree da importare"
+              }
+            },
+            "zones": {
+              "name": "Zone",
+              "description": "Le zone della centrale: sono elencati solo i terminali programmati come zone.",
+              "data": {
+                "zones": "Zone da importare"
+              }
+            },
+            "scenarios": {
+              "name": "Scenari",
+              "description": "Gli scenari della centrale.",
+              "data": {
+                "scenarios": "Scenari da importare"
+              }
+            },
+            "outputs": {
+              "name": "Uscite",
+              "description": "Le uscite che il tuo codice utente può comandare: le uscite su terminale e le uscite fisse O1-O3. Sono selezionate per te solo le uscite che l'installatore ha indicato come uscite domotiche: un'uscita può comandare una sirena, una serratura o un cancello, quindi seleziona solo quelle che vuoi comandare da Home Assistant. Un'uscita su una delle prime tre posizioni dei terminali della centrale non si può comandare a distanza e non è elencata.",
+              "data": {
+                "outputs": "Uscite da importare"
+              }
+            }
           }
         },
         "initial_options": {
@@ -16,56 +97,438 @@
           "description": "Imposta le opzioni iniziali. Potranno essere modificate in seguito dalla pagina di configurazione dell'integrazione.",
           "data": {
             "polling_interval": "Intervallo di aggiornamento (secondi)",
-            "limit_areas": "Numero di Aree da importare",
-            "limit_zones": "Numero di Zone da importare",
-            "limit_scenarios": "Numero di Scenari da importare",
             "event_log_size": "Numero di eventi da memorizzare",
-            "reader_names": "Nomi dei Lettori (separati da virgola)",
             "scenario_arm_home": "Scenario Inserimento Parziale (Casa)",
             "scenario_arm_away": "Scenario Inserimento Totale (Fuori)",
             "scenario_arm_night": "Scenario Inserimento Notte",
             "scenario_arm_vacation": "Scenario Inserimento Vacanza",
             "scenario_disarm": "Scenario Disinserimento"
           }
+        },
+        "reconfigure": {
+          "title": "Riconfigura Inim SmartLiving",
+          "description": "Aggiorna i dati di connessione di {panel_name}. La centrale viene contattata con i nuovi dati e la sua configurazione (nomi, zone, scenari) viene riletta. Entità e opzioni vengono mantenute.",
+          "data": {
+            "host": "Host",
+            "port": "Porta",
+            "username": "Nome utente della scheda",
+            "password": "Password della scheda",
+            "pin": "Codice PIN"
+          },
+          "data_description": {
+            "password": "Lascia vuoto per mantenere la password attuale.",
+            "pin": "Lascia vuoto per mantenere il PIN attuale."
+          }
         }
       },
       "error": {
-        "cannot_connect": "Connessione fallita. Controlla l'Host e la Porta e assicurati che la centrale sia raggiungibile.",
+        "cannot_connect": "Connessione fallita. Controlla l'Host e la Porta (e, per SmartLAN/G, nome utente e password) e assicurati che la centrale sia raggiungibile e che nessun altro client sia collegato.",
         "auth_failed": "Autenticazione fallita.",
         "invalid_panel_response": "Ricevuta una risposta non valida dalla centrale. Controlla la connessione e la configurazione.",
         "validation_error_detail": "Si è verificato un errore di validazione durante il recupero dei dati iniziali dalla centrale.",
-        "unknown": "Si è verificato un errore sconosciuto. Controlla i log per maggiori dettagli."
+        "unknown": "Si è verificato un errore sconosciuto. Controlla i log per maggiori dettagli.",
+        "invalid_auth": "La scheda SmartLAN/G non ha accettato la connessione. Controlla nome utente e password.",
+        "invalid_board_reply": "La scheda SmartLAN/G ha risposto, ma la risposta non è nel formato previsto. Se nome utente e password sono corretti, questa versione della scheda potrebbe non essere ancora supportata: segnalalo su GitHub allegando un log di debug.",
+        "invalid_pin": "Il PIN non corrisponde a nessun codice utente della centrale.",
+        "invalid_pin_format": "Il PIN deve avere da 1 a 6 cifre.",
+        "unsupported_firmware": "Il firmware della centrale non è supportato: serve il firmware 5.1 o successivo.",
+        "unsupported_model": "Questo modello SmartLiving non è ancora supportato. Segnalalo su GitHub indicando modello e firmware mostrati dalla centrale.",
+        "panel_programming": "La centrale è in programmazione, quindi ora non è possibile leggerne la configurazione. Riprova al termine della programmazione."
       },
       "abort": {
-        "already_configured": "Questa centrale di allarme è già configurata."
+        "already_configured": "Questa centrale di allarme è già configurata.",
+        "reconfigure_successful": "I dati di connessione sono stati aggiornati e l'integrazione è stata ricaricata."
       }
     },
     "options": {
       "step": {
         "init": {
           "title": "Opzioni Inim SmartLiving",
-          "description": "Modifica le impostazioni per la tua integrazione Inim.",
+          "description": "Scegli cosa modificare.",
+          "menu_options": {
+            "items": "Aree, zone, scenari e uscite",
+            "area_switches": "Modalità di inserimento per area",
+            "general": "Impostazioni generali"
+          }
+        },
+        "items": {
+          "title": "Aree, zone, scenari e uscite",
+          "description": "Scegli cosa importare. Le entità delle voci deselezionate vengono rimosse; selezionandole di nuovo tornano. Le zone collegate in seguito e i nuovi scenari non vengono selezionati da soli: selezionali qui dopo aver riletto la configurazione della centrale.\n\n**Trovati sulla centrale**\n- Tastiere: {keypads}\n- Lettori: {readers}\n- Espansioni: {expanders}\n- Sirene: {sirens}",
+          "sections": {
+            "areas": {
+              "name": "Aree",
+              "description": "Le aree della centrale.",
+              "data": {
+                "areas": "Aree da importare"
+              }
+            },
+            "zones": {
+              "name": "Zone",
+              "description": "Le zone della centrale: sono elencati solo i terminali programmati come zone.",
+              "data": {
+                "zones": "Zone da importare"
+              }
+            },
+            "scenarios": {
+              "name": "Scenari",
+              "description": "Gli scenari della centrale.",
+              "data": {
+                "scenarios": "Scenari da importare"
+              }
+            },
+            "outputs": {
+              "name": "Uscite",
+              "description": "Le uscite che il tuo codice utente può comandare: le uscite su terminale e le uscite fisse O1-O3. Sono selezionate per te solo le uscite che l'installatore ha indicato come uscite domotiche: un'uscita può comandare una sirena, una serratura o un cancello, quindi seleziona solo quelle che vuoi comandare da Home Assistant. Un'uscita su una delle prime tre posizioni dei terminali della centrale non si può comandare a distanza e non è elencata.",
+              "data": {
+                "outputs": "Uscite da importare"
+              }
+            }
+          }
+        },
+        "area_switches": {
+          "title": "Modalità di inserimento per area",
+          "description": "La modalità in cui l'interruttore di ogni area inserisce quando viene acceso. *Usa la predefinita* segue **Modalità di inserimento predefinita delle aree** nelle impostazioni generali. Il selettore della modalità di inserimento di ogni area e l'azione `arm_area` non cambiano."
+        },
+        "general": {
+          "title": "Impostazioni generali",
+          "description": "Modifica le impostazioni per la tua integrazione Inim.\n\nI comandi vengono inviati con il codice utente **{user_code}**, che controlla queste aree: {user_areas}.",
           "data": {
-            "pin": "Codice PIN",
+            "pin": "Nuovo codice PIN",
             "polling_interval": "Intervallo di aggiornamento (secondi)",
-            "limit_areas": "Numero di Aree da importare",
-            "limit_zones": "Numero di Zone da importare",
-            "limit_scenarios": "Numero di Scenari da importare",
             "event_log_size": "Numero di eventi da memorizzare nel log",
-            "reader_names": "Nomi dei Lettori (elenco separato da virgola es: Lettore Esterno, Lettore Garage, ecc.)",
             "scenario_arm_home": "Scenario Inserimento Parziale (Casa)",
             "scenario_arm_away": "Scenario Inserimento Totale (Fuori)",
             "scenario_arm_night": "Scenario Inserimento Notte",
             "scenario_arm_vacation": "Scenario Inserimento Vacanza",
-            "scenario_disarm": "Scenario Disinserimento"
+            "scenario_disarm": "Scenario Disinserimento",
+            "area_switches_default_arm_mode": "Modalità di inserimento predefinita delle aree",
+            "zones_not_ready": "Quando le zone non sono pronte"
+          },
+          "data_description": {
+            "pin": "Lascia vuoto per mantenere il PIN attuale.",
+            "area_switches_default_arm_mode": "Modalità usata quando si accende un interruttore area, a meno che la sua area non abbia una modalità propria in Modalità di inserimento per area. Il selettore della modalità di inserimento di ogni area imposta qualsiasi modalità.",
+            "zones_not_ready": "Prima di inserire aree o attivare uno scenario, la centrale indica quali zone non sono pronte. Rifiuta: non viene inviato nulla e un errore elenca le zone. Inserisci comunque: il comando viene inviato e una notifica elenca le zone, che possono far scattare un allarme. In entrambi i casi l'evento inim_smartliving_alarm_zones_not_ready le elenca."
           }
         }
       },
       "error": {
-        "cannot_connect_new_pin": "Connessione alla centrale fallita. Verifica la connessione.",
-        "auth_failed_new_pin": "Autenticazione fallita. Il PIN non è stato modificato.",
-        "pin_validation_error": "Si è verificato un errore durante di validazione.",
-        "unknown_pin_error": "Si è verificato un errore sconosciuto. Controlla i log."
+        "cannot_connect": "Connessione fallita. Controlla l'Host e la Porta (e, per SmartLAN/G, nome utente e password) e assicurati che la centrale sia raggiungibile e che nessun altro client sia collegato.",
+        "auth_failed": "Autenticazione fallita.",
+        "invalid_panel_response": "Ricevuta una risposta non valida dalla centrale. Controlla la connessione e la configurazione.",
+        "validation_error_detail": "Si è verificato un errore di validazione durante il recupero dei dati iniziali dalla centrale.",
+        "unknown": "Si è verificato un errore sconosciuto. Controlla i log per maggiori dettagli.",
+        "invalid_auth": "La scheda SmartLAN/G non ha accettato la connessione. Controlla nome utente e password.",
+        "invalid_board_reply": "La scheda SmartLAN/G ha risposto, ma la risposta non è nel formato previsto. Se nome utente e password sono corretti, questa versione della scheda potrebbe non essere ancora supportata: segnalalo su GitHub allegando un log di debug.",
+        "invalid_pin": "Il PIN non corrisponde a nessun codice utente della centrale.",
+        "invalid_pin_format": "Il PIN deve avere da 1 a 6 cifre.",
+        "unsupported_firmware": "Il firmware della centrale non è supportato: serve il firmware 5.1 o successivo.",
+        "unsupported_model": "Questo modello SmartLiving non è ancora supportato. Segnalalo su GitHub indicando modello e firmware mostrati dalla centrale.",
+        "panel_programming": "La centrale è in programmazione, quindi ora non è possibile leggerne la configurazione. Riprova al termine della programmazione.",
+        "mapped_scenario_not_imported": "Questi scenari sono usati dalle modalità del pannello di allarme: {scenarios}. Cambia prima quelle modalità nelle impostazioni generali."
+      }
+    },
+    "exceptions": {
+      "cannot_connect": {
+        "message": "Connessione alla centrale {host}:{port} fallita. La configurazione della centrale non è stata modificata."
+      },
+      "invalid_panel_configuration": {
+        "message": "La centrale ha restituito una configurazione incompleta o non valida ({error}). La configurazione della centrale non è stata modificata."
+      },
+      "entry_not_found": {
+        "message": "Nessuna voce Inim SmartLiving con ID {entry_id}."
+      },
+      "entry_not_loaded": {
+        "message": "{title} non è caricata, quindi la configurazione della centrale non può essere riletta."
+      },
+      "command_failed": {
+        "message": "Il comando per {target} non è stato completato: {error}"
+      },
+      "zones_not_ready": {
+        "message": "{target} non è stato inserito perché queste zone non sono pronte: {zones}. Chiudile o escludile, oppure imposta \"Quando le zone non sono pronte\" su inserisci comunque nelle opzioni dell'integrazione."
+      },
+      "panel_programming": {
+        "message": "Il comando per {target} non è stato inviato: la centrale è in programmazione. Riprova al termine della programmazione."
+      },
+      "panel_programming_started": {
+        "message": "La centrale è entrata in programmazione mentre veniva inviato il comando per {target}, quindi potrebbe non essere stato eseguito. Controlla {target} e riprova al termine della programmazione."
+      },
+      "panel_programming_config": {
+        "message": "La centrale è in programmazione, quindi la configurazione non è stata letta. Riprova al termine della programmazione. La configurazione della centrale non è stata modificata."
+      },
+      "refused_invalid_code": {
+        "message": "La centrale non ha accettato il PIN per {target}. Il PIN potrebbe essere stato cambiato o cancellato sulla centrale: inserisci quello attuale con Riconfigura."
+      },
+      "refused_open_zones": {
+        "message": "La centrale ha rifiutato l'inserimento di {target}: non consente l'inserimento con zone non pronte."
+      },
+      "refused_code_not_enabled": {
+        "message": "La centrale ha rifiutato il comando per {target}: il PIN non è abilitato."
+      },
+      "refused_already_in_state": {
+        "message": "La centrale non ha modificato {target}: è già nello stato richiesto."
+      },
+      "refused_slot_out_of_range": {
+        "message": "La centrale ha rifiutato il comando per {target}: il terminale è fuori intervallo."
+      },
+      "refused_slot_not_connected": {
+        "message": "La centrale ha rifiutato il comando per {target}: il terminale non è collegato."
+      },
+      "refused_null_terminal": {
+        "message": "La centrale ha rifiutato il comando per {target}: il terminale non è utilizzato."
+      },
+      "refused_cannot_be_bypassed": {
+        "message": "La centrale ha rifiutato il comando per {target}: la zona non può essere esclusa."
+      },
+      "refused_no_areas": {
+        "message": "La centrale ha rifiutato il comando per {target}: la zona non appartiene a nessuna area."
+      },
+      "refused_double_zone_error": {
+        "message": "La centrale ha rifiutato il comando per {target}: errore di zona doppia."
+      },
+      "refused_output_not_enabled": {
+        "message": "La centrale ha rifiutato il comando per {target}: l'uscita non è abilitata."
+      },
+      "refused_areas_armed": {
+        "message": "La centrale ha rifiutato il comando per {target}: l'uscita è bloccata mentre le sue aree sono inserite."
+      },
+      "refused_refused": {
+        "message": "La centrale ha rifiutato il comando per {target}."
+      },
+      "refused_unknown": {
+        "message": "La centrale ha rifiutato il comando per {target} (codice di risultato {code})."
+      },
+      "scenario_not_mapped": {
+        "message": "Nessuno scenario è associato a {action} per {panel}: sceglilo nelle opzioni dell'integrazione."
+      },
+      "entry_not_loaded_command": {
+        "message": "{title} non è caricata, quindi il comando non può essere inviato."
+      },
+      "area_not_imported": {
+        "message": "Le aree {areas} non sono importate da {title}. Importale nelle opzioni dell'integrazione, in Aree, zone, scenari e uscite."
+      },
+      "scenario_not_imported": {
+        "message": "Lo scenario {scenario} non è importato da {title}. Importalo nelle opzioni dell'integrazione, in Aree, zone, scenari e uscite."
+      },
+      "notification_system_report_title": {
+        "message": "Report di sistema Inim pronto"
+      },
+      "notification_system_report_message": {
+        "message": "Il file appena scaricato è cifrato: allegalo alla tua issue su GitHub. Scarica di nuovo la diagnostica entro 10 minuti per avere una copia leggibile dello stesso report, per controllare cosa condividi. Tieni privata questa copia: contiene nomi, numero di serie e indirizzi (Completo), oppure anche PIN, numeri di telefono e password (Completo riservato). Eliminala quando non ti serve più. Il livello torna poi a Ridotto."
+      },
+      "notification_armed_not_ready_title": {
+        "message": "Inim Alarm - {target} inserito con zone non pronte"
+      },
+      "notification_armed_not_ready_message": {
+        "message": "{target} è stato inserito anche se queste zone non sono pronte:\n{zones}"
+      },
+      "notification_armed_not_ready_panel_allows": {
+        "message": "La centrale è impostata per inserire anche con zone non pronte, quindi può scattare un allarme."
+      },
+      "notification_armed_not_ready_can_trigger": {
+        "message": "Possono far scattare un allarme se non vengono chiuse o escluse."
+      },
+      "notification_scenario_blocked_title": {
+        "message": "Inim Alarm - Scenario {scenario} bloccato"
+      },
+      "notification_scenario_blocked_message": {
+        "message": "Impossibile attivare {scenario}. Queste zone ne impediscono l'attivazione:\n{zones}"
+      },
+      "notification_blocking_zone_line": {
+        "message": "{zone} in {areas}"
+      },
+      "notification_relevant_areas": {
+        "message": "aree interessate"
+      },
+      "notification_scenario_failed_title": {
+        "message": "Inim Alarm - Attivazione {scenario} non riuscita"
+      },
+      "notification_scenario_failed_message": {
+        "message": "Impossibile {action} per {entity}. Controlla la centrale per i dettagli."
+      },
+      "notification_scenario_failed_no_areas": {
+        "message": "Impossibile attivare {scenario} per {entity}. Controlla la centrale per i dettagli (nessuna area individuata o dettagli mancanti)."
+      },
+      "notification_scenario_failed_unknown_zones": {
+        "message": "Impossibile attivare {scenario} per {entity}. Nessuna zona trovata in uno stato che lo impedisca. Controlla la centrale."
+      },
+      "notification_scenario_failed_no_data": {
+        "message": "Impossibile {action} per {entity}. Motivo non determinato (dati non disponibili)."
+      },
+      "notification_scenario_failed_disarm": {
+        "message": "Impossibile {action} ({scenario}) per {entity}. Controlla la centrale."
+      },
+      "notification_action_arm_away": {
+        "message": "inserire fuori casa"
+      },
+      "notification_action_arm_home": {
+        "message": "inserire in casa"
+      },
+      "notification_action_arm_night": {
+        "message": "inserire notte"
+      },
+      "notification_action_arm_vacation": {
+        "message": "inserire in vacanza"
+      },
+      "notification_action_disarm": {
+        "message": "disinserire"
+      },
+      "notification_action_activate_scenario": {
+        "message": "attivare lo scenario {scenario}"
+      },
+      "choice_none": {
+        "message": "Nessuno (non assegnare)"
+      },
+      "choice_scenario": {
+        "message": "Scenario {number}: {name}"
+      },
+      "choice_unnamed_scenario": {
+        "message": "Scenario {number} senza nome"
+      }
+    },
+    "selector": {
+      "area_switches_default_arm_mode": {
+        "options": {
+          "total": "Totale",
+          "partial": "Parziale",
+          "instant": "Immediato"
+        }
+      },
+      "area_switch_arm_mode_by_area": {
+        "options": {
+          "default": "Usa la predefinita",
+          "total": "Totale",
+          "partial": "Parziale",
+          "instant": "Immediato"
+        }
+      },
+      "zones_not_ready": {
+        "options": {
+          "refuse": "Rifiuta",
+          "warn": "Inserisci comunque e avvisa"
+        }
+      },
+      "arm_area_mode": {
+        "options": {
+          "total": "Inserita totale",
+          "partial": "Inserita parziale",
+          "instant": "Inserita immediata",
+          "disarm": "Disinserita"
+        }
+      }
+    },
+    "entity": {
+      "binary_sensor": {
+        "programming_mode": {
+          "name": "Modalità programmazione"
+        },
+        "refuses_arming_not_ready": {
+          "name": "Rifiuta l'inserimento con zone non pronte"
+        }
+      },
+      "select": {
+        "area_arming_mode": {
+          "name": "Area {area} modalità di inserimento",
+          "state": {
+            "disarmed": "Disinserita",
+            "armed_total": "Inserita totale",
+            "armed_partial": "Inserita parziale",
+            "armed_instant": "Inserita immediata"
+          }
+        },
+        "diagnostics_level": {
+          "name": "Livello diagnostica",
+          "state": {
+            "redacted": "Ridotto",
+            "full": "Completo",
+            "confidential": "Completo riservato"
+          }
+        }
+      },
+      "sensor": {
+        "peripherals": {
+          "name": "Periferiche"
+        },
+        "user_code": {
+          "name": "Codice utente"
+        }
+      },
+      "switch": {
+        "terminal_output": {
+          "name": "Uscita {number}"
+        },
+        "fixed_output": {
+          "name": "O{number}"
+        }
+      },
+      "light": {
+        "terminal_output": {
+          "name": "Uscita {number}"
+        },
+        "fixed_output": {
+          "name": "O{number}"
+        }
+      }
+    },
+    "services": {
+      "alarm_reset": {
+        "name": "Reset allarme",
+        "description": "Azzera ogni area della centrale Inim che ha una memoria di allarme o di manomissione."
+      },
+      "reread_panel_configuration": {
+        "name": "Rileggi configurazione della centrale",
+        "description": "Rilegge la configurazione della centrale Inim (nomi, impostazioni delle zone, scenari) e ricarica l'integrazione. Le opzioni vengono mantenute.",
+        "fields": {
+          "config_entry_id": {
+            "name": "Centrale",
+            "description": "La centrale Inim SmartLiving di cui rileggere la configurazione."
+          }
+        }
+      },
+      "arm_area": {
+        "name": "Inserisci area",
+        "description": "Inserisce o disinserisce una o più aree di una centrale Inim con un solo comando. Prima dell'inserimento, alla centrale viene chiesto quali zone non sono pronte; poi si applica l'opzione dell'integrazione \"Quando le zone non sono pronte\": il comando viene rifiutato, oppure inviato con un avviso.",
+        "fields": {
+          "config_entry_id": {
+            "name": "Centrale",
+            "description": "La centrale Inim SmartLiving."
+          },
+          "areas": {
+            "name": "Aree",
+            "description": "Le aree importate dalla centrale, elencate per nome. In YAML, i numeri delle aree come sulla centrale."
+          },
+          "mode": {
+            "name": "Modalità",
+            "description": "Come inserire le aree, oppure disinserirle."
+          },
+          "force": {
+            "name": "Inserisci comunque",
+            "description": "Inserisci anche con zone non pronte, con un avviso. La centrale può comunque rifiutare, se è impostata per non consentire l'inserimento con zone non pronte."
+          }
+        }
+      },
+      "activate_scenario": {
+        "name": "Attiva scenario",
+        "description": "Attiva uno scenario di una centrale Inim. Prima alla centrale viene chiesto quali zone non sono pronte per lo scenario; poi si applica l'opzione dell'integrazione \"Quando le zone non sono pronte\": lo scenario viene rifiutato, oppure attivato con un avviso.",
+        "fields": {
+          "config_entry_id": {
+            "name": "Centrale",
+            "description": "La centrale Inim SmartLiving."
+          },
+          "scenario": {
+            "name": "Scenario",
+            "description": "Gli scenari importati dalla centrale, elencati per nome. In YAML, il numero dello scenario come sulla centrale."
+          },
+          "force": {
+            "name": "Attiva comunque",
+            "description": "Attiva anche con zone non pronte, con un avviso. La centrale può comunque rifiutare, se è impostata per non consentire l'inserimento con zone non pronte."
+          }
+        }
+      }
+    },
+    "issues": {
+      "unsupported_panel": {
+        "title": "{title}: centrale non supportata",
+        "description": "{title} è una centrale per cui l'integrazione non ha ancora la mappa di memoria ({panel}). Continua a funzionare come prima, letta con la mappa della SmartLiving 1050, quindi nomi, zone, scenari e registro eventi possono essere errati. Una nuova configurazione di questa centrale viene rifiutata. Segnalala su GitHub indicando modello e firmware."
       }
     }
   }

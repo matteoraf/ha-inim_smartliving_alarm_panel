@@ -1,1 +1,21 @@
 .DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local virtual environments
+.venv/
+venv/
+
+# Recordings from a real panel (names, event log): never commit
+tests/real_panel/recordings/
+
+# Documentation site build output
+site/

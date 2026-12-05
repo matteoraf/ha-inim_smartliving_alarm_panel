@@ -1,6 +1,5 @@
 """Platform for switch entities for the Inim Alarm integration (Areas and Zones)."""
 
-import functools
 import logging
 from typing import Any
 
@@ -12,33 +11,52 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import (
-    CONF_LIMIT_AREAS,
-    CONF_LIMIT_ZONES,
+    ARM_MODE_INSTANT,
+    ARM_MODE_PARTIAL,
+    ARM_MODE_TOTAL,
+    CONF_AREA_SWITCH_ARM_MODE_BY_AREA,
+    CONF_AREA_SWITCHES_DEFAULT_ARM_MODE,
+    CONF_AREAS,
     CONF_PANEL_NAME,
+    CONF_ZONES,
     DATA_API_CLIENT,
     DATA_COORDINATOR,
     DATA_INITIAL_PANEL_CONFIG,
-    DEFAULT_LIMIT_AREAS,
-    DEFAULT_LIMIT_ZONES,
+    DEFAULT_AREA_SWITCHES_ARM_MODE,
     DEFAULT_PANEL_NAME,
     DOMAIN,
-    KEY_INIT_AREA_NAMES,
-    KEY_INIT_AREAS,
     KEY_INIT_SYSTEM_INFO,
     KEY_INIT_SYSTEM_INFO_TYPE,
     KEY_INIT_SYSTEM_INFO_VERSION,
-    KEY_INIT_ZONE_NAMES,
-    KEY_INIT_ZONES,
     KEY_INIT_ZONES_CONFIG,
     KEY_INIT_ZONES_CONFIG_DETAILED,
+    KEY_LIVE_AREA_MODES_MAP,
     KEY_LIVE_AREA_STATUSES_MAP,
     KEY_LIVE_AREAS_STATUS,
     KEY_LIVE_ZONE_EXCLUDED_STATUSES_MAP,
     KEY_LIVE_ZONES_EXCLUDED_STATUS,
 )
-from .inim_api import InimAlarmAPI
+from .errors import async_send_command
+from .legacy import LegacyPanelClient, zones_to_create
+from .outputs import InimOutputEntity, is_dimmer
+from .protocol.commands import ArmMode
+from .readiness import async_arm
+from .selection import (
+    area_label,
+    area_names,
+    imported_outputs,
+    selected,
+    zone_names,
+)
 
 _LOGGER = logging.getLogger(__name__)
+
+# The area switch's arm mode option -> command
+SWITCH_ARM_MODES = {
+    ARM_MODE_TOTAL: ArmMode.AWAY,
+    ARM_MODE_PARTIAL: ArmMode.STAY,
+    ARM_MODE_INSTANT: ArmMode.INSTANT,
+}
 
 
 async def async_setup_entry(
@@ -52,7 +70,7 @@ async def async_setup_entry(
     )
 
     coordinator = hass.data[DOMAIN][entry.entry_id][DATA_COORDINATOR]
-    api_client: InimAlarmAPI = hass.data[DOMAIN][entry.entry_id][DATA_API_CLIENT]
+    api_client: LegacyPanelClient = hass.data[DOMAIN][entry.entry_id][DATA_API_CLIENT]
 
     initial_panel_config = entry.data.get(DATA_INITIAL_PANEL_CONFIG, {})
     system_info = initial_panel_config.get(KEY_INIT_SYSTEM_INFO, {})
@@ -61,12 +79,7 @@ async def async_setup_entry(
     switches_to_add = []
 
     # --- Setup Area Switches ---
-    area_data = initial_panel_config.get(KEY_INIT_AREAS, {})
-    all_area_names = area_data.get(KEY_INIT_AREA_NAMES, []) if area_data else []
-
-    limit_areas = entry.options.get(
-        CONF_LIMIT_AREAS, entry.data.get(CONF_LIMIT_AREAS, DEFAULT_LIMIT_AREAS)
-    )
+    all_area_names = area_names(initial_panel_config)
 
     if not all_area_names:
         _LOGGER.warning(
@@ -75,19 +88,11 @@ async def async_setup_entry(
         )
         return
 
-    num_areas_to_create = min(len(all_area_names), limit_areas)
-    _LOGGER.debug(
-        "Setting up %s Area Switches (Limit: %s, Available: %s)",
-        num_areas_to_create,
-        limit_areas,
-        len(all_area_names),
-    )
+    areas = selected(entry.options, initial_panel_config, CONF_AREAS)
+    _LOGGER.debug("Setting up area switches for areas %s", areas)
 
-    for i in range(num_areas_to_create):
-        area_id_1_based = i + 1
-        area_name = (
-            all_area_names[i] if all_area_names[i] else f"Area {area_id_1_based}"
-        )
+    for area_id_1_based in areas:
+        area_name = area_label(initial_panel_config, area_id_1_based)
         switches_to_add.append(
             InimAreaSwitch(
                 coordinator,
@@ -101,61 +106,59 @@ async def async_setup_entry(
         )
 
     # --- Setup Zone Enabled Switches ---
-    zone_names_data = initial_panel_config.get(KEY_INIT_ZONES, {})
-    all_zone_names = (
-        zone_names_data.get(KEY_INIT_ZONE_NAMES, []) if zone_names_data else []
-    )
+    all_zone_names = zone_names(initial_panel_config)
 
     zones_config = initial_panel_config.get(KEY_INIT_ZONES_CONFIG, {})
     zones_config_detailed = (
         zones_config.get(KEY_INIT_ZONES_CONFIG_DETAILED, []) if zones_config else []
     )
 
-    limit_zones = entry.options.get(
-        CONF_LIMIT_ZONES, entry.data.get(CONF_LIMIT_ZONES, DEFAULT_LIMIT_ZONES)
+    # a switch needs the zone's physical slot from the zone details
+    zones = (
+        zones_to_create(
+            all_zone_names,
+            zones_config_detailed,
+            selected(entry.options, initial_panel_config, CONF_ZONES),
+        )
+        if zones_config_detailed
+        else []
     )
-
-    num_zones_to_create = min(len(all_zone_names), limit_zones)
-
-    if all_zone_names and zones_config_detailed:
-        # Apply the limit before iterating
-        zones_to_process = zones_config_detailed[:num_zones_to_create]
-        _LOGGER.debug(
-            "Setting up %s Zone Enabled Switches (Limit: %s, Available: {len(zones_config_detailed)})",
-            len(zones_to_process),
-            {limit_zones},
+    _LOGGER.debug("Setting up zone bypass switches for %s zones", len(zones))
+    for zone_index_0_based, display_zone_name, zone_detail in zones:
+        internal_index = zone_detail.get("internal_index") if zone_detail else None
+        if internal_index is None:
+            _LOGGER.warning(
+                "Skipping the bypass switch of zone %s: no physical terminal slot",
+                zone_index_0_based + 1,
+            )
+            continue
+        switches_to_add.append(
+            InimZoneEnabledSwitch(
+                coordinator,
+                api_client,
+                entry,
+                panel_display_name,
+                system_info,
+                zone_index_0_based + 1,
+                display_zone_name,
+                internal_index,
+                second_zone=bool(zone_detail.get("second_zone")),
+            )
         )
 
-        for zone_detail in zones_to_process:
-            zone_index_0_based = zone_detail.get("zone_index")
-            internal_index = zone_detail.get("internal_index")
-
-            if zone_index_0_based is not None and internal_index is not None:
-                zone_id_1_based = zone_index_0_based + 1
-
-                display_zone_name = (
-                    all_zone_names[zone_index_0_based]
-                    if zone_index_0_based < len(all_zone_names)
-                    else f"Zone {zone_id_1_based}"
+    # --- Outputs switched on and off (dimmers are lights) ---
+    for item in imported_outputs(entry.options, initial_panel_config):
+        if item.address is not None and not is_dimmer(item):
+            switches_to_add.append(
+                InimOutputSwitch(
+                    coordinator,
+                    api_client,
+                    entry,
+                    panel_display_name,
+                    system_info,
+                    item,
                 )
-
-                switches_to_add.append(
-                    InimZoneEnabledSwitch(
-                        coordinator,
-                        api_client,
-                        entry,
-                        panel_display_name,
-                        system_info,
-                        zone_id_1_based,
-                        display_zone_name,
-                        internal_index,
-                    )
-                )
-            else:
-                _LOGGER.warning(
-                    "Skipping zone switch due to missing 'zone_index' or 'internal_index' in config details: %s",
-                    zone_detail,
-                )
+            )
 
     if switches_to_add:
         async_add_entities(switches_to_add)
@@ -167,13 +170,17 @@ async def async_setup_entry(
     else:
         _LOGGER.info("No Inim Alarm switch entities added for %s", entry.title)
 
+
 class InimAreaSwitch(CoordinatorEntity, SwitchEntity):
-    """Representation of an Inim Alarm Area as a switch."""
+    """An Inim area as a switch: on in any armed mode.
+
+    Turning it on arms in the mode chosen in the options (total by default).
+    """
 
     def __init__(
         self,
         coordinator: Any,
-        api_client: InimAlarmAPI,
+        api_client: LegacyPanelClient,
         config_entry: ConfigEntry,
         panel_display_name: str,
         system_info: dict[str, Any],
@@ -237,44 +244,42 @@ class InimAreaSwitch(CoordinatorEntity, SwitchEntity):
         return self._attr_is_on
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        """Turn the switch on (arm the area)."""
+        """Turn the switch on (arm the area in the configured mode)."""
         _LOGGER.info("Arming Area %s (%s)", self._area_id_1_based, self._area_name)
 
-        # Use functools.partial to pre-fill keyword arguments
-        func_to_call = functools.partial(
-            self.api_client.execute_arm_disarm_areas,
-            areas_to_arm=[self._area_id_1_based],
+        options = self.config_entry.options
+        # This area's own mode, else the default of every area switch
+        option = (options.get(CONF_AREA_SWITCH_ARM_MODE_BY_AREA) or {}).get(
+            str(self._area_id_1_based)
+        ) or options.get(
+            CONF_AREA_SWITCHES_DEFAULT_ARM_MODE, DEFAULT_AREA_SWITCHES_ARM_MODE
         )
-        success = await self.hass.async_add_executor_job(func_to_call)
-
-        if success:
-            self._attr_is_on = True  # Optimistic update
-            self.async_write_ha_state()
-            await self.coordinator.async_request_refresh()
-            _LOGGER.info("ARM command for Area %s acknowledged", self._area_id_1_based)
-        else:
-            _LOGGER.error("Failed to arm Area %s", self._area_id_1_based)
+        mode = SWITCH_ARM_MODES.get(option, ArmMode.AWAY)
+        await async_arm(
+            self.hass,
+            self.config_entry,
+            lambda check: self.api_client.panel.arm_areas(
+                {self._area_id_1_based: mode}, on_not_ready=check
+            ),
+            self._area_name,
+        )
+        self._attr_is_on = True  # Optimistic update
+        self.async_write_ha_state()
+        await self.coordinator.async_request_refresh()
+        _LOGGER.info("ARM command for Area %s acknowledged", self._area_id_1_based)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn the switch off (disarm the area)."""
         _LOGGER.info("Disarming Area %s (%s)", self._area_id_1_based, self._area_name)
 
-        # Use functools.partial to pre-fill keyword arguments
-        func_to_call = functools.partial(
-            self.api_client.execute_arm_disarm_areas,
-            areas_to_disarm=[self._area_id_1_based],
+        await async_send_command(
+            self.api_client.panel.arm_areas({self._area_id_1_based: ArmMode.DISARM}),
+            self._area_name,
         )
-        success = await self.hass.async_add_executor_job(func_to_call)
-
-        if success:
-            self._attr_is_on = False  # Optimistic update
-            self.async_write_ha_state()
-            await self.coordinator.async_request_refresh()
-            _LOGGER.info(
-                "DISARM command for Area %s acknowledged", self._area_id_1_based
-            )
-        else:
-            _LOGGER.error("Failed to disarm Area %s", self._area_id_1_based)
+        self._attr_is_on = False  # Optimistic update
+        self.async_write_ha_state()
+        await self.coordinator.async_request_refresh()
+        _LOGGER.info("DISARM command for Area %s acknowledged", self._area_id_1_based)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
@@ -285,6 +290,10 @@ class InimAreaSwitch(CoordinatorEntity, SwitchEntity):
                 KEY_LIVE_AREA_STATUSES_MAP, {}
             )
             attrs["status_text"] = area_statuses.get(self._area_id_1_based, "Unknown")
+            area_modes = self.coordinator.data[KEY_LIVE_AREAS_STATUS].get(
+                KEY_LIVE_AREA_MODES_MAP, {}
+            )
+            attrs["arming_mode"] = area_modes.get(self._area_id_1_based, "unknown")
         return attrs
 
 
@@ -294,13 +303,15 @@ class InimZoneEnabledSwitch(CoordinatorEntity, SwitchEntity):
     def __init__(
         self,
         coordinator: Any,
-        api_client: InimAlarmAPI,
+        api_client: LegacyPanelClient,
         config_entry: ConfigEntry,
         panel_display_name: str,
         system_info: dict[str, Any],
         zone_id_1_based: int,
         zone_name: str,
         zone_internal_index: int,
+        *,
+        second_zone: bool = False,
     ) -> None:
         super().__init__(coordinator)
         self.api_client = api_client
@@ -310,6 +321,7 @@ class InimZoneEnabledSwitch(CoordinatorEntity, SwitchEntity):
         self._zone_id_1_based = zone_id_1_based
         self._zone_name = zone_name
         self._zone_internal_index = zone_internal_index
+        self._second_zone = second_zone  # the second zone of a double terminal
         self._attr_name = f"{self._panel_display_name} Zone {self._zone_id_1_based} Enabled ({self._zone_name})"
         self._attr_unique_id = (
             f"{config_entry.entry_id}_zone_enabled_switch_{self._zone_id_1_based}"
@@ -367,28 +379,32 @@ class InimZoneEnabledSwitch(CoordinatorEntity, SwitchEntity):
             self._zone_id_1_based,
             self._zone_internal_index,
         )
-        func = functools.partial(
-            self.api_client.execute_set_zone_excluded_status,
-            zone_internal_index=self._zone_internal_index,
-            excluded_status=False,  # False means enable
+        await async_send_command(
+            self.api_client.panel.bypass_zone(
+                self._zone_internal_index,
+                bypass=False,
+                second_zone=self._second_zone,
+            ),
+            self._zone_name,
         )
-        if await self.hass.async_add_executor_job(func):
-            await self.coordinator.async_request_refresh()
+        await self.coordinator.async_request_refresh()
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn the switch off (exclude/bypass the zone)."""
         _LOGGER.info(
-            "Excluding Zone %s (Internal Index: %s})",
+            "Excluding Zone %s (Internal Index: %s)",
             self._zone_id_1_based,
             self._zone_internal_index,
         )
-        func = functools.partial(
-            self.api_client.execute_set_zone_excluded_status,
-            zone_internal_index=self._zone_internal_index,
-            excluded_status=True,  # True means exclude
+        await async_send_command(
+            self.api_client.panel.bypass_zone(
+                self._zone_internal_index,
+                bypass=True,
+                second_zone=self._second_zone,
+            ),
+            self._zone_name,
         )
-        if await self.hass.async_add_executor_job(func):
-            await self.coordinator.async_request_refresh()
+        await self.coordinator.async_request_refresh()
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
@@ -398,3 +414,19 @@ class InimZoneEnabledSwitch(CoordinatorEntity, SwitchEntity):
             "zone_name": self._zone_name,
             "internal_index": self._zone_internal_index,
         }
+
+
+class InimOutputSwitch(InimOutputEntity, SwitchEntity):
+    """An on/off or monostable output of the panel.
+
+    A monostable output switches itself off after its time; the next poll
+    shows it off.
+    """
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Switch the output on."""
+        await self._async_switch(1)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Switch the output off."""
+        await self._async_switch(0)

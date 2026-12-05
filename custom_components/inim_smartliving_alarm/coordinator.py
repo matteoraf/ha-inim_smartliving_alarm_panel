@@ -6,16 +6,21 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_EVENT_LOG_SIZE,
     DEFAULT_EVENT_LOG_SIZE,
     KEY_LATEST_EVENT_INDEX_VAL,
+    KEY_LIVE_OUTPUT_LEVELS,
     KEY_PROCESSED_EVENTS,
 )
-from .inim_api import InimAlarmAPI
+from .legacy import LegacyPanelClient
+from .outputs import is_dimmer
+from .protocol.errors import ProtocolError
+from .selection import imported_outputs, panel_config
+from .transport.base import TransportError
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -27,7 +32,7 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self,
         hass: HomeAssistant,
         entry: ConfigEntry,
-        api_client: InimAlarmAPI,
+        api_client: LegacyPanelClient,
         name: str,
         update_interval_seconds: int,
     ) -> None:
@@ -56,9 +61,7 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         try:
             # Fetch standard status data
-            status_data = await self.hass.async_add_executor_job(
-                self.api_client.get_live_status_snapshot
-            )
+            status_data = await self.api_client.get_live_status_snapshot()
 
             if status_data is None:
                 raise UpdateFailed(
@@ -78,6 +81,7 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             current_data.update(
                 status_data
             )  # Add status data to the coordinator's data
+            current_data[KEY_LIVE_OUTPUT_LEVELS] = await self._read_dimmer_levels()
 
             # --- Fetch Compact Events ---
             event_fetch_count_config = self.config_entry.options.get(
@@ -104,7 +108,7 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             # else, for subsequent polls, api_call_count_param remains None, and api_call_last_index_param is used.
 
             _LOGGER.debug(
-                "Fetching compact events for %s. Last known index: 0x%04x, Explicit count for API: %s",
+                "Fetching compact events for %s. Last known index: %s, Explicit count for API: %s",
                 self.name,
                 self._last_known_event_index_val
                 if self._last_known_event_index_val is not None
@@ -112,12 +116,11 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 api_call_count_param,
             )
 
-            # Use a lambda function to pass keyword arguments to the executor job
-            event_result = await self.hass.async_add_executor_job(
-                lambda: self.api_client.execute_get_compact_events(
-                    count=api_call_count_param,
-                    last_processed_compact_event_index_val=api_call_last_index_param,
-                )
+            event_result = await self.api_client.execute_get_compact_events(
+                count=api_call_count_param,
+                last_processed_compact_event_index_val=api_call_last_index_param,
+                # the panel stores local time: read it in Home Assistant's zone
+                time_zone=dt_util.get_default_time_zone(),
             )
 
             newly_fetched_events_raw: list[dict[str, Any]] = []
@@ -137,7 +140,7 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     api_call_count_param is None
                 ):  # Only log "no new" if it was an incremental fetch
                     _LOGGER.debug(
-                        "No new compact events found for %s since last poll (index 0x%04x)",
+                        "No new compact events found for %s since last poll (index %s)",
                         self.name,
                         self._last_known_event_index_val
                         if self._last_known_event_index_val is not None
@@ -147,7 +150,7 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 if panel_latest_index is not None:
                     if self._last_known_event_index_val != panel_latest_index:
                         _LOGGER.debug(
-                            "Updating last known event index for %s from 0x%04x to 0x%04x",
+                            "Updating last known event index for %s from %s to %s",
                             self.name,
                             self._last_known_event_index_val
                             if self._last_known_event_index_val is not None
@@ -167,15 +170,8 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
             return current_data
 
-        except ConfigEntryAuthFailed as auth_err:
-            _LOGGER.error("(%s) Authentication failed: %s", self.name, auth_err)
-            raise ConfigEntryAuthFailed(
-                f"Authentication failed: {auth_err}"
-            ) from auth_err
-        except UpdateFailed as uf_err:
-            _LOGGER.warning(
-                "(%s) UpdateFailed during data fetch: %s", self.name, uf_err
-            )
+        except UpdateFailed:
+            # Home Assistant logs the first failure and the recovery
             raise
         except Exception as err:
             _LOGGER.error(
@@ -184,3 +180,24 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             raise UpdateFailed(
                 f"Error communicating with API for {self.panel_host_port}: {err}"
             ) from err
+
+    async def _read_dimmer_levels(self) -> dict[int, int | None]:
+        """The levels of the imported dimmers, if the panel reports them.
+
+        Only imported dimmers are read; a failed read leaves them unknown
+        for this poll.
+        """
+        dimmers = [
+            item.terminal
+            for item in imported_outputs(
+                self.config_entry.options, panel_config(self.config_entry.data)
+            )
+            if is_dimmer(item) and item.address is not None
+        ]
+        if not dimmers:
+            return {}
+        try:
+            return await self.api_client.panel.read_output_levels(dimmers)
+        except (TransportError, ProtocolError, ValueError) as err:
+            _LOGGER.debug("(%s) Dimmer levels not read: %s", self.name, err)
+            return {}
