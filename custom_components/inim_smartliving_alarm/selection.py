@@ -54,6 +54,7 @@ from .stored_config import (
     scenario_area_modes,
     stored_model,
     stored_output_mask,
+    stored_user_code,
     stored_zones,
     terminal_records,
     zone_names,
@@ -193,21 +194,30 @@ def selected(
 
 
 def suggested_selection(config: Mapping[str, Any]) -> dict[str, list[int]]:
-    """What a new setup proposes: what the panel shows in use.
+    """What a new setup proposes: what the panel shows in use, and the user
+    code may operate.
 
     Zones that belong to at least one area, the areas those zones belong to,
-    and the scenarios that change at least one area.
+    and the scenarios that change at least one area; with the stored user
+    code, only its areas, the zones sharing one of them and the scenarios
+    that change one of them.
     """
+    code = stored_user_code(config)
     zones: list[int] = []
     areas: set[int] = set()
     for zone in stored_zones(config):
         if zone.exists and zone.areas:
+            if code is not None and not code.shares_area(zone.areas):
+                continue
             zones.append(zone.number)
             areas.update(zone.areas)
+    if code is not None:
+        areas &= code.areas
     scenarios = [
         number
         for number, modes in scenario_area_modes(config).items()
         if any(mode != ArmMode.KEEP for mode in modes.values())
+        and (code is None or code.scenario_reach(modes))
     ]
     return {
         CONF_AREAS: [area for area in available_areas(config) if area in areas],
@@ -221,6 +231,39 @@ def suggested_selection(config: Mapping[str, Any]) -> dict[str, list[int]]:
         # Proposed after a check of the keypads (see thermostats.py)
         CONF_THERMOSTATS: [],
     }
+
+
+def operable_areas(config: Mapping[str, Any], areas: Iterable[int]) -> list[int]:
+    """The areas (1-based) the stored user code may operate, in order.
+
+    All of them without a stored user code.
+    """
+    code = stored_user_code(config)
+    return [area for area in areas if code is None or code.may_operate(area)]
+
+
+def code_may_activate(config: Mapping[str, Any], number: int) -> bool:
+    """Whether the stored user code may activate a scenario (1-based): not
+    one that changes areas, none of them the code's (see
+    UserCode.may_activate); True when either is not known."""
+    code = stored_user_code(config)
+    modes = scenario_area_modes(config).get(number)
+    return code is None or not modes or code.may_activate(modes)
+
+
+def operable_scenarios(config: Mapping[str, Any], numbers: Iterable[int]) -> list[int]:
+    """The scenarios (1-based) the stored user code may activate, in order
+    (see code_may_activate)."""
+    return [number for number in numbers if code_may_activate(config, number)]
+
+
+def scenarios_with_button(
+    options: Mapping[str, Any], config: Mapping[str, Any]
+) -> list[int]:
+    """The imported scenarios that get a button: not those that change
+    areas, none of them the stored user code's (the panel would refuse
+    them)."""
+    return operable_scenarios(config, selected(options, config, CONF_SCENARIOS))
 
 
 def mapped_scenarios(options: Mapping[str, Any]) -> dict[str, int]:
@@ -418,10 +461,11 @@ def suggested_mappings(
     Among the imported scenarios: Arm Away is one that arms every imported
     area, in any mode, preferring one that arms them all in total mode, then
     the lowest number; Disarm is the lowest-numbered one that disarms every
-    imported area. What a scenario does to areas not imported does not
-    matter. Without imported areas nothing is proposed.
+    imported area. Only imported areas the stored user code may operate
+    count: what a scenario does to other areas does not matter. Without
+    such areas nothing is proposed.
     """
-    areas = selection.get(CONF_AREAS) or []
+    areas = operable_areas(config, selection.get(CONF_AREAS) or [])
     modes = scenario_area_modes(config)
     arming: list[tuple[bool, int]] = []
     disarming: list[int] = []

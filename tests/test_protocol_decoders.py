@@ -4,12 +4,15 @@ Replies come from captures of a real SmartLiving 1050 and from the fake
 panel's own encoders (tests/fake_panel), so both sides are cross-checked.
 """
 
+from dataclasses import replace
 from datetime import datetime
 
 import pytest
 
 from custom_components.inim_smartliving_alarm.protocol.commands import ArmMode
 from custom_components.inim_smartliving_alarm.protocol.config import (
+    CodeOption,
+    CodeType,
     TerminalType,
     area_mask,
     decode_code_record,
@@ -607,3 +610,52 @@ def test_zone_terminal(index: int, expected: tuple[int, bool]) -> None:
 def test_zone_terminal_without_terminals() -> None:
     with pytest.raises(ValueError):
         zone_terminal(0, 0)
+
+
+def test_code_record_options_type_and_timer() -> None:
+    """Options as flags, the code type and the enabling timer."""
+    master = decode_code_record(data_of(cap.CODE_RECORD_0_REPLY), SL1050)
+    assert master.type is CodeType.MASTER
+    assert master.enabling_timer is None
+    user = decode_code_record(data_of(cap.CODE_RECORD_1_REPLY), SL1050)
+    assert user.type is CodeType.STANDARD
+    assert CodeOption.REMOTE_ACCESS not in user.options
+
+    record = bytearray(data_of(cap.CODE_RECORD_1_REPLY))
+    record[48] = CodeOption.TEXT_MENU | CodeOption.VOICE_GUIDE
+    record[49] = 3  # timer 3
+    built = decode_code_record(bytes(record), SL1050)
+    assert built.options == CodeOption.TEXT_MENU | CodeOption.VOICE_GUIDE
+    assert built.enabling_timer == 3
+    record[49] = SL1050.timers + 1  # past the model's timers
+    assert decode_code_record(bytes(record), SL1050).enabling_timer is None
+    type_offset = 50 + SL1050.code_output_mask_length
+    record[type_offset] = 7  # a type without a meaning
+    unknown = decode_code_record(bytes(record), SL1050)
+    assert (unknown.code_type, unknown.type) == (7, None)
+
+    # A record without the type byte (firmware before 5.1)
+    short = replace(SL1050, code_record_length=type_offset)
+    assert decode_code_record(bytes(record[:type_offset]), short).type is None
+
+
+def test_code_permission_helpers() -> None:
+    """Areas, zones, outputs and scenarios the code with areas 1-7 may use."""
+    user = decode_code_record(data_of(cap.CODE_RECORD_1_REPLY), SL1050)
+    assert user.may_operate(7)
+    assert not user.may_operate(9)
+    assert user.shares_area((7, 9))
+    assert not user.shares_area((8, 9))
+    assert not user.shares_area(())
+    assert user.may_switch(fixed=1)
+    assert not user.may_switch(terminal=0)
+    assert not user.may_switch()
+
+    keep, away = ArmMode.KEEP, ArmMode.AWAY
+    assert user.scenario_reach({1: away, 2: keep, 9: away}) == {1}
+    assert user.scenario_reach({9: away}) == frozenset()
+    assert user.may_activate({1: away, 9: away})
+    assert not user.may_activate({9: away, 1: keep})
+    # A scenario that changes no area is left to the panel
+    assert user.may_activate({1: keep, 9: keep})
+    assert user.may_activate({})

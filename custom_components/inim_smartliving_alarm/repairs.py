@@ -3,8 +3,8 @@
 - configuration_changed: reads the panel configuration again, stores it
   and reloads the entry, as the Re-read panel configuration button does
   (reads only);
-- leftover_entities: removes the entities left by an earlier version from
-  Home Assistant (nothing is sent to the panel).
+- leftover_entities: removes the entities that are no longer created or
+  updated from Home Assistant (nothing is sent to the panel).
 """
 
 import logging
@@ -107,16 +107,14 @@ class ConfigurationChangedFlow(_EntryFlow):
 
 
 class LeftoverEntitiesFlow(_EntryFlow):
-    """Remove the entities left by an earlier version."""
+    """Remove the entities that are no longer created or updated."""
 
     async def async_step_confirm(
         self, user_input: dict[str, Any] | None = None
     ) -> data_entry_flow.FlowResult:
         """List the entities, then remove them from the entity registry."""
         entry = self._entry()
-        leftovers = (
-            [] if entry is None else issues.leftover_zone_entities(self.hass, entry)
-        )
+        leftovers = [] if entry is None else issues.leftover_entities(self.hass, entry)
         if not leftovers:
             return self.async_abort(reason="nothing_left")
         if user_input is not None:
@@ -124,7 +122,7 @@ class LeftoverEntitiesFlow(_EntryFlow):
             for entity_id in leftovers:
                 registry.async_remove(entity_id)
             _LOGGER.info(
-                "%s: removed the entities of terminals that are not zones: %s",
+                "%s: removed the entities that were no longer updated: %s",
                 entry.title,
                 ", ".join(leftovers),
             )

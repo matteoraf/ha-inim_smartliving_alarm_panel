@@ -26,6 +26,7 @@ from .const import (
     DOMAIN,
 )
 from .entity import InimCoordinatorEntity, name_item, panel_device_info
+from .errors import check_operable
 from .protocol.commands import ArmMode
 from .protocol.masking import Level
 from .readiness import async_arm
@@ -145,6 +146,12 @@ class InimAreaModeSelect(InimCoordinatorEntity, SelectEntity):
     async def async_select_option(self, option: str) -> None:
         """Arm the area in the chosen mode, or disarm it."""
         _LOGGER.info("Setting area %s (%s) to %s", self._area, self._area_name, option)
+        check_operable(
+            self.panel,
+            self._entry.data.get(DATA_INITIAL_PANEL_CONFIG, {}),
+            self._area_name,
+            areas=(self._area,),
+        )
         # Disarming is never checked; arming checks the zones of the area
         await async_arm(
             self.hass,

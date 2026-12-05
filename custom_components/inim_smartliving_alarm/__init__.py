@@ -59,6 +59,7 @@ from .stored_config import (
     stored_model,
 )
 from .thermostats import first_selection, keypads_to_check, thermostats_signal
+from .user_code import log_user_code_limits
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -148,7 +149,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 hass.data.pop(DOMAIN)
         await panel.close()
         raise
-    _report_leftover_zone_entities(hass, entry)
+    _report_leftover_entities(hass, entry)
+    log_user_code_limits(entry.title, entry.options, panel_config(entry.data))
     await async_update_action_descriptions(hass)
 
     # Listen for option updates (e.g., if user changes polling intervals via UI)
@@ -291,19 +293,21 @@ async def _reread_configuration_if_outdated(
     return True
 
 
-def _report_leftover_zone_entities(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Log the entities of zone numbers that are not zones on the panel,
-    and raise a repair issue whose fix removes them.
+def _report_leftover_entities(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Log the entities that are no longer created or updated, and raise a
+    repair issue whose fix removes them.
 
-    Such entities (unused or output terminals, second zones of terminals
-    that are not double) were created by earlier versions. They are not
-    removed without the user's consent.
+    Such entities belong to zone numbers that are not zones on the panel
+    (created by earlier versions), to scenarios that change none of the
+    user code's areas, or to outputs the user code may no longer switch.
+    They are not removed without the user's consent.
     """
-    leftovers = issues.leftover_zone_entities(hass, entry)
+    leftovers = issues.leftover_entities(hass, entry)
     if leftovers:
         _LOGGER.warning(
-            "%s: these entities belong to terminals that are not zones on the "
-            "panel (unused or output terminals) and are no longer updated; "
+            "%s: these entities are no longer updated (terminals that are not "
+            "zones on the panel, scenarios that change none of the user "
+            "code's areas, outputs the user code may no longer switch); "
             "remove them from the repair in Settings > System > Repairs, or "
             "delete them in Settings > Devices & services > Entities: %s",
             entry.title,

@@ -60,7 +60,7 @@
         },
         "items": {
           "title": "Aree, zone, scenari, uscite e termostati",
-          "description": "Scegli cosa importare da {panel_name}. Ogni voce selezionata ha le sue entità. Proposte: le zone che appartengono a un'area, le aree di quelle zone e gli scenari che cambiano un'area; le uscite che l'installatore ha indicato come domotiche; le tastiere che rilevano la temperatura ambiente, per il loro termostato. Potrai cambiarle in seguito nelle opzioni dell'integrazione.\n\n**Trovati sulla centrale**\n- Tastiere: {keypads}\n- Lettori: {readers}\n- Espansioni: {expanders}\n- Sirene: {sirens}",
+          "description": "Scegli cosa importare da {panel_name}. Ogni voce selezionata ha le sue entità. Proposte: le zone che appartengono a una delle aree del tuo codice utente, quelle aree e gli scenari che ne cambiano una; le uscite che l'installatore ha indicato come domotiche; le tastiere che rilevano la temperatura ambiente, per il loro termostato. Potrai cambiarle in seguito nelle opzioni dell'integrazione.\n\nIl tuo codice utente può comandare le aree {user_areas}. Le aree e le zone fuori dal codice hanno i loro sensori, ma i loro interruttori rifiutano il comando; gli scenari che non cambiano nessuna delle sue aree non hanno il pulsante.\n\n**Trovati sulla centrale**\n- Tastiere: {keypads}\n- Lettori: {readers}\n- Espansioni: {expanders}\n- Sirene: {sirens}",
           "sections": {
             "areas": {
               "name": "Aree",
@@ -180,7 +180,7 @@
         },
         "items": {
           "title": "Aree, zone, scenari, uscite e termostati",
-          "description": "Scegli cosa importare. Le entità delle voci deselezionate vengono rimosse; selezionandole di nuovo tornano. Le zone collegate in seguito e i nuovi scenari non vengono selezionati da soli: selezionali qui dopo aver riletto la configurazione della centrale.\n\n**Trovati sulla centrale**\n- Tastiere: {keypads}\n- Lettori: {readers}\n- Espansioni: {expanders}\n- Sirene: {sirens}",
+          "description": "Scegli cosa importare. Le entità delle voci deselezionate vengono rimosse; selezionandole di nuovo tornano. Le zone collegate in seguito e i nuovi scenari non vengono selezionati da soli: selezionali qui dopo aver riletto la configurazione della centrale.\n\nIl tuo codice utente può comandare le aree {user_areas}. Le aree e le zone fuori dal codice hanno i loro sensori, ma i loro interruttori rifiutano il comando; gli scenari che non cambiano nessuna delle sue aree non hanno il pulsante.\n\n**Trovati sulla centrale**\n- Tastiere: {keypads}\n- Lettori: {readers}\n- Espansioni: {expanders}\n- Sirene: {sirens}",
           "sections": {
             "areas": {
               "name": "Aree",
@@ -690,6 +690,9 @@
       "change_outputs": {
         "message": "uscite"
       },
+      "change_user_code": {
+        "message": "i permessi del codice utente"
+      },
       "change_devices": {
         "message": "periferiche abilitate"
       },
@@ -723,8 +726,11 @@
       "refused_cannot_be_bypassed": {
         "message": "La centrale ha rifiutato il comando per {target}: la zona non può essere esclusa."
       },
+      "not_in_user_code": {
+        "message": "Il codice utente {user_code} non può comandare {target}: non è stato inviato nulla."
+      },
       "refused_no_areas": {
-        "message": "La centrale ha rifiutato il comando per {target}: la zona non appartiene a nessuna area."
+        "message": "La centrale ha rifiutato il comando per {target}: nessuna delle aree della zona è nel codice utente."
       },
       "refused_double_zone_error": {
         "message": "La centrale ha rifiutato il comando per {target}: errore di zona doppia."
@@ -1236,7 +1242,24 @@
           "name": "Periferiche"
         },
         "user_code": {
-          "name": "Codice utente"
+          "name": "Codice utente",
+          "state_attributes": {
+            "number": {
+              "name": "Numero"
+            },
+            "areas": {
+              "name": "Aree"
+            },
+            "type": {
+              "name": "Tipo"
+            },
+            "timer": {
+              "name": "Timer"
+            },
+            "outputs": {
+              "name": "Uscite"
+            }
+          }
         },
         "supply_voltage": {
           "name": "Tensione di alimentazione"
@@ -1408,7 +1431,7 @@
           "step": {
             "confirm": {
               "title": "Rimuovi le entità",
-              "description": "{count} entità di {title} appartengono a terminali che sulla centrale non sono zone (terminali non usati o di uscita). Sono state create da una versione precedente e non vengono più aggiornate.\n\nQueste entità vengono rimosse da Home Assistant: {entities}. Automazioni, script e plance che le usano non le troveranno più. Alla centrale non viene inviato nulla. Puoi anche eliminarle tu da Impostazioni → Dispositivi e servizi → Entità."
+              "description": "{count} entità di {title} non vengono più aggiornate: appartengono a terminali che sulla centrale non sono zone (terminali non usati o di uscita, creati da una versione precedente), a scenari che non cambiano nessuna delle aree del codice utente, o a uscite che il codice utente non può più comandare.\n\nQueste entità vengono rimosse da Home Assistant: {entities}. Automazioni, script e plance che le usano non le troveranno più. Alla centrale non viene inviato nulla. Puoi anche eliminarle tu da Impostazioni → Dispositivi e servizi → Entità."
             }
           },
           "abort": {

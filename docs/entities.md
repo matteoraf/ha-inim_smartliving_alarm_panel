@@ -156,7 +156,7 @@ The zone sensor's attributes are the zone's programming, as read from the panel.
 | `button.…_scenario_N` | Activate scenario N (*name*) | – |
 | `binary_sensor.…_scenario_N_active` | Scenario N active (*name*) | on while the scenario is the active one on the panel |
 
-*   **The button** runs the scenario. If it fails (a zone not ready, or the panel refuses), an error and a persistent notification give the reason.
+*   **The button** runs the scenario. If it fails (a zone not ready, or the panel refuses), an error and a persistent notification give the reason. A scenario that changes areas, none of them your user code's, gets no button (see [Items outside your user code](#items-outside-your-user-code)).
 *   For scenarios, *N* is the scenario number minus 1: scenario 1 is `scenario_0`. Area and zone numbers, and the `scenario` field of the `activate_scenario` action, start from 1.
 
 ??? note "Attributes of the scenario entities"
@@ -166,6 +166,18 @@ The zone sensor's attributes are the zone's programming, as read from the panel.
     | `scenario_index` | button, binary sensor | the scenario number minus 1 |
     | `scenario_name` | button, binary sensor | the scenario's name on the panel |
     | `area_actions_details` | button | what the scenario does to each area, by area number: `keep`, `total`, `partial`, `instant`, `disarm`, `unknown` |
+
+## Items outside your user code { #items-outside-your-user-code }
+
+Commands are sent with the user code of your PIN, and the panel carries out only what that code may do (see the *User code* sensor under [Diagnostic and configuration entities](#diagnostic-and-configuration-entities)). The integration follows the same rules, so a command the panel would refuse is not sent:
+
+*   **Areas outside the code** keep their switch, arming mode select and binary sensors, so you still see their state. Turning the switch on or off, or choosing a mode, gives the error *User code … may not operate …*, and nothing is sent.
+*   **Zones in none of the code's areas** keep their sensors and switch; bypassing or including such a zone gives the same error.
+*   **Scenarios** change only the areas of your user code: the panel leaves the other areas as they are. A scenario that changes areas, none of them the code's, gets no button (its *active* binary sensor stays); mapped to an alarm panel mode, it fails with the same error.
+*   **Outputs** your user code may not switch are not offered (see [Outputs](#outputs)).
+*   **A user code tied to a timer** works only while that timer is on: the `timer` attribute of the *User code* sensor names it.
+
+The code's remote access option and its type do not change what Home Assistant offers.
 
 ## Sensors { #sensors }
 
@@ -334,7 +346,7 @@ These are shown in the *Diagnostic* and *Configuration* sections of the device p
 
 ??? note "Details and attributes"
 
-    *   **User code**: commands only work on the areas of this user code. Unknown if the PIN matches no user code: commands are refused then. Checked again whenever the integration reloads.
+    *   **User code**: commands only work on the areas of this user code (see [Items outside your user code](#items-outside-your-user-code)). Unknown if the PIN matches no user code: commands are refused then. Checked again whenever the integration reloads, and by the configuration check (see [Setup](setup.md#re-reading-the-panel-configuration)).
     *   **Peripherals**: it does not tell whether a device is answering.
     *   **Programming mode**: on while the panel is being programmed from a keypad, or reloading its configuration. Commands are not sent then. It is unavailable for panels handled with the SmartLiving 1050's layout (other models, firmware 5.0x).
     *   **Refuses arming with zones not ready**: read with the panel configuration; unknown until the configuration is read again by this version. See [Zones not ready](actions-events.md#zones-not-ready).
@@ -346,6 +358,8 @@ These are shown in the *Diagnostic* and *Configuration* sections of the device p
     | `number` | User code | the user code's number |
     | `areas` | User code | the areas it controls, by name |
     | `type` | User code | `standard`, `manager`, `master` |
+    | `timer` | User code | the timer the code works with only while it is on, by name; empty if it is not tied to one |
+    | `outputs` | User code | the outputs it may switch, by name |
     | `keypads`, `readers`, `expanders`, `sirens` | Peripherals | the names of the enabled devices |
     | `until` | Slow polling mode | when the mode turns itself off; empty while it is off or kept on until turned off |
 

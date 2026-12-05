@@ -28,6 +28,10 @@ from custom_components.inim_smartliving_alarm.const import (
     DATA_COORDINATOR,
     DOMAIN,
 )
+from custom_components.inim_smartliving_alarm.protocol.config import (
+    CodeOption,
+    UserCode,
+)
 from custom_components.inim_smartliving_alarm.user_code import (
     user_code_info,
     user_code_placeholders,
@@ -350,7 +354,13 @@ def test_pin_matching_no_user_code() -> None:
 
 def test_user_code_without_a_name() -> None:
     """A code without a name on the panel is "Code N"."""
-    code = SimpleNamespace(areas=frozenset({2}), code_type=None)
+    code = UserCode(
+        areas=frozenset({2}),
+        options=CodeOption(0),
+        outputs=frozenset(),
+        fixed_outputs=frozenset(),
+        code_type=None,
+    )
     panel = SimpleNamespace(user_code_index=4, user_code=code)
     info = user_code_info(panel, {"code_names": {"names": ["Master"]}})
     assert (info.name, info.number, info.areas, info.code_type) == (

@@ -496,6 +496,22 @@ async def test_report_of_an_entry_not_loaded_names_its_issues(
     assert await hass.config_entries.async_setup(entry.entry_id)
 
 
+async def test_report_shows_the_user_code_permissions(
+    hass: HomeAssistant, entry: ConfigEntry
+) -> None:
+    """Numbers and flags of the user code, never its PIN."""
+    report = await async_get_config_entry_diagnostics(hass, entry)
+    assert report["panel"]["user_code"] == {
+        "found": True,
+        "number": 1,
+        "areas": list(range(1, 11)),
+        "type": "master",
+        "remote_access": False,
+        "enabling_timer": None,
+        "outputs": [51, 52, 53],  # O1-O3 on a 1050
+    }
+
+
 def _texts(value) -> list[str]:
     """Every string in a value, keys included (numbers are never PINs to
     the report's own check)."""

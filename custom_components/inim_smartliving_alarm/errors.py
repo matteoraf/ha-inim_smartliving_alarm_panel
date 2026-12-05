@@ -3,6 +3,8 @@
 These cases are kept apart:
 - ZonesNotReadyError: the integration did not send the command, because its
   own check found zones that are not ready;
+- NotInUserCodeError: the integration did not send the command, because the
+  PIN's user code may not operate what it acts on;
 - PanelProgrammingError: the panel is in programming mode, so the command was
   not sent, or the panel entered it while the command was sent and may have
   ignored it;
@@ -12,16 +14,23 @@ These cases are kept apart:
   be read (connection or protocol problem).
 """
 
-from collections.abc import Awaitable, Sequence
+from collections.abc import Awaitable, Collection, Mapping, Sequence
 import logging
+from typing import Any
 
 from homeassistant.exceptions import HomeAssistantError
 
-from .api import NotReadyError, ProgrammingModeError, ThermostatNotSetError
+from .api import (
+    NotReadyError,
+    ProgrammingModeError,
+    SmartLivingPanel,
+    ThermostatNotSetError,
+)
 from .const import DOMAIN
 from .protocol.commands import CommandResult
 from .protocol.errors import ProtocolError, UnsupportedPanelError
 from .transport.base import TransportError
+from .user_code import refusing_user_code
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -97,6 +106,20 @@ class CommandRefusedError(InimCommandError):
         self.code = result.code
 
 
+class NotInUserCodeError(InimCommandError):
+    """Not sent: the PIN's user code may not operate the target."""
+
+    reason = "not_in_user_code"
+
+    def __init__(self, user_code: str, target: str) -> None:
+        """Name the user code and the target."""
+        super().__init__(
+            translation_domain=DOMAIN,
+            translation_key="not_in_user_code",
+            translation_placeholders={"user_code": user_code, "target": target},
+        )
+
+
 class CommandFailedError(InimCommandError):
     """The command could not be sent or its result could not be read."""
 
@@ -119,6 +142,26 @@ class ThermostatSettingError(InimCommandError):
             translation_key="thermostat_not_set",
             translation_placeholders={"target": target},
         )
+
+
+def check_operable(
+    panel: SmartLivingPanel,
+    config: Mapping[str, Any],
+    target: str,
+    *,
+    areas: Collection[int] = (),
+    zone: int | None = None,
+    scenario: int | None = None,
+) -> None:
+    """Raise NotInUserCodeError, before anything is sent, if the PIN's user
+    code may not operate a target (see user_code.refusing_user_code)."""
+    user_code = refusing_user_code(
+        panel, config, areas=areas, zone=zone, scenario=scenario
+    )
+    if user_code is None:
+        return
+    _LOGGER.warning("%s: not sent, not operated by user code %s", target, user_code)
+    raise NotInUserCodeError(user_code, target)
 
 
 def zone_text(zone: int, zone_names: Sequence[str]) -> str:

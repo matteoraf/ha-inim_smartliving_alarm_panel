@@ -351,7 +351,9 @@ async def test_scenario_refused_without_reason(
 ) -> None:
     """A scenario refusal carries the panel's result in the event."""
     events = failed_events(hass)
-    without_area(panel, 0, 7)  # scenario 3 arms areas 1 and 7
+    # Scenario 3 arms areas 1 and 7: refused once neither is the code's
+    without_area(panel, 0, 1)
+    without_area(panel, 0, 7)
     with pytest.raises(CommandRefusedError) as err:
         await call(hass, entry, "button", "press", SCENARIO_3_BUTTON)
     assert err.value.translation_key == "refused_refused"

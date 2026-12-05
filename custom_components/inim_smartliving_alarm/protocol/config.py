@@ -1,8 +1,9 @@
 """Decoding of the panel configuration: labels and EEPROM records."""
 
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import timedelta
-from enum import IntEnum, StrEnum
+from enum import IntEnum, IntFlag, StrEnum
 
 from .commands import ArmMode, encode_pin
 from .errors import ProtocolError
@@ -719,23 +720,103 @@ def find_code_index(pin_table: bytes, pin: str, model: PanelModel) -> int | None
     return None
 
 
+class CodeType(IntEnum):
+    """Type of a user code (firmware 5.1 and later)."""
+
+    STANDARD = 0
+    MANAGER = 1
+    MASTER = 2
+
+
+class CodeOption(IntFlag):
+    """Options of a user code record (byte 48)."""
+
+    MAIN_USER = 0x01
+    AREA_FILTER = 0x02
+    TEXT_MENU = 0x04
+    USER_MENU = 0x08
+    VOICE_GUIDE = 0x10
+    REMOTE_ACCESS = 0x20
+    PATROL = 0x40
+    FIXED_LENGTH = 0x80
+
+
+# User code record offsets
+CODE_AREAS_OFFSET = 0  # 2 bytes, bit n-1 = area n
+CODE_OPTIONS_OFFSET = 48
+CODE_TIMER_OFFSET = 49  # 0 none, n = timer n
+CODE_OUTPUT_MASK_OFFSET = 50
+
+
 @dataclass(frozen=True, slots=True)
 class UserCode:
     """A user code record (without its PIN)."""
 
     areas: frozenset[int]  # areas the code may operate
-    options: int  # byte 48
+    options: CodeOption
     outputs: frozenset[int]  # logical terminals the code may drive
     fixed_outputs: frozenset[int]  # 1-3 for O1-O3
-    code_type: int | None  # 0 standard, 1 manager, 2 master; None before FW 5.1
+    code_type: int | None  # see CodeType; None before FW 5.1
+    # The timer (1-based) the code works with only while it is on; None if
+    # the code is not tied to a timer
+    enabling_timer: int | None = None
 
     @property
     def remote_access(self) -> bool:
         """Whether the code may be used remotely (options bit 5)."""
-        return bool(self.options & 0x20)
+        return CodeOption.REMOTE_ACCESS in self.options
 
+    @property
+    def type(self) -> CodeType | None:
+        """The code type; None before FW 5.1 or for a value without a meaning."""
+        if self.code_type is None:
+            return None
+        try:
+            return CodeType(self.code_type)
+        except ValueError:
+            return None
 
-CODE_OUTPUT_MASK_OFFSET = 50
+    def may_operate(self, area: int) -> bool:
+        """Whether the code may arm, disarm and reset an area (1-based)."""
+        return area in self.areas
+
+    def shares_area(self, areas: Iterable[int]) -> bool:
+        """Whether one of these areas (e.g. a zone's) is one of the code's.
+
+        The panel bypasses a zone for the code only then.
+        """
+        return not self.areas.isdisjoint(areas)
+
+    def may_switch(self, terminal: int | None = None, fixed: int | None = None) -> bool:
+        """Whether the code may switch a terminal output (0-based) or a fixed
+        output (1-3)."""
+        if terminal is not None:
+            return terminal in self.outputs
+        if fixed is not None:
+            return fixed in self.fixed_outputs
+        return False
+
+    def scenario_reach(self, modes: Mapping[int, int]) -> frozenset[int]:
+        """The code's areas a scenario changes, from its mode per area.
+
+        The panel leaves the areas outside the code as they are; a scenario
+        whose reach is empty changes nothing for this code.
+        """
+        return frozenset(
+            area
+            for area, mode in modes.items()
+            if mode != ArmMode.KEEP and area in self.areas
+        )
+
+    def may_activate(self, modes: Mapping[int, int]) -> bool:
+        """Whether the code may activate a scenario, from its mode per area.
+
+        Not when the scenario changes areas but none of the code's (the
+        panel refuses it); a scenario that changes no area is left to the
+        panel.
+        """
+        changes = any(mode != ArmMode.KEEP for mode in modes.values())
+        return not changes or bool(self.scenario_reach(modes))
 
 
 def code_output_mask(record: bytes, model: PanelModel) -> bytes:
@@ -769,12 +850,17 @@ def decode_code_record(record: bytes, model: PanelModel) -> UserCode:
     """Decode one user code record."""
     terminals, fixed = decode_output_mask(code_output_mask(record, model), model)
     type_offset = CODE_OUTPUT_MASK_OFFSET + model.code_output_mask_length
+    timer = record[CODE_TIMER_OFFSET]
     return UserCode(
-        areas=_areas(int.from_bytes(record[0:2], "little"), model),
-        options=record[48],
+        areas=_areas(
+            int.from_bytes(record[CODE_AREAS_OFFSET : CODE_AREAS_OFFSET + 2], "little"),
+            model,
+        ),
+        options=CodeOption(record[CODE_OPTIONS_OFFSET]),
         outputs=terminals,
         fixed_outputs=fixed,
         code_type=record[type_offset] if len(record) > type_offset else None,
+        enabling_timer=timer if 0 < timer <= model.timers else None,
     )
 
 

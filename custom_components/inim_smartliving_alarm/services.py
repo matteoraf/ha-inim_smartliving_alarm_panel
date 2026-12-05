@@ -39,11 +39,17 @@ from .const import (
     SERVICE_ARM_AREA,
     SERVICE_REREAD_PANEL_CONFIGURATION,
 )
-from .errors import InimCommandError
+from .errors import InimCommandError, check_operable
 from .panel_config import async_reread_panel_configuration
 from .protocol.commands import ArmMode
 from .readiness import async_arm
-from .selection import is_disarm_scenario, panel_config, selected
+from .selection import (
+    is_disarm_scenario,
+    operable_areas,
+    operable_scenarios,
+    panel_config,
+    selected,
+)
 from .stored_config import area_label, scenario_label
 from .utils import async_activate_scenario
 
@@ -130,6 +136,16 @@ def async_register_services(hass: HomeAssistant) -> None:
                     "areas": ", ".join(str(area) for area in missing),
                     "title": entry.title,
                 },
+            )
+        code = panel.user_code
+        if outside := [
+            area for area in areas if code is not None and not code.may_operate(area)
+        ]:
+            check_operable(
+                panel,
+                config,
+                ", ".join(area_label(config, area) for area in outside),
+                areas=outside,
             )
         target = ", ".join(area_label(config, area) for area in areas)
         mode = ARM_AREA_MODES[call.data[ATTR_MODE]]
@@ -232,9 +248,9 @@ def async_register_services(hass: HomeAssistant) -> None:
 async def async_update_action_descriptions(hass: HomeAssistant) -> None:
     """List the imported areas and scenarios of the loaded panels in the actions.
 
-    The arm_area form offers only the imported areas and the
-    activate_scenario form only the imported scenarios, by their panel
-    labels. The value of each choice is the number; with several panels, a
+    The arm_area form offers only the imported areas the user code may
+    operate and the activate_scenario form only the imported scenarios that
+    change one of its areas, by their panel labels. The value of each choice is the number; with several panels, a
     number lists the item of each panel that imports it, with the panel's
     name. services.yaml holds the rest of the descriptions.
     """
@@ -252,14 +268,20 @@ async def async_update_action_descriptions(hass: HomeAssistant) -> None:
         for entry_id in hass.data.get(DOMAIN, {})
         if (entry := hass.config_entries.async_get_entry(entry_id)) is not None
     ]
-    for service, field, kind, label_of in (
-        (SERVICE_ARM_AREA, ATTR_AREAS, CONF_AREAS, area_label),
-        (SERVICE_ACTIVATE_SCENARIO, ATTR_SCENARIO, CONF_SCENARIOS, scenario_label),
+    for service, field, kind, label_of, operable in (
+        (SERVICE_ARM_AREA, ATTR_AREAS, CONF_AREAS, area_label, operable_areas),
+        (
+            SERVICE_ACTIVATE_SCENARIO,
+            ATTR_SCENARIO,
+            CONF_SCENARIOS,
+            scenario_label,
+            operable_scenarios,
+        ),
     ):
         labels: dict[int, list[str]] = {}
         for entry in entries:
             config = panel_config(entry.data)
-            for number in selected(entry.options, config, kind):
+            for number in operable(config, selected(entry.options, config, kind)):
                 label = label_of(config, number)
                 if len(entries) > 1:
                     label = f"{label} ({entry.title})"

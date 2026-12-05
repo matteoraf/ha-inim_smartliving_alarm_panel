@@ -92,6 +92,8 @@ async def test_second_zone_state_and_bypass(
     assert original_name(hass, mixed_entry, sensor) == "Zone 51"
 
     panel.state.zone_states[c.NUM_TERMINALS] = c.ZONE_ALARM
+    # In area 1, so that the user code may bypass it
+    panel.state.zone_areas[c.NUM_TERMINALS] = 0b1
     await refresh(hass, mixed_entry)
     assert state_of(hass, mixed_entry, sensor) == "on"
     assert state_of(hass, mixed_entry, ("binary_sensor", "_zone_1")) == "off"

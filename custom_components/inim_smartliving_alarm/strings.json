@@ -60,7 +60,7 @@
         },
         "items": {
           "title": "Areas, zones, scenarios, outputs and thermostats",
-          "description": "Choose what to import from {panel_name}. Each one ticked gets its entities. Proposed: the zones that belong to an area, the areas of those zones and the scenarios that change an area; the outputs the installer marked as home automation outputs; the keypads that report a room temperature, for their thermostat. You can change this later in the integration's options.\n\n**Found on the panel**\n- Keypads: {keypads}\n- Readers: {readers}\n- Expanders: {expanders}\n- Sirens: {sirens}",
+          "description": "Choose what to import from {panel_name}. Each one ticked gets its entities. Proposed: the zones that belong to one of your user code's areas, those areas and the scenarios that change one of them; the outputs the installer marked as home automation outputs; the keypads that report a room temperature, for their thermostat. You can change this later in the integration's options.\n\nYour user code may operate areas {user_areas}. Areas and zones outside it get their sensors, but their switches refuse; scenarios that change none of its areas get no button.\n\n**Found on the panel**\n- Keypads: {keypads}\n- Readers: {readers}\n- Expanders: {expanders}\n- Sirens: {sirens}",
           "sections": {
             "areas": {
               "name": "Areas",
@@ -180,7 +180,7 @@
         },
         "items": {
           "title": "Areas, zones, scenarios, outputs and thermostats",
-          "description": "Choose what to import. Entities of the items you untick are removed; ticking them again brings them back. Zones wired later and new scenarios are not ticked by themselves: tick them here after re-reading the panel configuration.\n\n**Found on the panel**\n- Keypads: {keypads}\n- Readers: {readers}\n- Expanders: {expanders}\n- Sirens: {sirens}",
+          "description": "Choose what to import. Entities of the items you untick are removed; ticking them again brings them back. Zones wired later and new scenarios are not ticked by themselves: tick them here after re-reading the panel configuration.\n\nYour user code may operate areas {user_areas}. Areas and zones outside it get their sensors, but their switches refuse; scenarios that change none of its areas get no button.\n\n**Found on the panel**\n- Keypads: {keypads}\n- Readers: {readers}\n- Expanders: {expanders}\n- Sirens: {sirens}",
           "sections": {
             "areas": {
               "name": "Areas",
@@ -690,6 +690,9 @@
       "change_outputs": {
         "message": "outputs"
       },
+      "change_user_code": {
+        "message": "the user code's permissions"
+      },
       "change_devices": {
         "message": "enabled devices"
       },
@@ -723,8 +726,11 @@
       "refused_cannot_be_bypassed": {
         "message": "The panel refused the command for {target}: the zone cannot be bypassed."
       },
+      "not_in_user_code": {
+        "message": "User code {user_code} may not operate {target}, so nothing was sent."
+      },
       "refused_no_areas": {
-        "message": "The panel refused the command for {target}: the zone belongs to no area."
+        "message": "The panel refused the command for {target}: none of the zone's areas is in the user code."
       },
       "refused_double_zone_error": {
         "message": "The panel refused the command for {target}: double zone error."
@@ -1236,7 +1242,24 @@
           "name": "Peripherals"
         },
         "user_code": {
-          "name": "User code"
+          "name": "User code",
+          "state_attributes": {
+            "number": {
+              "name": "Number"
+            },
+            "areas": {
+              "name": "Areas"
+            },
+            "type": {
+              "name": "Type"
+            },
+            "timer": {
+              "name": "Timer"
+            },
+            "outputs": {
+              "name": "Outputs"
+            }
+          }
         },
         "supply_voltage": {
           "name": "Supply voltage"
@@ -1408,7 +1431,7 @@
           "step": {
             "confirm": {
               "title": "Remove the entities",
-              "description": "{count} entities of {title} belong to terminals that are not zones on the panel (unused or output terminals). An earlier version created them; they are no longer updated.\n\nThese entities are removed from Home Assistant: {entities}. Automations, scripts and dashboards that use them will no longer find them. Nothing is sent to the panel. You can also delete them yourself under Settings → Devices & services → Entities."
+              "description": "{count} entities of {title} are no longer updated: they belong to terminals that are not zones on the panel (unused or output terminals, created by an earlier version), to scenarios that change none of the user code's areas, or to outputs the user code may no longer switch.\n\nThese entities are removed from Home Assistant: {entities}. Automations, scripts and dashboards that use them will no longer find them. Nothing is sent to the panel. You can also delete them yourself under Settings → Devices & services → Entities."
             }
           },
           "abort": {

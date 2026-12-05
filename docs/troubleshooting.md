@@ -25,6 +25,7 @@ Arming, disarming, bypassing a zone, running a scenario, resetting the alarm mem
 **1. The integration did not send the command.**
 
 *   Before arming or running a scenario, the integration checks the zones (see [Zones not ready](actions-events.md#zones-not-ready)). If some are not ready and the option says *Refuse*, the message lists them and nothing is sent to the panel.
+*   Your user code may not operate the area, zone or scenario (*"User code 2 - Anna may not operate Garage, so nothing was sent."*): the panel would refuse the command, so it is not sent. Use a PIN whose user code has that area on the panel, or see [Items outside your user code](entities.md#items-outside-your-user-code).
 *   While the panel is in programming mode, it ignores commands, so none is sent (*"The command for Area 3 was not sent: the panel is in programming mode. Try again when programming has ended."*). If the panel enters programming mode while a command is being sent, the message says that the command may not have been carried out: check the area or zone, and try again when programming has ended.
 
 **2. The panel refused it.** The message gives the panel's reason:
@@ -35,7 +36,7 @@ Arming, disarming, bypassing a zone, running a scenario, resetting the alarm mem
 | The PIN is not enabled for it | `code_not_enabled` | The user code does not control that area: enable it on the panel or use another code. |
 | It does not allow arming while zones are not ready | `open_zones` | Close or bypass the open zones of the area, then arm again. |
 | The zone cannot be bypassed | `cannot_be_bypassed` | The zone's programming on the panel does not allow it. |
-| The zone belongs to no area | `no_areas` | The zone's programming on the panel does not allow it. |
+| None of the zone's areas is in the user code | `no_areas` | The zone belongs to no area, or to none of your user code's areas: add one of them to the code on the panel, or use another code. |
 | Double zone error | `double_zone_error` | The zone's programming on the panel does not allow it. |
 | It is already in the requested state | `already_in_state` | Nothing to do: the zone or area was already as requested. |
 | Its terminal is out of range | `slot_out_of_range` | The zone's or output's terminal has changed on the panel: use **Re-read panel configuration**. |
@@ -56,7 +57,7 @@ Some conditions need you to act. Home Assistant lists them in **Settings** → *
 
 ### The panel's programming has changed { #repair-configuration-changed }
 
-The panel's programming differs from the configuration Home Assistant read earlier: the repair lists what differs (names, zones, scenarios, areas, outputs, enabled devices, general options or firmware). Until it is read again, names, zones, scenarios and outputs in Home Assistant may be out of date.
+The panel's programming differs from the configuration Home Assistant read earlier: the repair lists what differs (names, zones, scenarios, areas, outputs, the user code's permissions, enabled devices, general options or firmware). If the PIN no longer matches any user code, Home Assistant asks for the current one instead (see [When the PIN is no longer accepted](setup.md#reauthentication)). Until it is read again, names, zones, scenarios and outputs in Home Assistant may be out of date.
 
 The integration checks this by itself when it starts (unless it has just read the configuration), once a week, after programming mode ends and after the panel did not answer for a while (the panel restarts after a change made with the installer software). The check runs about a minute and a half later, reads the configuration as **Re-read panel configuration** does (about 50 requests, a couple of seconds on SmartLAN/SI) and writes nothing to the panel. While the entry's **Enable polling for updates** system option is off, it does not run when the integration starts or weekly.
 
@@ -73,7 +74,7 @@ The panel stamps its events with its own clock. From the times of the events it 
 
 ### Entities that are no longer updated { #repair-leftover-entities }
 
-Versions before 0.4 created zone entities for terminals that are not zones on the panel (unused or output terminals). They are no longer updated. Open the repair and click **Submit** to remove them from Home Assistant: the repair lists them first. Automations, scripts and dashboards that use them will no longer find them. Nothing is sent to the panel. You can also delete them yourself in **Settings** → **Devices & services** → **Entities**; the repair goes away when none is left.
+Versions before 0.4 created zone entities for terminals that are not zones on the panel (unused or output terminals). Scenario buttons and outputs are no longer created once your user code may not use them: a scenario that changes areas, none of them the code's, or an output the code may no longer switch. These entities are no longer updated. Open the repair and click **Submit** to remove them from Home Assistant: the repair lists them first. Automations, scripts and dashboards that use them will no longer find them. Nothing is sent to the panel. You can also delete them yourself in **Settings** → **Devices & services** → **Entities**; the repair goes away when none is left.
 
 ### Panel not supported { #repair-unsupported-panel }
 
@@ -136,7 +137,7 @@ The integration then checks whether the panel's programming still matches the co
 ### Commands not carried out { #commands-not-carried-out }
 
 *   The error message tells why (see [When the panel refuses a command](#when-the-panel-refuses-a-command)).
-*   Check that the PIN is a valid user PIN of the panel, with the areas you want to control. Setup and **Reconfigure** refuse a PIN that matches no user code. When the stored PIN no longer matches one, Home Assistant asks for the current PIN (see [When the PIN is no longer accepted](setup.md#reauthentication)); you can also change it with **Reconfigure** (see [Changing the connection details](setup.md#changing-the-connection-details-reconfigure)).
+*   Check that the PIN is a valid user PIN of the panel, with the areas you want to control. A user code tied to a timer works only while that timer is on: the `timer` attribute of the *User code* sensor names it, and the log says so when the panel refuses a command for such a code. Setup and **Reconfigure** refuse a PIN that matches no user code. When the stored PIN no longer matches one, Home Assistant asks for the current PIN (see [When the PIN is no longer accepted](setup.md#reauthentication)); you can also change it with **Reconfigure** (see [Changing the connection details](setup.md#changing-the-connection-details-reconfigure)).
 *   **Arming is refused because zones are not ready**: close or bypass the zones the message lists, or set **When zones are not ready** to *Arm anyway and warn* (or use `force: true` in an action). See [Zones not ready](actions-events.md#zones-not-ready).
 
 ### Entities briefly unavailable { #entities-briefly-unavailable }

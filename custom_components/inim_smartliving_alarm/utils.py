@@ -19,8 +19,10 @@ from .errors import (
     CommandFailedError,
     CommandRefusedError,
     InimCommandError,
+    NotInUserCodeError,
     PanelProgrammingError,
     ZonesNotReadyError,
+    check_operable,
     zone_text,
 )
 from .notifications import ENGLISH, Texts, async_texts
@@ -55,19 +57,25 @@ async def async_activate_scenario(
     force: bool = False,
     action_key: str | None = None,
 ) -> None:
-    """Activate a scenario (0-based), checking first that zones are ready.
+    """Activate a scenario (0-based), checking first that the user code may
+    operate it and that zones are ready.
 
-    Zones not ready: refused or sent anyway, as the entry's option (or
-    force) says; see readiness. Raises an InimCommandError when the scenario
+    A scenario that changes none of the user code's areas is refused before
+    anything is sent. Zones not ready: refused or sent anyway, as the
+    entry's option (or force) says; see readiness. Raises an InimCommandError when the scenario
     was not activated; the failure also gets a notification and the
     scenario_activation_failed event.
     """
+    label = scenario_label(initial_panel_config or {}, scenario_index + 1)
     try:
+        check_operable(
+            panel, initial_panel_config or {}, label, scenario=scenario_index + 1
+        )
         await async_arm(
             hass,
             entry,
             lambda check: panel.activate_scenario(scenario_index, on_not_ready=check),
-            scenario_label(initial_panel_config or {}, scenario_index + 1),
+            label,
             force=force,
         )
     except InimCommandError as err:
@@ -211,7 +219,15 @@ async def async_handle_scenario_activation_failure(
     blocking_zones_event_data = []
     panel_result = error.reason if isinstance(error, CommandRefusedError) else None
 
-    if isinstance(error, PanelProgrammingError):
+    if isinstance(error, NotInUserCodeError):
+        event_reason = error.reason
+        refusal = error
+
+        def compose(texts: Texts) -> tuple[str, str]:
+            return failed_title(texts), texts.error(refusal)
+
+        notification_id_suffix = f"activation_failed_{scenario_idx_to_activate}"
+    elif isinstance(error, PanelProgrammingError):
         event_reason = "panel_programming"
 
         def compose(texts: Texts) -> tuple[str, str]:

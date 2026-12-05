@@ -50,7 +50,7 @@ After [installing](installation.md#installing) the integration and restarting Ho
     *   **Outputs**: the outputs your user code may switch, with their kind (on/off, monostable with its time, or dimmer); the section is shown only if there are some. **Only the outputs the installer marked as home automation outputs are ticked** (firmware 6): an output can drive a siren, a lock or a gate, so tick only the ones you mean to switch from Home Assistant (see [Outputs](entities.md#outputs)).
     *   **Found on the panel**: the keypads, readers, expanders and sirens enabled on the panel, by name, for reference.
 
-    The setup ticks what the panel shows in use: the zones that belong to an area, the areas of those zones, the scenarios that change at least one area, and the outputs the installer marked as home automation outputs. Each section can be folded.
+    The setup ticks what the panel shows in use and your user code may operate: the zones that belong to one of its areas, those areas, the scenarios that change at least one of them, and the outputs the installer marked as home automation outputs. The step names the areas of your user code. Areas, zones and scenarios outside it stay listed: ticked, areas and zones get their sensors, but their switches refuse; a scenario that changes none of its areas gets no button (see [Items outside your user code](entities.md#items-outside-your-user-code)). Each section can be folded.
 
 ### Why the setup can be refused { #why-the-setup-can-be-refused }
 
@@ -84,7 +84,7 @@ The integration contacts the panel with the new details, reads its configuration
 
 ## When the PIN is no longer accepted { #reauthentication }
 
-The integration looks the PIN up among the panel's user codes when it starts, and again when the panel refuses a command for the PIN (at most once a minute). If the PIN no longer matches a user code (it was changed or deleted on the panel), Home Assistant asks for the current one:
+The integration looks the PIN up among the panel's user codes when it starts, when it checks the panel's programming (see [Re-reading the panel configuration](#re-reading-the-panel-configuration)), and again when the panel refuses a command for the PIN (at most once a minute). If the PIN no longer matches a user code (it was changed or deleted on the panel), Home Assistant asks for the current one:
 
 1.  Go to **Settings** → **Devices & services** and open **Inim SmartLiving Alarm**: your panel's entry shows the request. It is also listed in **Settings** → **System** → **Repairs**.
 2.  Open the request, enter the PIN of a user code of the panel and click **Submit**.
@@ -97,7 +97,7 @@ The address and the port are not changed here: use **Reconfigure** for them, or 
 
 ## Re-reading the panel configuration { #re-reading-the-panel-configuration }
 
-The integration reads the panel's names and programming when you add it: the names of areas, zones, scenarios, user codes, keys, keypads, readers, expanders, timers, sirens and phone numbers (only their names); which keypads, readers, expanders and sirens are enabled; the zone setup and the scenario definitions. If you change them on the panel later (from a keypad or the installer software), read them again with either:
+The integration reads the panel's names and programming when you add it: the names of areas, zones, scenarios, user codes, keys, keypads, readers, expanders, timers, sirens and phone numbers (only their names); which keypads, readers, expanders and sirens are enabled; the zone setup and the scenario definitions; what the user code of the PIN may do (its areas, outputs, type and timer). If you change them on the panel later (from a keypad or the installer software), read them again with either:
 
 *   the **Re-read panel configuration** button, in the *Configuration* section of your panel's device page, or
 *   the **Re-read panel configuration** action, `inim_smartliving_alarm.reread_panel_configuration` (see [Actions](actions-events.md#action-reread-panel-configuration)).

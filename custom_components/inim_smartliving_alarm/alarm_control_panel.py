@@ -336,9 +336,12 @@ class InimAlarmControlPanel(InimCoordinatorEntity, AlarmControlPanelEntity):
         )
 
     async def async_reset_memories(self) -> None:
-        """Reset every area with an alarm or tamper memory.
+        """Reset every area with an alarm or tamper memory that the user code
+        may operate.
 
-        Every area is tried; the first that was not reset raises.
+        Areas outside the code are left as they are (the panel would refuse
+        them). Every other area is tried; the first that was not reset
+        raises.
         """
         status = self.status
         if status is None:
@@ -354,6 +357,20 @@ class InimAlarmControlPanel(InimCoordinatorEntity, AlarmControlPanelEntity):
                 self.name,
             )
             return
+        code = self.panel.user_code
+        if code is not None:
+            outside = [area for area in triggered_areas if not code.may_operate(area)]
+            if outside:
+                _LOGGER.info(
+                    "%s: areas %s keep their alarm or tamper memory: user code "
+                    "%s may not reset them",
+                    self.name,
+                    outside,
+                    (self.panel.user_code_index or 0) + 1,
+                )
+            triggered_areas = [area for area in triggered_areas if area not in outside]
+            if not triggered_areas:
+                return
         _LOGGER.info(
             "Found areas with an alarm or tamper memory to reset on %s: %s",
             self.name,

@@ -22,8 +22,10 @@ from .protocol.config import (
     PhysicalMap,
     Terminal,
     TerminalType,
+    UserCode,
     ZoneConfig,
     decode_area_records,
+    decode_code_record,
     decode_fixed_outputs,
     decode_home_automation,
     decode_labels,
@@ -70,6 +72,7 @@ PHYSICAL_MAP = "physical_map"
 FIXED_OUTPUT_RECORDS = "fixed_output_records"
 FIXED_OUTPUT_LABELS = "fixed_output_labels"
 USER_CODE_OUTPUTS = "user_code_outputs"
+USER_CODE_RECORD = "user_code_record"
 EXTRA_OUTPUT_OPTIONS = "extra_output_options"
 
 # Every block a stored configuration holds
@@ -97,6 +100,7 @@ BLOCKS = (
     FIXED_OUTPUT_LABELS,
     USER_CODE_OUTPUTS,
     EXTRA_OUTPUT_OPTIONS,
+    USER_CODE_RECORD,
 )
 
 # Name tables of the objects events refer to: kind -> block
@@ -140,6 +144,7 @@ def store(config: PanelConfiguration) -> dict[str, str]:
         FIXED_OUTPUT_LABELS: config.fixed_output_labels.raw,
         USER_CODE_OUTPUTS: config.user_output_mask,
         EXTRA_OUTPUT_OPTIONS: config.extra_output_options,
+        USER_CODE_RECORD: config.user_code_record,
     }
     return {name: blocks[name].hex() for name in BLOCKS}
 
@@ -179,6 +184,8 @@ def _block_lengths(model: PanelModel) -> dict[str, frozenset[int]]:
             if model.extra_output_options is None
             else {model.terminals + FIXED_OUTPUTS}
         ),
+        # Empty when the PIN matches no user code
+        USER_CODE_RECORD: frozenset({0, model.code_record_length}),
     }
 
 
@@ -595,6 +602,18 @@ def stored_output_mask(
         return decode_output_mask(raw, model)
     except ProtocolError:
         return None
+
+
+def stored_user_code(stored: Mapping[str, Any]) -> UserCode | None:
+    """The record of the PIN's user code, as stored, decoded.
+
+    None when it is not stored (a configuration from an earlier version,
+    until it is read again), is empty (the PIN matched no user code) or
+    does not fit the stored layout.
+    """
+    if not raw_block(stored, USER_CODE_RECORD):
+        return None
+    return _decoded(stored, USER_CODE_RECORD, decode_code_record)
 
 
 def fixed_outputs(stored: Mapping[str, Any]) -> list[OutputConfig] | None:

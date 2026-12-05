@@ -6159,6 +6159,8 @@
     "friendly_name": "Test Panel User code",
     "icon": "mdi:account-key",
     "number": 1,
+    "outputs": [],
+    "timer": null,
     "type": "master"
    },
    "disabled_by": null,

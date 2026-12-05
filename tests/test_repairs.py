@@ -161,3 +161,44 @@ def test_every_issue_has_its_texts(name: str) -> None:
         # refuses a description next to a fix flow)
         assert "description" not in texts[key]
         assert texts[key]["fix_flow"]["step"]["confirm"]["description"]
+
+
+async def test_scenario_buttons_and_outputs_the_code_may_not_use_are_leftovers(
+    hass: HomeAssistant, panel: FakePanel
+) -> None:
+    """With code 2 (areas 1-7): the button of a scenario that arms area 9
+    only, and an output the code may not switch, are listed and removed."""
+    panel.state.scenario_records[4] = bytes([0, 0, 0, 0, 0x01]) + bytes(
+        len(panel.state.scenario_records[4]) - 5
+    )  # scenario 5 arms area 9 only
+    entry = await add_entry(hass, panel, pin="4321")
+    registry = er.async_get(hass)
+    leftovers = [
+        registry.async_get_or_create(
+            platform,
+            DOMAIN,
+            f"{entry.entry_id}{suffix}",
+            config_entry=entry,
+            suggested_object_id=f"test_panel{suffix}",
+        ).entity_id
+        for platform, suffix in (
+            ("button", "_scenario_button_4"),
+            ("switch", "_terminal_output_5"),
+        )
+    ]
+    await reload(hass, entry)
+    issue = leftover_issue(hass, entry)
+    assert issue is not None
+    assert issue.translation_placeholders["count"] == "2"
+    result = await start_fix(hass, issue.issue_id)
+    assert result["description_placeholders"]["entities"] == ", ".join(
+        sorted(leftovers)
+    )
+    await submit_fix(hass, result["flow_id"])
+    for entity_id in leftovers:
+        assert registry.async_get(entity_id) is None
+    # The scenario's sensor stays
+    assert registry.async_get_entity_id(
+        "binary_sensor", DOMAIN, f"{entry.entry_id}_scenario_4_active_bs"
+    )
+    assert await hass.config_entries.async_unload(entry.entry_id)

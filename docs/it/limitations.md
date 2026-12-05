@@ -16,6 +16,8 @@ Le limitazioni note di questa versione, e cosa puoi fare:
 
 *   Lo scarto dell'orologio della centrale viene ricavato dagli orari degli eventi che la centrale registra, quindi si conosce solo quando la centrale registra eventi, e solo entro il tempo tra due letture degli eventi (10 secondi per impostazione predefinita). Home Assistant non imposta l'orologio della centrale (vedi [L'orologio della centrale è indietro o avanti](troubleshooting.md#repair-panel-clock)).
 
+*   Quello che il tuo codice utente può fare viene letto dalla sua programmazione: se il codice è abilitato in quel momento, e se il timer a cui un codice è legato è attivo, non viene letto. La centrale può rifiutare i comandi di un codice disabilitato, o di un codice il cui timer non è attivo: il messaggio dà allora il motivo (vedi [Quando la centrale rifiuta un comando](troubleshooting.md#when-the-panel-refuses-a-command)).
+
 *   Le uscite analogiche non vengono proposte. Un'uscita su terminale in una delle prime tre posizioni di terminale della centrale non si può comandare a distanza: il comando delle uscite della centrale non può indirizzare quelle posizioni.
 
 *   Il supporto del firmware 5.1 è sperimentale e limitato: non è stato provato su una centrale reale con firmware 5.1; si presume che gli stati della centrale (come la modalità programmazione), i suoi guasti e la tensione di alimentazione, e i risultati dei comandi funzionino come con il firmware 6; gli eventi liberi che ha solo il firmware 5.1 sono mostrati come da *Evento libero 1* a *Evento libero 14*; e il firmware 5.1 non ha sensori video.

@@ -50,6 +50,7 @@ from custom_components.inim_smartliving_alarm.stored_config import (
     NAME_TABLES,
     migrate_v1,
     missing_blocks,
+    stored_user_code,
     stored_zones,
     system_info,
     zones_to_create,
@@ -92,6 +93,8 @@ NOT_IN_VERSION_1 = {
     "siren_labels",
     "phone_labels",
 }
+# Blocks no release up to 0.4 stored
+NOT_UP_TO_0_4 = {"user_code_record"}
 # Blocks the releases before 0.4.0a3 / 0.4.0b1 did not store at all
 NOT_BEFORE_0_4_0A3 = {"peripherals"}
 NOT_BEFORE_0_4_0B1 = {
@@ -147,11 +150,12 @@ def test_entries_of_this_version_are_major_version_2() -> None:
 @pytest.mark.parametrize("release", RELEASES)
 def test_migrate_v1_keeps_the_blocks_as_read(release: str) -> None:
     """Each block version 1 stored as read is kept under its name; the seven
-    name tables (and what a release did not store) are left to the re-read."""
+    name tables, the user code's record (and what a release did not store)
+    are left to the re-read."""
     old = fixture(release)["data"][DATA_INITIAL_PANEL_CONFIG]
     migrated = migrate_v1(old)
 
-    expected_missing = set(NOT_IN_VERSION_1)
+    expected_missing = NOT_IN_VERSION_1 | NOT_UP_TO_0_4
     if release in ("0.3.2", "0.4.0a1", "0.4.0a2"):
         expected_missing |= NOT_BEFORE_0_4_0A3 | NOT_BEFORE_0_4_0B1
     elif release == "0.4.0a3":
@@ -665,3 +669,24 @@ async def test_every_release_entry_sets_up(
     assert errors == []
     assert not missing_blocks(entry.data[DATA_INITIAL_PANEL_CONFIG])
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_user_code_record_is_stored(fake_panel: FakePanel) -> None:
+    """The PIN's user code record is stored raw and decoded at use; an
+    older entry without it, or a PIN that matched no code, gives none."""
+    stored = await stored_configuration(fake_panel)
+    assert bytes.fromhex(stored["user_code_record"]) == fake_panel.state.code_records[0]
+    code = stored_user_code(stored)
+    assert code is not None
+    assert code.areas == frozenset(range(1, 11))
+
+    assert (
+        stored_user_code({k: v for k, v in stored.items() if k != "user_code_record"})
+        is None
+    )
+    assert stored_user_code(stored | {"user_code_record": ""}) is None
+    # A record of the wrong length counts as missing and is read again
+    short = stored | {"user_code_record": "00" * 10}
+    assert stored_user_code(short) is None
+    assert missing_blocks(short) == {"user_code_record"}
+    assert missing_blocks(stored | {"user_code_record": ""}) == set()

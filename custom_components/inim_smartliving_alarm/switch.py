@@ -34,7 +34,7 @@ from .const import (
     DOMAIN,
 )
 from .entity import InimCoordinatorEntity, name_item, panel_device_info
-from .errors import async_send_command
+from .errors import async_send_command, check_operable
 from .outputs import InimOutputEntity
 from .protocol.commands import ArmMode
 from .readiness import async_arm
@@ -201,6 +201,7 @@ class InimAreaSwitch(InimCoordinatorEntity, SwitchEntity):
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the switch on (arm the area in the configured mode)."""
         _LOGGER.info("Arming Area %s (%s)", self._area_id_1_based, self._area_name)
+        self._check_operable()
 
         options = self.config_entry.options
         # This area's own mode, else the default of every area switch
@@ -226,6 +227,7 @@ class InimAreaSwitch(InimCoordinatorEntity, SwitchEntity):
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn the switch off (disarm the area)."""
         _LOGGER.info("Disarming Area %s (%s)", self._area_id_1_based, self._area_name)
+        self._check_operable()
 
         await async_send_command(
             self.panel.arm_areas({self._area_id_1_based: ArmMode.DISARM}),
@@ -235,6 +237,15 @@ class InimAreaSwitch(InimCoordinatorEntity, SwitchEntity):
         self.async_write_ha_state()
         await self.coordinator.async_request_refresh()
         _LOGGER.info("DISARM command for Area %s acknowledged", self._area_id_1_based)
+
+    def _check_operable(self) -> None:
+        """Refuse before sending if the user code may not operate the area."""
+        check_operable(
+            self.panel,
+            self.config_entry.data.get(DATA_INITIAL_PANEL_CONFIG, {}),
+            self._area_name,
+            areas=(self._area_id_1_based,),
+        )
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
@@ -310,6 +321,7 @@ class InimZoneEnabledSwitch(InimCoordinatorEntity, SwitchEntity):
             self._zone_id_1_based,
             self._zone_internal_index,
         )
+        self._check_operable()
         await async_send_command(
             self.panel.bypass_zone(
                 self._zone_internal_index,
@@ -327,6 +339,7 @@ class InimZoneEnabledSwitch(InimCoordinatorEntity, SwitchEntity):
             self._zone_id_1_based,
             self._zone_internal_index,
         )
+        self._check_operable()
         await async_send_command(
             self.panel.bypass_zone(
                 self._zone_internal_index,
@@ -336,6 +349,15 @@ class InimZoneEnabledSwitch(InimCoordinatorEntity, SwitchEntity):
             self._zone_name,
         )
         await self.coordinator.async_request_refresh()
+
+    def _check_operable(self) -> None:
+        """Refuse before sending if none of the zone's areas is the user code's."""
+        check_operable(
+            self.panel,
+            self.config_entry.data.get(DATA_INITIAL_PANEL_CONFIG, {}),
+            self._zone_name,
+            zone=self._zone_id_1_based,
+        )
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:

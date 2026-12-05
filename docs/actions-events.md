@@ -47,9 +47,9 @@ The **Stop sirens and reset alarms** button (see [Sirens and calls](entities.md#
 
 | | *Alarm Reset* action | *Stop sirens and reset alarms* button |
 |---|---|---|
-| Areas reset | every area with an alarm or tamper memory, one command each | every area your user code may use, in one command |
+| Areas reset | every area of your user code with an alarm or tamper memory, one command each | every area your user code may use, in one command |
 | Needs the panel's state read first | yes: it does nothing until the state has been read | no |
-| An area your user code may not use | fails with an error naming the area | left as it is, without an error |
+| An area your user code may not use | left as it is, without an error | left as it is, without an error |
 | The same as | the area reset of an Inim keypad | *Stop sirens* in the Inim app |
 
 Both end an alarm in progress, which turns the sirens off. From an automation, press the button with:
@@ -159,6 +159,7 @@ None of the actions returns a response. If a command is not carried out, the act
 
     *   With several panels, the editor shows each area number with the name it has on every panel that imports it; the panel you pick decides which one is armed.
     *   An area that is not imported from that panel (for example, one you unticked after writing the automation) is refused with a message, and nothing is sent.
+    *   An area your user code may not operate is refused with the error *User code … may not operate …*, and nothing is sent. The editor lists only the imported areas your user code may operate (see [Items outside your user code](entities.md#items-outside-your-user-code)).
     *   It also fails when the panel is not found or not loaded, when zones are not ready and the option says *Refuse*, and when the panel refuses the command.
 
 ### Activate scenario { #action-activate-scenario }
@@ -178,11 +179,11 @@ data:
   scenario: 2
 ```
 
-A scenario that is not imported from that panel is refused with a message. A failed activation also shows a notification and fires the [`inim_smartliving_alarm_scenario_activation_failed`](#event-scenario-activation-failed) event.
+A scenario that is not imported from that panel is refused with a message. A scenario that changes areas, none of them your user code's, is refused before anything is sent; the editor lists only the imported scenarios that change one of its areas. A failed activation also shows a notification and fires the [`inim_smartliving_alarm_scenario_activation_failed`](#event-scenario-activation-failed) event.
 
 ### Alarm Reset { #action-alarm-reset }
 
-`inim_smartliving_alarm.alarm_reset`: resets the alarm and tamper memory of every area of the panel that has one.
+`inim_smartliving_alarm.alarm_reset`: resets the alarm and tamper memory of every area of the panel that has one and that your user code may operate. The other areas keep their memory, without an error.
 
 | Field | Required | Type and values | Default | Example |
 |---|---|---|---|---|
@@ -239,7 +240,7 @@ triggers:
 | `action` | what was asked, in English, for example `arm away`, `activate scenario 'Night'` (the action) or `activate scenario 'Night' (index 1)` (a scenario button) |
 | `scenario_index` | the scenario number minus 1 |
 | `scenario_name` | the scenario's name |
-| `reason` | `zones_blocked`, `no_areas_identified`, `unknown_zones_error`, `no_data_available`, `disarm_failed`, `panel_programming`, `command_failed`, `unknown`, or the reason the panel gave (see below), except `open_zones` and `refused`, which give `zones_blocked` or `unknown_zones_error` |
+| `reason` | `zones_blocked`, `no_areas_identified`, `unknown_zones_error`, `no_data_available`, `disarm_failed`, `panel_programming`, `command_failed`, `not_in_user_code` (not sent: the scenario changes none of your user code's areas), `unknown`, or the reason the panel gave (see below), except `open_zones` and `refused`, which give `zones_blocked` or `unknown_zones_error` |
 | `panel_result` | the panel's reason when it refused the command (`open_zones` and `refused` included), `unknown` for a reason the integration does not know, or `null` when the panel did not refuse it |
 | `blocking_zones` | the zones that stopped it, each with `zone_id`, `zone_name`, `status` (`not_ready`, `alarmed`, `short` or `tamper`) and `areas` (by name) |
 | `message` | a description, always in English, whatever Home Assistant's language |

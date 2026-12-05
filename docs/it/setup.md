@@ -50,7 +50,7 @@ Dopo aver [installato](installation.md#installing) l'integrazione e riavviato Ho
     *   **Uscite**: le uscite che il tuo codice utente può comandare, con il loro tipo (on/off, monostabile con il suo tempo, o dimmer); la sezione compare solo se ce ne sono. **Sono selezionate solo le uscite che l'installatore ha contrassegnato come domotiche** (firmware 6): un'uscita può comandare una sirena, una serratura o un cancello, quindi seleziona solo quelle che intendi comandare da Home Assistant (vedi [Uscite](entities.md#outputs)).
     *   **Trovati sulla centrale**: le tastiere, i lettori, le espansioni e le sirene abilitati sulla centrale, per nome, come riferimento.
 
-    La configurazione seleziona quello che la centrale mostra come in uso: le zone che appartengono a un'area, le aree di quelle zone, gli scenari che cambiano almeno un'area e le uscite che l'installatore ha contrassegnato come domotiche. Ogni sezione si può espandere o contrarre.
+    La configurazione seleziona quello che la centrale mostra come in uso e che il tuo codice utente può comandare: le zone che appartengono a una delle sue aree, quelle aree, gli scenari che ne cambiano almeno una e le uscite che l'installatore ha contrassegnato come domotiche. Il passaggio indica le aree del tuo codice utente. Le aree, le zone e gli scenari fuori dal codice restano in elenco: se selezionate, le aree e le zone hanno i loro sensori, ma i loro interruttori rifiutano il comando; uno scenario che non cambia nessuna delle sue aree non ha il pulsante (vedi [Voci fuori dal tuo codice utente](entities.md#items-outside-your-user-code)). Ogni sezione si può espandere o contrarre.
 
 ### Perché la configurazione può essere rifiutata { #why-the-setup-can-be-refused }
 
@@ -84,7 +84,7 @@ L'integrazione contatta la centrale con i nuovi dati, ne rilegge la configurazio
 
 ## Quando il PIN non viene più accettato { #reauthentication }
 
-L'integrazione cerca il PIN tra i codici utente della centrale all'avvio, e di nuovo quando la centrale rifiuta un comando per il PIN (al massimo una volta al minuto). Se il PIN non corrisponde più a un codice utente (è stato cambiato o cancellato sulla centrale), Home Assistant chiede quello attuale:
+L'integrazione cerca il PIN tra i codici utente della centrale all'avvio, quando controlla la programmazione della centrale (vedi [Rileggere la configurazione della centrale](#re-reading-the-panel-configuration)), e di nuovo quando la centrale rifiuta un comando per il PIN (al massimo una volta al minuto). Se il PIN non corrisponde più a un codice utente (è stato cambiato o cancellato sulla centrale), Home Assistant chiede quello attuale:
 
 1.  Vai in **Impostazioni** → **Dispositivi e servizi** e apri **Inim SmartLiving Alarm**: la voce della tua centrale mostra la richiesta. Compare anche in **Impostazioni** → **Sistema** → **Riparazioni**.
 2.  Apri la richiesta, inserisci il PIN di un codice utente della centrale e fai clic su **Invia**.
@@ -97,7 +97,7 @@ L'indirizzo e la porta non si cambiano qui: usa **Riconfigura** per questi, o pe
 
 ## Rileggere la configurazione della centrale { #re-reading-the-panel-configuration }
 
-L'integrazione legge i nomi e la programmazione della centrale quando la aggiungi: i nomi di aree, zone, scenari, codici utente, chiavi, tastiere, lettori, espansioni, timer, sirene e numeri di telefono (solo i nomi); quali tastiere, lettori, espansioni e sirene sono abilitati; le impostazioni delle zone e la definizione degli scenari. Se li cambi in seguito sulla centrale (da una tastiera o dal software dell'installatore), rileggili con:
+L'integrazione legge i nomi e la programmazione della centrale quando la aggiungi: i nomi di aree, zone, scenari, codici utente, chiavi, tastiere, lettori, espansioni, timer, sirene e numeri di telefono (solo i nomi); quali tastiere, lettori, espansioni e sirene sono abilitati; le impostazioni delle zone e la definizione degli scenari; cosa può fare il codice utente del PIN (le sue aree, uscite, tipo e timer). Se li cambi in seguito sulla centrale (da una tastiera o dal software dell'installatore), rileggili con:
 
 *   il pulsante **Rileggi la configurazione della centrale**, nella sezione *Configurazione* della pagina del dispositivo della centrale, oppure
 *   l'azione **Rileggi la configurazione della centrale**, `inim_smartliving_alarm.reread_panel_configuration` (vedi [Azioni](actions-events.md#action-reread-panel-configuration)).

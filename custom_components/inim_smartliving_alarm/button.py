@@ -15,7 +15,6 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .api import SmartLivingPanel
 from .const import (
     CONF_PANEL_NAME,
-    CONF_SCENARIOS,
     DATA_COORDINATOR,
     DATA_INITIAL_PANEL_CONFIG,
     DATA_PANEL,
@@ -30,7 +29,7 @@ from .protocol.commands import CommandResult
 from .selection import (
     is_disarm_scenario,
     scenario_actions,
-    selected,
+    scenarios_with_button,
 )
 from .stored_config import (
     scenario_label,
@@ -71,7 +70,8 @@ async def async_setup_entry(
 
     buttons_to_add = []
 
-    scenarios = selected(entry.options, initial_panel_config, CONF_SCENARIOS)
+    # A scenario that changes none of the user code's areas gets no button
+    scenarios = scenarios_with_button(entry.options, initial_panel_config)
     _LOGGER.debug("Setting up scenario buttons for %s", scenarios)
 
     for number in scenarios:
