@@ -1,6 +1,6 @@
 # System report { #system-report }
 
-When you report a problem, a system report tells what the integration knows about your panel: model and firmware, board, the panel's programming as read from it, status, the event log, the integration's options and entities, its repairs, the last checks of the PIN and of the panel's programming, the panel clock's estimated offset, and connection statistics.
+When you report a problem, a system report tells what the integration knows about your panel: model and firmware, board, the panel's programming as read from it, status, the event log, the integration's options and entities, its repairs, the last checks of the PIN and of the panel's programming, the panel clock's estimated offset, and connection statistics. Since the integration was last loaded, the report also counts how often and for how long the entities were unavailable (with the read that failed first), the failed reads of each part of the panel's state read at its own [interval](options.md#polling), the board's reply times, and the last requests that failed.
 
 ## Sharing a report { #sharing-a-report }
 
@@ -56,7 +56,7 @@ The readable copy holds every PIN of your panel: keep it private, and delete it 
 
 The repository has a small viewer for reports, `scripts/inim_report.py` (Python 3.13 or newer; nothing to install for reading). Download the repository from GitHub, then:
 
-*   `python3 scripts/inim_report.py show REPORT.json` shows a report: a summary and the findings first, then areas, zones, scenarios, codes, devices, outputs, the areas' state now, status, events, the integration's options and the connection. Add `--html report.html` for one page to open in a browser. The zone list marks the zone numbers that are not zones on the panel (second zones of terminals that are not double, zones of output or unused terminals), and the counts of zone states leave them out; reports made by 0.4 have no such marks.
+*   `python3 scripts/inim_report.py show REPORT.json` shows a report: a summary and the findings first, then areas, zones, scenarios, codes, devices, outputs, the areas' state now, status, events, the integration's options, the reads since it was loaded and the connection. Add `--html report.html` for one page to open in a browser. The zone list marks the zone numbers that are not zones on the panel (second zones of terminals that are not double, zones of output or unused terminals), and the counts of zone states leave them out; reports made by 0.4 have no such marks.
 *   `python3 scripts/inim_report.py check REPORT.json` says whether a file is the one to attach (the Redacted report, or the encrypted one) or the private copy, which you should not share.
 
 An encrypted report is read with `show REPORT.json --decrypt` (add `--html report.html` for the page); it needs the matching private key and the Python package `cryptography`. It reads the files only: it connects to nothing. You can view your own Redacted report and your readable copy with it; the encrypted file shows its Redacted view.

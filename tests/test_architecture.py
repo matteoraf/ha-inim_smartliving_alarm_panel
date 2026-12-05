@@ -134,6 +134,7 @@ def test_api_imports_only_protocol_and_transport(module: str) -> None:
 HA_FREE = [
     "attribute_values",
     "event_log",
+    "link_stats",
     "panel_view",
     "peripherals",
     "polling",
@@ -394,3 +395,10 @@ def test_polling_schedule_reads_nothing() -> None:
     and no register address."""
     assert {_layer(m) for m in _reach("polling")} & {"transport", "api"} == set()
     assert not _registers_reached("polling")
+
+
+def test_link_stats_hold_no_panel_knowledge() -> None:
+    """The reads' figures only count: they reach no API and no register
+    address (they know the transport's and protocol's error types)."""
+    assert "api" not in {_layer(m) for m in _reach("link_stats")}
+    assert not _registers_reached("link_stats")

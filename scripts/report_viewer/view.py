@@ -7,6 +7,7 @@ a cut label stays cut, a withheld part says why.
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 
@@ -661,18 +662,33 @@ def transport(report: Mapping[str, Any]) -> list[Section]:
         note = f"[withheld: {reason}]" if reason else "not in the report"
         return [Section("Connection", [], note=note)]
     stats = data.get("stats") or {}
-    sections = [
-        _pairs(
-            "Connection",
-            [
-                ("Counters", stats.get("counters")),
-                ("Command results", stats.get("command_results")),
-                ("Round trip", stats.get("round_trip")),
-                ("Connect", stats.get("connect")),
-                ("Last errors", [_text(e) for e in stats.get("last_errors") or []]),
-            ],
-        )
+    rows: list[tuple[str, Any]] = [
+        ("Counters", stats.get("counters")),
+        ("Command results", stats.get("command_results")),
+        ("Round trip", stats.get("round_trip")),
+        ("Connect", stats.get("connect")),
     ]
+    if "reply_times" in stats:
+        rows.append(("Reply times", stats.get("reply_times")))
+    if "last_errors" in stats:  # reports made before the last failures
+        rows.append(("Last errors", [_text(e) for e in stats.get("last_errors") or []]))
+    sections = [_pairs("Connection", rows)]
+    if "last_failures" in stats:
+        failures = Section(
+            "Last failures",
+            ["Time", "Request", "ms", "Error"],
+            note="the last failed requests, oldest first",
+        )
+        for entry in stats.get("last_failures") or []:
+            failures.rows.append(
+                [
+                    cell(_epoch_text(entry.get("time"))),
+                    cell(entry.get("request")),
+                    cell(entry.get("ms")),
+                    cell(entry.get("error")),
+                ]
+            )
+        sections.append(failures)
     trace = Section("Last exchanges", ["Request", "Reply", "ms", "Error"])
     for entry in data.get("trace") or []:
         trace.rows.append(
@@ -685,6 +701,17 @@ def transport(report: Mapping[str, Any]) -> list[Section]:
         )
     sections.append(trace)
     return sections
+
+
+def _epoch_text(value: Any) -> Any:
+    """A time in seconds since 1970 as UTC text; anything else as it is."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return value
+    try:
+        moment = datetime.fromtimestamp(value, UTC)
+    except (OverflowError, OSError, ValueError):
+        return value
+    return moment.isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
 # What the integration found while running, shown when the report has it
@@ -722,6 +749,61 @@ def integration(report: Mapping[str, Any]) -> Section:
     )
 
 
+def link(report: Mapping[str, Any]) -> list[Section]:
+    """The reads since the entry was loaded: per polling group, and the
+    times the entities were unavailable. Nothing for a report without
+    them."""
+    data = report.get("integration")
+    if not isinstance(data, Mapping) or _withheld(data):
+        return []
+    figures = data.get("link")
+    if not isinstance(figures, Mapping):
+        return []
+    rows: list[tuple[str, Any]] = [("Since", figures.get("since"))]
+    groups = figures.get("groups")
+    if isinstance(groups, Mapping):
+        for group, counts in groups.items():
+            if isinstance(counts, Mapping):
+                text = f"{counts.get('ok')} went through, {counts.get('failed')} failed"
+            else:
+                text = _text(counts)
+            rows.append((f"Reads: {group}", text))
+    rows += [
+        ("Event reads failed", figures.get("event_reads_failed")),
+        ("Last good read", figures.get("last_good_read")),
+        ("Unavailable now", figures.get("unavailable_now")),
+    ]
+    unavailable = figures.get("unavailable")
+    periods: list[Any] = []
+    if isinstance(unavailable, Mapping):
+        periods = list(unavailable.get("last") or [])
+        rows.append(
+            (
+                "Unavailable, in all",
+                {k: v for k, v in unavailable.items() if k != "last"},
+            )
+        )
+    sections = [_pairs("Link", rows)]
+    table = Section(
+        "Unavailable periods",
+        ["Start", "Seconds", "First failed read", "Error"],
+        note="the last periods, oldest first",
+    )
+    for period in periods:
+        if not isinstance(period, Mapping):
+            continue
+        table.rows.append(
+            [
+                cell(period.get("start")),
+                cell(period.get("seconds")),
+                cell(period.get("group")),
+                cell(period.get("error")),
+            ]
+        )
+    sections.append(table)
+    return sections
+
+
 def report_view(
     report: Mapping[str, Any],
     kind: Kind,
@@ -738,6 +820,7 @@ def report_view(
         status(report),
         events(report, events_limit),
         integration(report),
+        *link(report),
         *transport(report),
     ]
     return sections

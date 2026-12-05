@@ -150,6 +150,133 @@ def test_show_the_repairs_side(tmp_path: Path) -> None:
     assert "Repairs" not in text
 
 
+def _connection_report(*, new: bool) -> dict:
+    """A report with the connection figures of this version (new) or of an
+    earlier one (the last errors, no reads since loading)."""
+    stats: dict = {
+        "since": 1796450400.0,
+        "counters": {"requests": 120, "timeout": 2},
+        "command_results": {},
+        "round_trip": {"count": 118, "min_ms": 8.0, "avg_ms": 21.0, "max_ms": 1412.0},
+        "connect": {"count": 2, "min_ms": 1.0, "avg_ms": 1.5, "max_ms": 2.0},
+        "longest_outage_s": 6.2,
+    }
+    integration: dict = {
+        "title": "Panel",
+        "entry_version": "2.2",
+        "options": {},
+        "entities": [],
+    }
+    if not new:
+        stats["last_errors"] = [{"time": 1796450500.0, "kind": "timeout"}]
+        return {
+            "report_version": 1,
+            "level": "redacted",
+            "integration": integration,
+            "transport": {"stats": stats, "trace": []},
+        }
+    stats["reply_times"] = {
+        "under_50_ms": 110,
+        "under_100_ms": 5,
+        "under_200_ms": 0,
+        "under_500_ms": 0,
+        "under_1_s": 0,
+        "under_2_s": 3,
+        "under_3_s": 0,
+        "3_s_or_more": 0,
+    }
+    stats["last_failures"] = [
+        {
+            "time": 1796450500.0,
+            "request": "read RAM 0x2000, 4 bytes",
+            "ms": 3001.2,
+            "error": "timeout",
+        },
+        {"time": 1796450501.0, "request": None, "ms": 5.0, "error": "connect_failure"},
+    ]
+    integration["link"] = {
+        "since": "2026-12-05T06:00:00+01:00",
+        "groups": {
+            "zones": {"ok": 3600, "failed": 1},
+            "events": {"ok": 360, "failed": 2},
+            "full": {"ok": 4, "failed": 0},
+        },
+        "event_reads_failed": 2,
+        "unavailable": {
+            "count": 2,
+            "total_s": 7.4,
+            "longest_s": 7.4,
+            "long_count": 0,
+            "long_from_s": 20.0,
+            "last": [
+                {
+                    "start": "2026-12-05T06:01:02+01:00",
+                    "seconds": 7.4,
+                    "group": "zones",
+                    "error": "no_reply",
+                },
+                {
+                    "start": "2026-12-05T07:15:00+01:00",
+                    "seconds": "ongoing",
+                    "group": "full",
+                    "error": "connect",
+                },
+            ],
+        },
+        "last_good_read": "2026-12-05T07:14:59+01:00",
+        "unavailable_now": True,
+    }
+    return {
+        "report_version": 1,
+        "level": "redacted",
+        "integration": integration,
+        "transport": {"stats": stats, "trace": []},
+    }
+
+
+def test_show_link_and_failures(tmp_path: Path) -> None:
+    """The reads since loading, the unavailable periods, the reply-time
+    bands and the last failed requests are shown, on the page too."""
+    path = save(tmp_path / "r.json", _connection_report(new=True))
+    code, text = run("show", str(path), "--no-color")
+    assert code == 0
+    assert "Reads: zones" in text
+    assert "3600 went through, 1 failed" in text
+    assert "Event reads failed" in text
+    assert "Unavailable periods" in text
+    assert "2026-12-05T06:01:02+01:00" in text
+    assert "ongoing" in text
+    assert "no_reply" in text
+    assert "Reply times" in text
+    assert "under_2_s: 3" in text
+    assert "Last failures" in text
+    assert "read RAM 0x2000, 4 bytes" in text
+    assert "3001.2" in text
+    assert "2026-12-05T06:01:40Z" in text  # the failure's time, as UTC
+    assert "Last errors" not in text
+    page = tmp_path / "r.html"
+    code, _ = run("show", str(path), "--html", str(page))
+    assert code == 0
+    html = page.read_text()
+    for title in ("Link", "Unavailable periods", "Last failures"):
+        assert f">{title}<" in html
+
+
+def test_show_connection_of_an_earlier_report(tmp_path: Path) -> None:
+    """A report without the reads since loading or the last failed
+    requests still opens, with its last errors."""
+    path = save(tmp_path / "r.json", _connection_report(new=False))
+    code, text = run("show", str(path), "--no-color")
+    assert code == 0
+    assert "Last errors" in text
+    assert "timeout" in text
+    assert "Last failures" not in text
+    assert "Reads: zones" not in text
+    assert "Unavailable periods" not in text
+    code, _ = run("show", str(path), "--html", str(tmp_path / "r.html"))
+    assert code == 0
+
+
 def test_show_withheld_sections(tmp_path: Path) -> None:
     """A section left out by the privacy check says so."""
     report = {

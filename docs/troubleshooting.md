@@ -144,7 +144,7 @@ The integration then checks whether the panel's programming still matches the co
 
 Now and then a SmartLAN board reads a request and never answers it, while a new connection is answered at once. The integration waits 3 seconds for the reply to a read, then sends the read once more on a new connection. That read then comes about 3 to 4 seconds late, and the entities stay available; nothing is logged above debug level. In a [debug log](#debug-log), each such read shows as *No reply within 3 s; repeating the read on a new connection*, and the [system report](system-report.md) counts them in its connection statistics (`reads_repeated_after_timeout`).
 
-The entities are still shown as unavailable when the repeated read gets no reply either, or when no connection can be opened: the board is then out of reach, and the log says so as usual (see [Cannot connect](#cannot-connect)). A command is never sent twice: when its acknowledgement does not come within 5 seconds, it is reported as failed, and the next read shows whether the panel carried it out.
+The entities are still shown as unavailable when the repeated read gets no reply either, or when no connection can be opened: the board is then out of reach, and the log says so as usual (see [Cannot connect](#cannot-connect)). A command is never sent twice: when its acknowledgement does not come within 5 seconds, it is reported as failed, and the next read shows whether the panel carried it out. The [system report](system-report.md) (**Download diagnostics**) shows how often and for how long the entities were unavailable since the integration was loaded, and which read failed: attach it to your report if this happens often.
 
 ### Entities missing or not updating { #entities-missing-or-not-updating }
 

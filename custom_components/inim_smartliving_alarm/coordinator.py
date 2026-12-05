@@ -50,6 +50,7 @@ from .const import (
     DEFAULT_EVENT_LOG_SIZE,
     REAUTH_BOARD,
 )
+from .link_stats import FULL_READ, LinkStats
 from .panel_clock import ClockOffset, ClockVerdict, offset_text
 from .polling import (
     SLOW_RIDERS,
@@ -183,6 +184,10 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
         # and whether the board's credentials were asked for since
         self._undecryptable = 0
         self._board_reauth_started = False
+        # For the Diagnostics download: reads per group, unavailable periods
+        self.link = LinkStats(
+            self.intervals, long_period=LONG_OUTAGE, wall_clock=dt_util.now
+        )
 
         # Home Assistant does not poll: the groups have their own schedule
         super().__init__(
@@ -217,6 +222,7 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
                         status = (await self._read_thermostats()).apply(status)
                 except PANEL_ERRORS as err:
                     self._note_read_error(err)
+                    self.link.read_failed(FULL_READ, err)
                     if isinstance(err, DecryptionError) and self.data is None:
                         await self._check_board_credentials()
                     # Home Assistant logs the first failure and the recovery
@@ -231,11 +237,13 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
                 raise
             except Exception as err:
                 self._note_failure(started)
+                self.link.read_failed(FULL_READ, err)
                 self._log_unexpected(err)
                 raise UpdateFailed(
                     f"Error communicating with API for {self.panel_host_port}: {err}"
                 ) from err
             self.schedule.read_all(started)
+            self.link.read_ok(FULL_READ)
             self._note_success()
             await self._after_read(status)
             return self._panel_data(status)
@@ -308,22 +316,25 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
         _LOGGER.debug("Polling Inim panel (%s): %s", self.name, ", ".join(due))
         status = self.data.status
         try:
-            for group in due:
+            for group in due:  # on an error, group is the one that failed
                 if self._stopping:
                     return
-                if group is PollGroup.EVENTS:
-                    await self._read_new_events()
-                else:
+                if group is not PollGroup.EVENTS:
                     status = (await self._read_group(group)).apply(status)
+                    self.link.read_ok(group)
+                elif await self._read_new_events(group):
+                    self.link.read_ok(group)
                 # Every group of a wake-up counts from its start, so groups
                 # due together stay together (one connection a read when
                 # the connection is closed after each)
                 self.schedule.read(group, now)
         except PANEL_ERRORS as err:
             self._note_read_error(err)
+            self.link.read_failed(group, err)
             self._read_failed(status, self._failure(err), err, now)
             return
         except Exception as err:  # noqa: BLE001 - like a full read, it fails the poll
+            self.link.read_failed(group, err)
             self._log_unexpected(err)
             self._read_failed(
                 status,
@@ -528,6 +539,7 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
         that failed, followed by a long interval, is not a long time.
         """
         self.schedule.succeeded()
+        self.link.read_through()
         self._unexpected_logged = False
         self._undecryptable = 0
         self._board_reauth_started = False
@@ -860,8 +872,9 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
             events_to_fire=events_to_fire,
         )
 
-    async def _read_new_events(self) -> None:
-        """Read the events added since the last read.
+    async def _read_new_events(self, group: PollGroup | None = None) -> bool:
+        """Read the events added since the last read; whether it went
+        through.
 
         They wait, newest first, until data is handed to the entities. The
         first read after startup reads as many as the event log shows; its
@@ -870,7 +883,8 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
         and the poll goes on: the failure is logged once, and the recovery.
         A read that stops partway (a record that cannot be read) still moves
         on to the newest event, so the events not read in that window are
-        not shown.
+        not shown. A failure is counted for the Diagnostics download, under
+        the events group when read as one (group given).
         """
         first = not self._events_started
         after = None if first else self._latest_event_index
@@ -899,7 +913,8 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
                     err,
                 )
                 self._events_failing = True
-            return
+            self.link.event_read_failed(group)
+            return False
         self._events_started = True
         if self._events_failing:
             _LOGGER.info("Event pointers of %s read again", self.name)
@@ -931,6 +946,7 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
             self._new_events_read(batch.events)
         self._pending_events = batch.events + self._pending_events
         self._event_read_from = read_from
+        return True
 
     async def _read_dimmer_levels(self) -> dict[int, int | None]:
         """The levels of the imported dimmers, if the panel reports them.
