@@ -93,6 +93,9 @@ class FakePanel:
         # Pause between fragments, so that reads see partial replies
         self.fragment_delay = 0.02
         self.reply_delay = 0.0
+        # Read the next this many requests and send no reply, as a board
+        # that loses a request; a write is still carried out
+        self.drop_replies = 0
         # Close every new connection at once, as an unreachable board would
         # leave the integration without a working one
         self.refuse_connections = False
@@ -206,6 +209,9 @@ class FakePanel:
                     continue
                 handled += 1
                 reply = self._dispatch(request)
+                if self.drop_replies:
+                    self.drop_replies -= 1
+                    continue
                 if reply is None:  # a request the panel drops (no reply)
                     continue
                 if self._unreadable(request) and reply:

@@ -32,6 +32,7 @@ Questa versione conserva la configurazione della centrale in un nuovo formato. I
 | Nuovi sensori per i guasti della centrale, la manomissione del suo contenitore, la sua tensione di alimentazione e se il codice installatore è consentito | Nulla |
 | Due pulsanti: *Stop sirene e reset allarmi* e *Cancella coda telefonica* | Nulla |
 | Le riparazioni dicono quando la programmazione della centrale è cambiata o il suo orologio non è giusto, e rimuovono le entità lasciate da una versione precedente; un PIN o una password SmartLAN/G che la centrale non accetta più vengono chiesti di nuovo | Nulla |
+| Una lettura a cui la scheda non risponde viene inviata un'altra volta, su una nuova connessione, invece di rendere non disponibili tutte le entità per un momento; le letture aspettano la risposta 3 secondi invece di 5 | Nulla |
 
 ??? note "Dettagli"
 

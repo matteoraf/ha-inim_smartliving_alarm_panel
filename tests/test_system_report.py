@@ -496,6 +496,14 @@ async def test_sections_are_decoded(make_report) -> None:
     }
 
 
+async def test_transport_counters(make_report) -> None:
+    """The reads repeated after a lost reply are counted, zero included."""
+    report, _state = await make_report(Level.REDACTED)
+    counters = report["transport"]["stats"]["counters"]
+    assert counters["reads_repeated_after_timeout"] == 0
+    assert counters["requests"] > 0
+
+
 async def test_faults_and_panel_state_are_decoded(make_report) -> None:
     """The faults by their keys, the voltage, and the panel's own tamper
     among the panel state flags (not among the faults)."""

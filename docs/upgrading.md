@@ -32,6 +32,7 @@ This version keeps the panel configuration in a new format. Your entity IDs and 
 | New sensors for the panel's faults, the tamper of its own box, its supply voltage and whether the installer code is allowed | Nothing |
 | Two buttons: *Stop sirens and reset alarms* and *Clear call queue* | Nothing |
 | Repairs tell when the panel's programming has changed or its clock is off, and remove entities left by an older version; a PIN or SmartLAN/G password the panel no longer accepts is asked for again | Nothing |
+| A read the board leaves without a reply is sent again once, on a new connection, instead of making every entity unavailable for a moment; reads wait 3 seconds for their reply instead of 5 | Nothing |
 
 ??? note "Details"
 
