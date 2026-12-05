@@ -599,6 +599,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../configuration-view/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration view
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../troubleshooting/" class="md-nav__link">
         
   
@@ -987,7 +1014,7 @@
 <li>the <strong>Re-read panel configuration</strong> button, in the <em>Configuration</em> section of your panel's device page, or</li>
 <li>the <strong>Re-read panel configuration</strong> action, <code>inim_smartliving_alarm.reread_panel_configuration</code> (see <a href="../actions-events/#action-reread-panel-configuration">Actions</a>).</li>
 </ul>
-<p>The integration then reloads with the new configuration.</p>
+<p>The integration then reloads with the new configuration. To see what it read, open the <a href="../configuration-view/">configuration view</a>.</p>
 <p>The integration also checks by itself whether the panel's programming still matches the configuration it read: when it starts, once a week, after programming mode ends and after the panel did not answer for a while. If it differs, a repair says what changed and reads it again from there (see <a href="../troubleshooting/#repair-configuration-changed">The panel's programming has changed</a>); nothing changes in Home Assistant until then.</p>
 <details class="note">
 <summary>What changes after a re-read</summary>
