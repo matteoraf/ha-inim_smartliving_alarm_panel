@@ -1075,7 +1075,12 @@ def panel_demo(language: str = "en") -> PanelState:
     Nothing comes from captures. Five named areas; twelve zones, among them a
     double terminal (its second zone is 54), a shock sensor and a 24-hour
     smoke detector; three home automation outputs (on/off, a 3 s monostable
-    and a dimmer); six scenarios; codes "Master" (PIN 1234, every area and
+    and a dimmer); six scenarios. Wired as a house would be: zones 5-7 and
+    the dimmer on the bedroom expander, the garage door on the garage
+    keypad, the rest on the panel board. Areas have their own delays (the
+    garden armed by the evening timer), some zones options (chime, interior,
+    unbypassable, ...), and the Night and Holiday scenarios switch on the
+    porch light and the gate; codes "Master" (PIN 1234, every area and
     the outputs) and "Family" (PIN 5678, areas 1-2). With ``language="it"``
     the same panel has Italian names (``DEMO_NAMES_IT``).
     """
@@ -1101,16 +1106,35 @@ def panel_demo(language: str = "en") -> PanelState:
         (10, "Office door", 5, delayed, nc, 0, c.TERMINAL_INPUT),
         (11, "Kitchen smoke", 1, h24, nc, 0, c.TERMINAL_INPUT),
     ]
+    # Physical slot of each terminal: panel board 0-9, the bedroom expander
+    # 10-14, the garage keypad (keypad 2) 112-113
+    slots = {0: 0, 1: 1, 2: 2, 3: 3, 8: 4, 9: 5, 10: 6, 11: 7, 20: 8, 21: 9}
+    slots |= {4: 10, 5: 11, 6: 12, 22: 13, 7: 112}
+    for terminal, slot in slots.items():
+        state.physical_map[slot] = terminal
+    # Zone options (byte 3, byte 4) by terminal: front door chime and last
+    # exit zone; motion sensors interior; garage door entry time 2; garden
+    # barrier autobypass; kitchen smoke unbypassable and a fault zone
+    zone_options = {
+        0: (0x08, 0x08),
+        1: (0x01, 0),
+        2: (0x08, 0),
+        5: (0x01, 0),
+        7: (0, 0x04),
+        8: (0x01, 0),
+        9: (0x02, 0),
+        11: (0x04, 0x40),
+    }
     zone_names = [""] * c.NUM_ZONES
     for terminal, name, area, zone_type, balancing, sensor, kind in inputs:
         state.terminal_types[terminal] = kind
-        state.physical_map[terminal] = terminal
         state.terminal_records[terminal] = (
             bytes(5) + bytes((balancing, sensor)) + bytes(4) + bytes((kind,))
         )
         state.zone_areas[terminal] = 1 << (area - 1)
+        options, options2 = zone_options.get(terminal, (0, 0))
         state.zone_records[terminal] = bytes(
-            (1 << (area - 1), 0, zone_type, 0, 0, 3, 5, 30, 1)
+            (1 << (area - 1), 0, zone_type, options, options2, 3, 5, 30, 1)
         )
         zone_names[terminal] = name
     # The second zone of the double terminal 4 (zone 54)
@@ -1124,7 +1148,6 @@ def panel_demo(language: str = "en") -> PanelState:
     outputs = {20: "Garden lights", 21: "Gate", 22: "Porch light"}
     for terminal, name in outputs.items():
         state.terminal_types[terminal] = c.TERMINAL_OUTPUT
-        state.physical_map[terminal] = terminal
         zone_names[terminal] = name
     state.terminal_types[22] = c.TERMINAL_OUT_DIMMING
     state.output_programming[21] = (0x03, 0x02)  # 3 s, monostable
@@ -1155,6 +1178,23 @@ def panel_demo(language: str = "en") -> PanelState:
     state.scenario_records[3] = scenario({3: c.MODE_AWAY})
     state.scenario_records[4] = scenario(dict.fromkeys(every_area, c.MODE_AWAY))
     state.scenario_records[5] = scenario({5: c.MODE_AWAY})
+    # The output a scenario switches on (last byte): Night the porch light
+    # (output 23), Holiday the gate (22)
+    for index, output in ((1, 23), (4, 22)):
+        record = bytearray(state.scenario_records[index])
+        record[-1] = output
+        state.scenario_records[index] = bytes(record)
+
+    # Area delays: exit, entry, entry 2 (time bytes, bit 7 minutes), pre-arm
+    # warning, reserved, patrol (minutes), options (bits 0-3 timer, 5 reset
+    # alarm memory on arming, 6 auto-arm partial, 7 clear call queue)
+    state.area_records = {
+        0: bytes((30, 20, 0, 10, 0, 0, 0x20)),
+        1: bytes((30, 20, 0, 10, 0, 0, 0x00)),
+        2: bytes((45, 30, 15, 0, 0, 0, 0x80)),
+        3: bytes((0, 0, 0, 0, 0, 0, 0x41)),
+        4: bytes((60, 30, 0, 10, 0, 20, 0x00)),
+    }
 
     state.labels = {
         c.RAM_LABELS_AREAS: areas

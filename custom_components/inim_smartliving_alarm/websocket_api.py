@@ -1,4 +1,4 @@
-"""The integration's websocket command for dashboards.
+"""The integration's websocket commands: dashboards and the configuration page.
 
 `inim_smartliving_alarm/dashboard` gives, for each loaded panel (or the one
 asked for by its entry or device), the entity IDs of its entities grouped as
@@ -7,10 +7,17 @@ built from the entity registry, so renamed entity IDs are followed and
 disabled entities are left out, and from the stored configuration and the
 selection in the options. It holds no PIN and no other secret: any logged-in
 user may call it, as dashboards are for every user.
+
+`inim_smartliving_alarm/configuration` gives, for each loaded panel (or the
+one asked for by its entry), the programming stored at the last
+configuration read (see configuration_page.py) and what the integration
+knows about it: the last configuration check and the next one, the panel
+clock's offset, the polling intervals and the open repairs. Only admins
+may call it. Nothing is read from the panel.
 """
 
 from collections.abc import Mapping
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
@@ -18,7 +25,19 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 import voluptuous as vol
 
-from .const import CONF_AREAS, CONF_PANEL_NAME, CONF_ZONES, DOMAIN
+from .configuration_page import RegisteredEntity, configuration_page
+from .const import (
+    BOARD_SMARTLAN_SI,
+    CONF_AREAS,
+    CONF_BOARD,
+    CONF_PANEL_NAME,
+    CONF_ZONES,
+    DATA_COORDINATOR,
+    DATA_PANEL,
+    DOMAIN,
+)
+from .issues import active_issues
+from .polling import SLOW_POLLING_INTERVAL, option_value
 from .protocol.status import Fault
 from .selection import (
     imported_outputs,
@@ -37,7 +56,11 @@ from .stored_config import (
 )
 from .thermostats import selected_keypads
 
+if TYPE_CHECKING:
+    from .coordinator import InimDataUpdateCoordinator
+
 WS_TYPE_DASHBOARD = f"{DOMAIN}/dashboard"
+WS_TYPE_CONFIGURATION = f"{DOMAIN}/configuration"
 
 # The panel commands with a button, in the order the dashboard shows them
 _PANEL_COMMANDS = ("stop_sirens", "clear_call_queue")
@@ -47,6 +70,7 @@ _PANEL_COMMANDS = ("stop_sirens", "clear_call_queue")
 def async_register_websocket_commands(hass: HomeAssistant) -> None:
     """Register the integration's websocket commands."""
     websocket_api.async_register_command(hass, ws_dashboard)
+    websocket_api.async_register_command(hass, ws_configuration)
 
 
 @websocket_api.websocket_command(
@@ -266,3 +290,120 @@ def _thermostats(
             }
         )
     return thermostats
+
+
+# ------------------------------------------------------ the configuration page
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): WS_TYPE_CONFIGURATION,
+        vol.Optional("entry_id"): str,
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_configuration(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Each loaded panel's stored programming, for the configuration page."""
+    entries = hass.config_entries.async_entries(DOMAIN)
+    if "entry_id" in msg:
+        entries = [entry for entry in entries if entry.entry_id == msg["entry_id"]]
+        if not entries:
+            connection.send_error(
+                msg["id"], websocket_api.ERR_NOT_FOUND, "Panel not found"
+            )
+            return
+    connection.send_result(
+        msg["id"],
+        {
+            "panels": [
+                panel_configuration(hass, entry)
+                for entry in entries
+                if entry.state is ConfigEntryState.LOADED
+            ]
+        },
+    )
+
+
+def panel_configuration(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
+    """One panel's stored programming and the integration's view of it."""
+    entry_data = hass.data.get(DOMAIN, {}).get(entry.entry_id) or {}
+    panel = entry_data.get(DATA_PANEL)
+    index = None if panel is None else panel.user_code_index
+    page = configuration_page(
+        panel_config(entry.data),
+        entry.options,
+        _registered_entities(hass, entry),
+        None if index is None else index + 1,
+    )
+    page["panel"]["board"] = entry.data.get(CONF_BOARD, BOARD_SMARTLAN_SI)
+    return {
+        "entry_id": entry.entry_id,
+        "device_id": panel_device_id(hass, entry),
+        "title": entry.data.get(CONF_PANEL_NAME) or entry.title,
+        **page,
+        "integration": _integration(hass, entry, entry_data.get(DATA_COORDINATOR)),
+    }
+
+
+def _registered_entities(
+    hass: HomeAssistant, entry: ConfigEntry
+) -> dict[str, RegisteredEntity]:
+    """The entry's entities, enabled or not, by unique ID after the entry ID."""
+    prefix = f"{entry.entry_id}_"
+    return {
+        registered.unique_id.removeprefix(prefix): RegisteredEntity(
+            entity_id=registered.entity_id,
+            enabled=registered.disabled_by is None,
+            device_class=registered.device_class or registered.original_device_class,
+        )
+        for registered in er.async_entries_for_config_entry(
+            er.async_get(hass), entry.entry_id
+        )
+        if registered.unique_id.startswith(prefix)
+    }
+
+
+def _integration(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    coordinator: "InimDataUpdateCoordinator | None",
+) -> dict[str, Any]:
+    """The configuration check, the panel clock, polling and repairs."""
+    repairs = [
+        {"issue": issue["issue"], "created": issue["created"]}
+        for issue in active_issues(hass, entry.entry_id)
+    ]
+    found: dict[str, Any] = {
+        "configuration_check": None,
+        "next_check": None,
+        "panel_clock": None,
+        "polling": None,
+        "repairs": repairs,
+    }
+    if coordinator is None:
+        return found
+    next_check = coordinator.config_check.next_check
+    slow = coordinator.slow_polling
+    until = coordinator.slow_polling_until
+    found |= {
+        "configuration_check": coordinator.config_check.last,
+        "next_check": None if next_check is None else next_check.isoformat(),
+        "panel_clock": coordinator.clock.as_dict(),
+        "polling": {
+            "intervals": {
+                str(group): seconds for group, seconds in coordinator.intervals.items()
+            },
+            "slow_polling": slow,
+            "slow_interval": option_value(entry.options, SLOW_POLLING_INTERVAL)
+            if slow
+            else None,
+            "slow_polling_until": None if until is None else until.isoformat(),
+            "turned_off": entry.pref_disable_polling,
+        },
+    }
+    return found

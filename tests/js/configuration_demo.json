@@ -1,0 +1,1040 @@
+{
+ "panels": [
+  {
+   "entry_id": "demo_entry",
+   "device_id": "demo_device",
+   "title": "Home",
+   "panel": {
+    "model": "1050",
+    "firmware": "6.07",
+    "supported": true,
+    "programmed": {
+     "areas": 5,
+     "zones": 13,
+     "scenarios": 6,
+     "outputs": 3,
+     "fixed_outputs": 3
+    },
+    "imported": {
+     "areas": 5,
+     "zones": 13,
+     "scenarios": 6,
+     "outputs": 3,
+     "thermostats": 1
+    },
+    "event_log": {
+     "panel": 1000,
+     "kept": 5
+    },
+    "board": "smartlan_si"
+   },
+   "user_code": {
+    "number": 1,
+    "label": "Master",
+    "type": "standard",
+    "areas": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "outputs": [
+     21,
+     22,
+     23
+    ],
+    "timer": null,
+    "options": []
+   },
+   "general_options": {
+    "refuses_arming_with_zones_not_ready": false,
+    "output_fault_is_dirty_detector": false
+   },
+   "areas": [
+    {
+     "number": 1,
+     "label": "Ground floor",
+     "zones": 6,
+     "imported": true,
+     "entity": "select.home_area_1_arming_mode",
+     "exit_time": {
+      "value": 30,
+      "unit": "s"
+     },
+     "entry_time": {
+      "value": 20,
+      "unit": "s"
+     },
+     "entry_time_2": null,
+     "pre_arm_warning": {
+      "value": 10,
+      "unit": "min"
+     },
+     "patrol": {
+      "value": 0,
+      "unit": "min"
+     },
+     "timer": null,
+     "options": [
+      "reset_alarm_memory_on_arming"
+     ]
+    },
+    {
+     "number": 2,
+     "label": "First floor",
+     "zones": 3,
+     "imported": true,
+     "entity": "select.home_area_2_arming_mode",
+     "exit_time": {
+      "value": 30,
+      "unit": "s"
+     },
+     "entry_time": {
+      "value": 20,
+      "unit": "s"
+     },
+     "entry_time_2": null,
+     "pre_arm_warning": {
+      "value": 10,
+      "unit": "min"
+     },
+     "patrol": {
+      "value": 0,
+      "unit": "min"
+     },
+     "timer": null,
+     "options": []
+    },
+    {
+     "number": 3,
+     "label": "Garage",
+     "zones": 2,
+     "imported": true,
+     "entity": "select.home_area_3_arming_mode",
+     "exit_time": {
+      "value": 45,
+      "unit": "s"
+     },
+     "entry_time": {
+      "value": 30,
+      "unit": "s"
+     },
+     "entry_time_2": {
+      "value": 15,
+      "unit": "s"
+     },
+     "pre_arm_warning": {
+      "value": 0,
+      "unit": "min"
+     },
+     "patrol": {
+      "value": 0,
+      "unit": "min"
+     },
+     "timer": null,
+     "options": [
+      "clear_call_queue_on_disarm"
+     ]
+    },
+    {
+     "number": 4,
+     "label": "Garden",
+     "zones": 1,
+     "imported": true,
+     "entity": "select.home_area_4_arming_mode",
+     "exit_time": {
+      "value": 0,
+      "unit": "s"
+     },
+     "entry_time": {
+      "value": 0,
+      "unit": "s"
+     },
+     "entry_time_2": null,
+     "pre_arm_warning": {
+      "value": 0,
+      "unit": "min"
+     },
+     "patrol": {
+      "value": 0,
+      "unit": "min"
+     },
+     "timer": {
+      "number": 1,
+      "label": "Evening timer"
+     },
+     "options": [
+      "auto_arm_partial"
+     ]
+    },
+    {
+     "number": 5,
+     "label": "Office",
+     "zones": 1,
+     "imported": true,
+     "entity": "select.home_area_5_arming_mode",
+     "exit_time": {
+      "value": 60,
+      "unit": "s"
+     },
+     "entry_time": {
+      "value": 30,
+      "unit": "s"
+     },
+     "entry_time_2": null,
+     "pre_arm_warning": {
+      "value": 10,
+      "unit": "min"
+     },
+     "patrol": {
+      "value": 20,
+      "unit": "min"
+     },
+     "timer": null,
+     "options": []
+    }
+   ],
+   "zones": [
+    {
+     "number": 1,
+     "label": "Front door",
+     "areas": [
+      1
+     ],
+     "imported": true,
+     "entity": "binary_sensor.home_zone_1",
+     "shown_as": "opening",
+     "type": "delayed",
+     "balancing": "normally_closed",
+     "sensor": "generic",
+     "terminal": 1,
+     "second_zone": false,
+     "where": {
+      "board": "panel",
+      "device": null,
+      "label": "",
+      "terminal": 1
+     },
+     "alarm_cycles": 3,
+     "pulse_duration": {
+      "value": 75,
+      "unit": "ms"
+     },
+     "shock_sensitivity": null,
+     "pulse_count": 1,
+     "pulse_window": {
+      "value": 30,
+      "unit": "s"
+     },
+     "options": [
+      "chime",
+      "last_exit_zone"
+     ],
+     "bypass": {
+      "entity": "switch.home_zone_1",
+      "reason": null
+     }
+    },
+    {
+     "number": 2,
+     "label": "Hall motion",
+     "areas": [
+      1
+     ],
+     "imported": true,
+     "entity": "binary_sensor.home_zone_2",
+     "shown_as": "motion",
+     "type": "instant",
+     "balancing": "double_eol",
+     "sensor": "generic",
+     "terminal": 2,
+     "second_zone": false,
+     "where": {
+      "board": "panel",
+      "device": null,
+      "label": "",
+      "terminal": 2
+     },
+     "alarm_cycles": 3,
+     "pulse_duration": {
+      "value": 75,
+      "unit": "ms"
+     },
+     "shock_sensitivity": null,
+     "pulse_count": 1,
+     "pulse_window": {
+      "value": 30,
+      "unit": "s"
+     },
+     "options": [
+      "interior"
+     ],
+     "bypass": {
+      "entity": "switch.home_zone_2",
+      "reason": null
+     }
+    },
+    {
+     "number": 3,
+     "label": "Kitchen window",
+     "areas": [
+      1
+     ],
+     "imported": true,
+     "entity": "binary_sensor.home_zone_3",
+     "shown_as": "opening",
+     "type": "instant",
+     "balancing": "normally_closed",
+     "sensor": "generic",
+     "terminal": 3,
+     "second_zone": false,
+     "where": {
+      "board": "panel",
+      "device": null,
+      "label": "",
+      "terminal": 3
+     },
+     "alarm_cycles": 3,
+     "pulse_duration": {
+      "value": 75,
+      "unit": "ms"
+     },
+     "shock_sensitivity": null,
+     "pulse_count": 1,
+     "pulse_window": {
+      "value": 30,
+      "unit": "s"
+     },
+     "options": [
+      "chime"
+     ],
+     "bypass": {
+      "entity": "switch.home_zone_3",
+      "reason": null
+     }
+    },
+    {
+     "number": 4,
+     "label": "Lounge window",
+     "areas": [
+      1
+     ],
+     "imported": true,
+     "entity": "binary_sensor.home_zone_4",
+     "shown_as": null,
+     "type": "instant",
+     "balancing": "double_zone",
+     "sensor": "generic",
+     "terminal": 4,
+     "second_zone": false,
+     "where": {
+      "board": "panel",
+      "device": null,
+      "label": "",
+      "terminal": 4
+     },
+     "alarm_cycles": 3,
+     "pulse_duration": {
+      "value": 75,
+      "unit": "ms"
+     },
+     "shock_sensitivity": null,
+     "pulse_count": 1,
+     "pulse_window": {
+      "value": 30,
+      "unit": "s"
+     },
+     "options": [],
+     "bypass": {
+      "entity": "switch.home_zone_4",
+      "reason": null
+     }
+    },
+    {
+     "number": 5,
+     "label": "Bedroom window",
+     "areas": [
+      2
+     ],
+     "imported": true,
+     "entity": "binary_sensor.home_zone_5",
+     "shown_as": "opening",
+     "type": "instant",
+     "balancing": "normally_closed",
+     "sensor": "generic",
+     "terminal": 5,
+     "second_zone": false,
+     "where": {
+      "board": "expander",
+      "device": 1,
+      "label": "Bedroom expander",
+      "terminal": 1
+     },
+     "alarm_cycles": 3,
+     "pulse_duration": {
+      "value": 75,
+      "unit": "ms"
+     },
+     "shock_sensitivity": null,
+     "pulse_count": 1,
+     "pulse_window": {
+      "value": 30,
+      "unit": "s"
+     },
+     "options": [],
+     "bypass": {
+      "entity": "switch.home_zone_5",
+      "reason": null
+     }
+    },
+    {
+     "number": 6,
+     "label": "Landing motion",
+     "areas": [
+      2
+     ],
+     "imported": true,
+     "entity": "binary_sensor.home_zone_6",
+     "shown_as": "motion",
+     "type": "instant",
+     "balancing": "double_eol",
+     "sensor": "generic",
+     "terminal": 6,
+     "second_zone": false,
+     "where": {
+      "board": "expander",
+      "device": 1,
+      "label": "Bedroom expander",
+      "terminal": 2
+     },
+     "alarm_cycles": 3,
+     "pulse_duration": {
+      "value": 75,
+      "unit": "ms"
+     },
+     "shock_sensitivity": null,
+     "pulse_count": 1,
+     "pulse_window": {
+      "value": 30,
+      "unit": "s"
+     },
+     "options": [
+      "interior"
+     ],
+     "bypass": {
+      "entity": "switch.home_zone_6",
+      "reason": null
+     }
+    },
+    {
+     "number": 7,
+     "label": "Bathroom window",
+     "areas": [
+      2
+     ],
+     "imported": true,
+     "entity": "binary_sensor.home_zone_7",
+     "shown_as": "vibration",
+     "type": "instant",
+     "balancing": "normally_closed",
+     "sensor": "shock",
+     "terminal": 7,
+     "second_zone": false,
+     "where": {
+      "board": "expander",
+      "device": 1,
+      "label": "Bedroom expander",
+      "terminal": 3
+     },
+     "alarm_cycles": 3,
+     "pulse_duration": null,
+     "shock_sensitivity": 5,
+     "pulse_count": 1,
+     "pulse_window": {
+      "value": 30,
+      "unit": "s"
+     },
+     "options": [],
+     "bypass": {
+      "entity": "switch.home_zone_7",
+      "reason": null
+     }
+    },
+    {
+     "number": 8,
+     "label": "Garage door",
+     "areas": [
+      3
+     ],
+     "imported": true,
+     "entity": "binary_sensor.home_zone_8",
+     "shown_as": "opening",
+     "type": "delayed",
+     "balancing": "normally_closed",
+     "sensor": "generic",
+     "terminal": 8,
+     "second_zone": false,
+     "where": {
+      "board": "keypad",
+      "device": 2,
+      "label": "Garage keypad",
+      "terminal": 1
+     },
+     "alarm_cycles": 3,
+     "pulse_duration": {
+      "value": 75,
+      "unit": "ms"
+     },
+     "shock_sensitivity": null,
+     "pulse_count": 1,
+     "pulse_window": {
+      "value": 30,
+      "unit": "s"
+     },
+     "options": [
+      "entry_time_2"
+     ],
+     "bypass": {
+      "entity": "switch.home_zone_8",
+      "reason": null
+     }
+    },
+    {
+     "number": 9,
+     "label": "Garage motion",
+     "areas": [
+      3
+     ],
+     "imported": true,
+     "entity": "binary_sensor.home_zone_9",
+     "shown_as": "motion",
+     "type": "instant",
+     "balancing": "double_eol",
+     "sensor": "generic",
+     "terminal": 9,
+     "second_zone": false,
+     "where": {
+      "board": "panel",
+      "device": null,
+      "label": "",
+      "terminal": 5
+     },
+     "alarm_cycles": 3,
+     "pulse_duration": {
+      "value": 75,
+      "unit": "ms"
+     },
+     "shock_sensitivity": null,
+     "pulse_count": 1,
+     "pulse_window": {
+      "value": 30,
+      "unit": "s"
+     },
+     "options": [
+      "interior"
+     ],
+     "bypass": {
+      "entity": "switch.home_zone_9",
+      "reason": null
+     }
+    },
+    {
+     "number": 10,
+     "label": "Garden barrier",
+     "areas": [
+      4
+     ],
+     "imported": true,
+     "entity": "binary_sensor.home_zone_10",
+     "shown_as": "opening",
+     "type": "instant",
+     "balancing": "normally_closed",
+     "sensor": "generic",
+     "terminal": 10,
+     "second_zone": false,
+     "where": {
+      "board": "panel",
+      "device": null,
+      "label": "",
+      "terminal": 6
+     },
+     "alarm_cycles": 3,
+     "pulse_duration": {
+      "value": 75,
+      "unit": "ms"
+     },
+     "shock_sensitivity": null,
+     "pulse_count": 1,
+     "pulse_window": {
+      "value": 30,
+      "unit": "s"
+     },
+     "options": [
+      "autobypass"
+     ],
+     "bypass": {
+      "entity": "switch.home_zone_10",
+      "reason": null
+     }
+    },
+    {
+     "number": 11,
+     "label": "Office door",
+     "areas": [
+      5
+     ],
+     "imported": true,
+     "entity": "binary_sensor.home_zone_11",
+     "shown_as": "opening",
+     "type": "delayed",
+     "balancing": "normally_closed",
+     "sensor": "generic",
+     "terminal": 11,
+     "second_zone": false,
+     "where": {
+      "board": "panel",
+      "device": null,
+      "label": "",
+      "terminal": 7
+     },
+     "alarm_cycles": 3,
+     "pulse_duration": {
+      "value": 75,
+      "unit": "ms"
+     },
+     "shock_sensitivity": null,
+     "pulse_count": 1,
+     "pulse_window": {
+      "value": 30,
+      "unit": "s"
+     },
+     "options": [],
+     "bypass": {
+      "entity": "switch.home_zone_11",
+      "reason": null
+     }
+    },
+    {
+     "number": 12,
+     "label": "Kitchen smoke",
+     "areas": [
+      1
+     ],
+     "imported": true,
+     "entity": "binary_sensor.home_zone_12",
+     "shown_as": "opening",
+     "type": "24_hour",
+     "balancing": "normally_closed",
+     "sensor": "generic",
+     "terminal": 12,
+     "second_zone": false,
+     "where": {
+      "board": "panel",
+      "device": null,
+      "label": "",
+      "terminal": 8
+     },
+     "alarm_cycles": 3,
+     "pulse_duration": {
+      "value": 75,
+      "unit": "ms"
+     },
+     "shock_sensitivity": null,
+     "pulse_count": 1,
+     "pulse_window": {
+      "value": 30,
+      "unit": "s"
+     },
+     "options": [
+      "unbypassable",
+      "fault_zone"
+     ],
+     "bypass": {
+      "entity": "switch.home_zone_12",
+      "reason": "unbypassable"
+     }
+    },
+    {
+     "number": 54,
+     "label": "Lounge shutter",
+     "areas": [
+      1
+     ],
+     "imported": true,
+     "entity": "binary_sensor.home_zone_54",
+     "shown_as": null,
+     "type": "instant",
+     "balancing": "double_zone",
+     "sensor": "generic",
+     "terminal": 4,
+     "second_zone": true,
+     "where": {
+      "board": "panel",
+      "device": null,
+      "label": "",
+      "terminal": 4
+     },
+     "alarm_cycles": 3,
+     "pulse_duration": {
+      "value": 75,
+      "unit": "ms"
+     },
+     "shock_sensitivity": null,
+     "pulse_count": 1,
+     "pulse_window": {
+      "value": 30,
+      "unit": "s"
+     },
+     "options": [],
+     "bypass": {
+      "entity": "switch.home_zone_54",
+      "reason": null
+     }
+    }
+   ],
+   "scenarios": [
+    {
+     "number": 1,
+     "label": "Away",
+     "actions": {
+      "1": "total",
+      "2": "total",
+      "3": "total",
+      "4": "total",
+      "5": "total",
+      "6": "keep",
+      "7": "keep",
+      "8": "keep",
+      "9": "keep",
+      "10": "keep"
+     },
+     "output": null,
+     "imported": true,
+     "button": "button.home_scenario_0",
+     "no_button": null,
+     "active": "binary_sensor.home_scenario_0_active",
+     "modes": [
+      "arm_away"
+     ]
+    },
+    {
+     "number": 2,
+     "label": "Night",
+     "actions": {
+      "1": "partial",
+      "2": "disarm",
+      "3": "total",
+      "4": "total",
+      "5": "keep",
+      "6": "keep",
+      "7": "keep",
+      "8": "keep",
+      "9": "keep",
+      "10": "keep"
+     },
+     "output": {
+      "kind": "terminal",
+      "number": 23,
+      "label": "Porch light"
+     },
+     "imported": true,
+     "button": "button.home_scenario_1",
+     "no_button": null,
+     "active": "binary_sensor.home_scenario_1_active",
+     "modes": [
+      "disarm"
+     ]
+    },
+    {
+     "number": 3,
+     "label": "Disarm",
+     "actions": {
+      "1": "disarm",
+      "2": "disarm",
+      "3": "disarm",
+      "4": "disarm",
+      "5": "disarm",
+      "6": "keep",
+      "7": "keep",
+      "8": "keep",
+      "9": "keep",
+      "10": "keep"
+     },
+     "output": null,
+     "imported": true,
+     "button": "button.home_scenario_2",
+     "no_button": null,
+     "active": "binary_sensor.home_scenario_2_active",
+     "modes": []
+    },
+    {
+     "number": 4,
+     "label": "Garage only",
+     "actions": {
+      "1": "keep",
+      "2": "keep",
+      "3": "total",
+      "4": "keep",
+      "5": "keep",
+      "6": "keep",
+      "7": "keep",
+      "8": "keep",
+      "9": "keep",
+      "10": "keep"
+     },
+     "output": null,
+     "imported": true,
+     "button": "button.home_scenario_3",
+     "no_button": null,
+     "active": "binary_sensor.home_scenario_3_active",
+     "modes": []
+    },
+    {
+     "number": 5,
+     "label": "Holiday",
+     "actions": {
+      "1": "total",
+      "2": "total",
+      "3": "total",
+      "4": "total",
+      "5": "total",
+      "6": "keep",
+      "7": "keep",
+      "8": "keep",
+      "9": "keep",
+      "10": "keep"
+     },
+     "output": {
+      "kind": "terminal",
+      "number": 22,
+      "label": "Gate"
+     },
+     "imported": true,
+     "button": "button.home_scenario_4",
+     "no_button": null,
+     "active": "binary_sensor.home_scenario_4_active",
+     "modes": []
+    },
+    {
+     "number": 6,
+     "label": "Office closed",
+     "actions": {
+      "1": "keep",
+      "2": "keep",
+      "3": "keep",
+      "4": "keep",
+      "5": "total",
+      "6": "keep",
+      "7": "keep",
+      "8": "keep",
+      "9": "keep",
+      "10": "keep"
+     },
+     "output": null,
+     "imported": true,
+     "button": "button.home_scenario_5",
+     "no_button": null,
+     "active": "binary_sensor.home_scenario_5_active",
+     "modes": []
+    }
+   ],
+   "outputs": [
+    {
+     "number": 21,
+     "fixed": null,
+     "label": "Garden lights",
+     "kind": "on_off",
+     "monostable_time": null,
+     "home_automation": true,
+     "options": [],
+     "may_switch": true,
+     "switchable": true,
+     "where": {
+      "board": "panel",
+      "device": null,
+      "label": "",
+      "terminal": 9
+     },
+     "imported": true,
+     "entity": "switch.home_garden_lights"
+    },
+    {
+     "number": 22,
+     "fixed": null,
+     "label": "Gate",
+     "kind": "monostable",
+     "monostable_time": {
+      "value": 3,
+      "unit": "s"
+     },
+     "home_automation": true,
+     "options": [],
+     "may_switch": true,
+     "switchable": true,
+     "where": {
+      "board": "panel",
+      "device": null,
+      "label": "",
+      "terminal": 10
+     },
+     "imported": true,
+     "entity": "switch.home_gate"
+    },
+    {
+     "number": 23,
+     "fixed": null,
+     "label": "Porch light",
+     "kind": "dimmer",
+     "monostable_time": null,
+     "home_automation": true,
+     "options": [],
+     "may_switch": true,
+     "switchable": true,
+     "where": {
+      "board": "expander",
+      "device": 1,
+      "label": "Bedroom expander",
+      "terminal": 4
+     },
+     "imported": true,
+     "entity": "light.home_porch_light"
+    },
+    {
+     "number": 51,
+     "fixed": 1,
+     "label": "",
+     "kind": "on_off",
+     "monostable_time": null,
+     "home_automation": false,
+     "options": [],
+     "may_switch": false,
+     "switchable": true,
+     "where": null,
+     "imported": false,
+     "entity": null
+    },
+    {
+     "number": 52,
+     "fixed": 2,
+     "label": "",
+     "kind": "on_off",
+     "monostable_time": null,
+     "home_automation": false,
+     "options": [],
+     "may_switch": false,
+     "switchable": true,
+     "where": null,
+     "imported": false,
+     "entity": null
+    },
+    {
+     "number": 53,
+     "fixed": 3,
+     "label": "",
+     "kind": "on_off",
+     "monostable_time": null,
+     "home_automation": false,
+     "options": [],
+     "may_switch": false,
+     "switchable": true,
+     "where": null,
+     "imported": false,
+     "entity": null
+    }
+   ],
+   "devices": {
+    "known": true,
+    "keypads": [
+     {
+      "number": 1,
+      "label": "Hall keypad",
+      "thermostat": "climate.home_thermostat_1",
+      "thermostat_imported": true,
+      "zones": []
+     },
+     {
+      "number": 2,
+      "label": "Garage keypad",
+      "thermostat": null,
+      "thermostat_imported": false,
+      "zones": [
+       8
+      ]
+     }
+    ],
+    "readers": [
+     {
+      "number": 1,
+      "label": "Garage reader"
+     }
+    ],
+    "keys": [
+     {
+      "number": 1,
+      "label": "Key 1"
+     },
+     {
+      "number": 2,
+      "label": "Key 2"
+     }
+    ],
+    "expanders": [
+     {
+      "number": 1,
+      "label": "Bedroom expander",
+      "zones": [
+       5,
+       6,
+       7
+      ],
+      "outputs": [
+       23
+      ]
+     }
+    ],
+    "sirens": [
+     {
+      "number": 1,
+      "label": "Main siren"
+     }
+    ],
+    "timers": [
+     {
+      "number": 1,
+      "label": "Evening timer",
+      "areas": [
+       4
+      ],
+      "user_code": false
+     }
+    ],
+    "phone_numbers": [],
+    "modules": {
+     "gsm": false,
+     "power": false
+    }
+   },
+   "integration": {
+    "configuration_check": null,
+    "next_check": "2026-12-12T18:20:00+01:00",
+    "panel_clock": null,
+    "polling": {
+     "intervals": {
+      "zones": 1.0,
+      "areas": 2.0,
+      "inclusion": 30.0,
+      "events": 10.0,
+      "faults": 60.0,
+      "thermostats": 60.0
+     },
+     "slow_polling": false,
+     "slow_interval": null,
+     "slow_polling_until": null,
+     "turned_off": false
+    },
+    "repairs": []
+   }
+  }
+ ]
+}

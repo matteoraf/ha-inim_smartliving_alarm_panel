@@ -53,10 +53,12 @@ async def hass(
     """Home Assistant with stand-ins for the integration's dependencies.
 
     The frontend (which needs the home-assistant-frontend package) is taken
-    as set up, with its list of modules to load; so is the HTTP server,
+    as set up, with its list of modules to load, and so is panel_custom
+    (which only adds panels to the frontend's list); so is the HTTP server,
     replaced by StaticPaths. Tests marked real_http set up the real one.
     """
     hass.config.components.add("frontend")
+    hass.config.components.add("panel_custom")
     hass.data[DATA_EXTRA_MODULE_URL] = UrlManager(lambda *_: None, [])
     if request.node.get_closest_marker("real_http") is None:
         hass.config.components.add("http")

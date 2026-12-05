@@ -18,6 +18,7 @@ from .protocol.config import (
     FIXED_OUTPUT_RECORD_LENGTH,
     AreaConfig,
     OutputConfig,
+    OutputRef,
     Peripherals,
     PhysicalMap,
     Terminal,
@@ -30,8 +31,10 @@ from .protocol.config import (
     decode_home_automation,
     decode_labels,
     decode_output_mask,
+    decode_output_ref,
     decode_peripherals,
     decode_physical_map,
+    decode_scenario_records,
     decode_terminals,
     decode_zone_records,
     is_zone_terminal,
@@ -581,6 +584,22 @@ def scenario_area_modes(stored: Mapping[str, Any]) -> dict[int, dict[int, int]]:
             raw[index * size : (index + 1) * size], model.areas
         )
         for index in range(model.scenarios)
+    }
+
+
+def scenario_outputs(stored: Mapping[str, Any]) -> dict[int, OutputRef | None]:
+    """The output each scenario switches on: number -> output (None: none).
+
+    Decoded from the stored scenario records; empty when they are not
+    stored or do not fit.
+    """
+    records = _decoded(stored, SCENARIO_RECORDS, decode_scenario_records)
+    model = stored_model(stored)
+    if records is None or model is None:
+        return {}
+    return {
+        number: decode_output_ref(record.output, model)
+        for number, record in enumerate(records, start=1)
     }
 
 

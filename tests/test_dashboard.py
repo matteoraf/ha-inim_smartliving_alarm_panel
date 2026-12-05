@@ -426,6 +426,7 @@ async def test_static_path_serves_the_module(
 
 
 def test_manifest_dependencies() -> None:
-    """The frontend and the HTTP server are set up before the integration."""
+    """The frontend, the HTTP server and custom panels are set up before the
+    integration."""
     manifest = json.loads(MANIFEST.read_text())
-    assert set(manifest["dependencies"]) == {"frontend", "http"}
+    assert set(manifest["dependencies"]) == {"frontend", "http", "panel_custom"}

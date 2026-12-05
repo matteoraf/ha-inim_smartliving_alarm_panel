@@ -102,7 +102,7 @@ The integration reads the panel's names and programming when you add it: the nam
 *   the **Re-read panel configuration** button, in the *Configuration* section of your panel's device page, or
 *   the **Re-read panel configuration** action, `inim_smartliving_alarm.reread_panel_configuration` (see [Actions](actions-events.md#action-reread-panel-configuration)).
 
-The integration then reloads with the new configuration.
+The integration then reloads with the new configuration. To see what it read, open the [configuration view](configuration-view.md).
 
 The integration also checks by itself whether the panel's programming still matches the configuration it read: when it starts, once a week, after programming mode ends and after the panel did not answer for a while. If it differs, a repair says what changed and reads it again from there (see [The panel's programming has changed](troubleshooting.md#repair-configuration-changed)); nothing changes in Home Assistant until then.
 

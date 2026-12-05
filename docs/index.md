@@ -35,6 +35,7 @@ Coming from an earlier version? Read [Upgrading](upgrading.md) first, and take a
 | Event log | See the panel's recent events, with names | [Entities](entities.md#sensors) |
 | Automations | Arm areas, run scenarios and reset the alarm memory with actions; react to events | [Actions and events](actions-events.md) |
 | A dashboard | Add a dashboard that lays out everything you imported, and follows the options | [Dashboard](dashboard.md) |
+| The panel's programming | See its areas, zones, scenarios, outputs and devices at a glance, as the integration read them (administrators) | [Configuration view](configuration-view.md) |
 
 Before arming an area or running a scenario, the integration asks the panel which zones are not ready, and refuses or arms anyway with a warning, as you choose (see [Zones not ready](actions-events.md#zones-not-ready)).
 

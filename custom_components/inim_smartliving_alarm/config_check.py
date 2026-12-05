@@ -183,6 +183,9 @@ class ConfigurationCheck:
         )
         # The last check: when, why, what it found, the blocks that differ
         self.last: dict[str, Any] | None = None
+        # When the waiting check and the next weekly one are due
+        self._pending_at: datetime | None = None
+        self._weekly_at: datetime | None = None
 
     def start(self, *, stored_at_setup: bool) -> None:
         """Check once a week from now on, and once now unless the setup
@@ -201,6 +204,7 @@ class ConfigurationCheck:
             name=f"{self._entry.title} weekly configuration check",
             cancel_on_shutdown=True,
         )
+        self._weekly_at = dt_util.now() + CHECK_INTERVAL
         if not stored_at_setup:
             self.trigger(CheckTrigger.SETUP)
 
@@ -208,6 +212,7 @@ class ConfigurationCheck:
         """No more checks (the entry is unloading or Home Assistant stops)."""
         self._stopped = True
         self._pending = None
+        self._pending_at = self._weekly_at = None
         for unsub in (self._unsub_delay, self._unsub_interval):
             if unsub is not None:
                 unsub()
@@ -221,15 +226,25 @@ class ConfigurationCheck:
         if self._unsub_delay is not None:
             self._unsub_delay()
         self._pending = reason
+        self._pending_at = dt_util.now() + timedelta(seconds=CHECK_DELAY)
         self._unsub_delay = async_call_later(self._hass, CHECK_DELAY, self._delay_job)
 
     @callback
     def _weekly(self, _now: datetime) -> None:
+        self._weekly_at = dt_util.now() + CHECK_INTERVAL
         self.trigger(CheckTrigger.WEEKLY)
+
+    @property
+    def next_check(self) -> datetime | None:
+        """When the next check is due: the waiting one, else the weekly one;
+        None while none is planned (polling turned off, or stopped)."""
+        due = [when for when in (self._pending_at, self._weekly_at) if when]
+        return min(due) if due else None
 
     @callback
     def _delay_over(self, _now: datetime) -> None:
         self._unsub_delay = None
+        self._pending_at = None
         reason, self._pending = self._pending, None
         if reason is None or self._stopped:
             return

@@ -102,7 +102,7 @@ L'integrazione legge i nomi e la programmazione della centrale quando la aggiung
 *   il pulsante **Rileggi la configurazione della centrale**, nella sezione *Configurazione* della pagina del dispositivo della centrale, oppure
 *   l'azione **Rileggi la configurazione della centrale**, `inim_smartliving_alarm.reread_panel_configuration` (vedi [Azioni](actions-events.md#action-reread-panel-configuration)).
 
-L'integrazione si ricarica poi con la nuova configurazione.
+L'integrazione si ricarica poi con la nuova configurazione. Per vedere cosa ha letto, apri la [vista della configurazione](configuration-view.md).
 
 L'integrazione controlla anche da sola se la programmazione della centrale corrisponde ancora alla configurazione letta: all'avvio, una volta alla settimana, al termine della modalità programmazione e dopo che la centrale non ha risposto per un po'. Se è diversa, una riparazione dice cosa è cambiato e la rilegge da lì (vedi [La programmazione della centrale è cambiata](troubleshooting.md#repair-configuration-changed)); fino ad allora in Home Assistant non cambia nulla.
 
