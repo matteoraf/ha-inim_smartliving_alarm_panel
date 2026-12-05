@@ -35,6 +35,7 @@ Arrivi da una versione precedente? Leggi prima [Aggiornare la versione](upgradin
 | Registro eventi | Vedere gli eventi recenti della centrale, con i dettagli completi | [Entità](entities.md#sensors) |
 | Automazioni | Inserire aree, attivare scenari e fare il reset delle memorie allarmi con le azioni; reagire agli eventi | [Azioni ed eventi](actions-events.md) |
 | Una plancia | Aggiungere una plancia che dispone tutto ciò che hai importato e segue le opzioni | [Plancia](dashboard.md) |
+| La programmazione della centrale | Vedere a colpo d'occhio aree, zone, scenari, uscite e dispositivi, come li ha letti l'integrazione (amministratori) | [Vista della configurazione](configuration-view.md) |
 
 Prima di inserire un'area o attivare uno scenario, l'integrazione chiede alla centrale quali zone non sono pronte, poi rifiuta il comando oppure inserisce comunque con un avviso, come scegli tu (vedi [Zone non pronte](actions-events.md#zones-not-ready)).
 

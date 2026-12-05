@@ -34,7 +34,11 @@ from .const import (
     PLATFORMS,
 )
 from .coordinator import InimDataUpdateCoordinator
-from .frontend import async_register_frontend
+from .frontend import (
+    async_register_frontend,
+    async_register_page,
+    async_remove_page_if_unused,
+)
 from .panel_config import (
     PanelConfigError,
     PanelUnreachable,
@@ -157,6 +161,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     _report_leftover_entities(hass, entry)
     log_user_code_limits(entry.title, entry.options, panel_config(entry.data))
     await async_update_action_descriptions(hass)
+    await async_register_page(hass)
 
     # Listen for option updates (e.g., if user changes polling intervals via UI)
     entry.async_on_unload(entry.add_update_listener(update_listener))
@@ -188,6 +193,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             _LOGGER.debug("Cleaned up domain data for %s", DOMAIN)
         await async_update_action_descriptions(hass)
         async_forget_action_descriptions(hass)
+        async_remove_page_if_unused(hass, entry.entry_id)
     else:
         _LOGGER.error("Failed to unload platforms for %s", entry.title)
         if entry_data is not None:

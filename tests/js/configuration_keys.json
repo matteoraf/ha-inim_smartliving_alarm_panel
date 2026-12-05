@@ -1,0 +1,179 @@
+{
+ "board": [
+  "smartlan_si",
+  "smartlan_g"
+ ],
+ "codeType": [
+  "standard",
+  "manager",
+  "master"
+ ],
+ "codeOption": [
+  "main_user",
+  "area_filter",
+  "text_menu",
+  "user_menu",
+  "voice_guide",
+  "remote_access",
+  "patrol",
+  "fixed_length"
+ ],
+ "areaOption": [
+  "reset_alarm_memory_on_arming",
+  "auto_arm_partial",
+  "clear_call_queue_on_disarm"
+ ],
+ "zoneType": [
+  "instant",
+  "delayed",
+  "viewable_delayed",
+  "route",
+  "24_hour",
+  "automation",
+  "arm",
+  "disarm",
+  "switch",
+  "arm_disarm",
+  "patrol",
+  "emergency_exit_without_call",
+  "emergency_exit"
+ ],
+ "balancing": [
+  "normally_open",
+  "normally_closed",
+  "single_eol",
+  "double_eol",
+  "double_zone",
+  "double_zone_eol",
+  "personalized"
+ ],
+ "sensor": [
+  "generic",
+  "roller_blind",
+  "shock"
+ ],
+ "zoneOption": [
+  "interior",
+  "autobypass",
+  "unbypassable",
+  "chime",
+  "test_programmed",
+  "autobypass_no_reinclude",
+  "no_arming_if_not_ready",
+  "entry_time_2",
+  "last_exit_zone",
+  "reinclude_on_disarm",
+  "hold_up",
+  "fault_zone"
+ ],
+ "where": [
+  "panel",
+  "expander",
+  "keypad"
+ ],
+ "bypass": [
+  "unbypassable",
+  "not_imported",
+  "no_slot",
+  "disabled"
+ ],
+ "action": [
+  "keep",
+  "total",
+  "partial",
+  "instant",
+  "disarm",
+  "unknown"
+ ],
+ "noButton": [
+  "not_imported",
+  "user_code",
+  "disabled"
+ ],
+ "mode": [
+  "arm_away",
+  "arm_home",
+  "arm_night",
+  "arm_vacation",
+  "disarm"
+ ],
+ "outputKind": [
+  "on_off",
+  "monostable",
+  "dimmer"
+ ],
+ "outputOption": [
+  "normally_closed",
+  "flashing",
+  "buzzer",
+  "keep_on_restoral",
+  "toggle"
+ ],
+ "checkResult": [
+  "same",
+  "changed",
+  "failed"
+ ],
+ "checkTrigger": [
+  "setup",
+  "weekly",
+  "programming_ended",
+  "outage_ended"
+ ],
+ "change": [
+  "names",
+  "zones",
+  "scenarios",
+  "areas",
+  "outputs",
+  "user_code",
+  "devices",
+  "general_options",
+  "firmware"
+ ],
+ "pollGroup": [
+  "zones",
+  "areas",
+  "inclusion",
+  "events",
+  "faults",
+  "thermostats"
+ ],
+ "issue": [
+  "unsupported_panel",
+  "configuration_changed",
+  "panel_clock",
+  "leftover_entities"
+ ],
+ "deviceClass": [
+  "battery",
+  "battery_charging",
+  "carbon_monoxide",
+  "cold",
+  "connectivity",
+  "door",
+  "garage_door",
+  "gas",
+  "glass_break",
+  "heat",
+  "light",
+  "lock",
+  "moisture",
+  "motion",
+  "moving",
+  "occupancy",
+  "opening",
+  "plug",
+  "power",
+  "presence",
+  "problem",
+  "running",
+  "safety",
+  "smoke",
+  "sound",
+  "tamper",
+  "update",
+  "vibration",
+  "window"
+ ]
+}

@@ -73,6 +73,48 @@ def decode_physical_map(data: bytes, model: PanelModel) -> PhysicalMap:
     return PhysicalMap(tuple(None if b == UNUSED_SLOT else b for b in data))
 
 
+# Physical slots enumerate the panel board's terminals T1-T10, then each
+# expander's five, then each keypad's two (on every model)
+PANEL_TERMINAL_SLOTS = 10
+EXPANDER_TERMINAL_SLOTS = 5
+KEYPAD_TERMINAL_SLOTS = 2
+
+
+class TerminalBoard(StrEnum):
+    """Where a physical slot's terminal is wired."""
+
+    PANEL = "panel"
+    EXPANDER = "expander"
+    KEYPAD = "keypad"
+
+
+@dataclass(frozen=True, slots=True)
+class SlotLocation:
+    """A physical slot as a board and a terminal on it."""
+
+    board: TerminalBoard
+    device: int | None  # 1-based expander or keypad; None for the panel
+    terminal: int  # 1-based terminal of that board (T1, T2, ...)
+
+
+def slot_location(slot: int, model: PanelModel) -> SlotLocation | None:
+    """The board and terminal of a physical slot (0-based); None if the
+    model has no such slot."""
+    if not 0 <= slot < model.physical_slots:
+        return None
+    if slot < PANEL_TERMINAL_SLOTS:
+        return SlotLocation(TerminalBoard.PANEL, None, slot + 1)
+    slot -= PANEL_TERMINAL_SLOTS
+    expander_slots = model.expanders * EXPANDER_TERMINAL_SLOTS
+    if slot < expander_slots:
+        device, terminal = divmod(slot, EXPANDER_TERMINAL_SLOTS)
+        return SlotLocation(TerminalBoard.EXPANDER, device + 1, terminal + 1)
+    device, terminal = divmod(slot - expander_slots, KEYPAD_TERMINAL_SLOTS)
+    if device >= model.keypads:
+        return None
+    return SlotLocation(TerminalBoard.KEYPAD, device + 1, terminal + 1)
+
+
 class TerminalType(IntEnum):
     """Type of a logical terminal (byte 11 of its record)."""
 
@@ -655,6 +697,35 @@ def decode_scenario_records(data: bytes, model: PanelModel) -> list[ScenarioConf
     return scenarios
 
 
+class OutputRefKind(StrEnum):
+    """What an output field of the programming refers to."""
+
+    TERMINAL = "terminal"
+    FIXED = "fixed"
+    SIREN = "siren"
+
+
+@dataclass(frozen=True, slots=True)
+class OutputRef:
+    """An output named in the programming (e.g. the one a scenario switches)."""
+
+    kind: OutputRefKind
+    # The output number (terminals 1-L, O1-O3 as L+1 to L+3); None for a siren
+    number: int | None
+
+
+def decode_output_ref(value: int, model: PanelModel) -> OutputRef | None:
+    """An output field: 0 none, 1-L a terminal, L+1 to L+3 O1-O3, F and
+    above a siren; None for none and for values without a meaning."""
+    if 1 <= value <= model.terminals:
+        return OutputRef(OutputRefKind.TERMINAL, value)
+    if model.terminals < value <= model.terminals + FIXED_OUTPUTS:
+        return OutputRef(OutputRefKind.FIXED, value)
+    if value >= model.physical_slots:
+        return OutputRef(OutputRefKind.SIREN, None)
+    return None
+
+
 @dataclass(frozen=True, slots=True)
 class Peripherals:
     """The keypads, readers, expanders and sirens enabled on the panel.
@@ -666,6 +737,13 @@ class Peripherals:
     readers: tuple[int, ...]
     expanders: tuple[int, ...]
     sirens: tuple[int, ...]
+    gsm_module: bool = False  # the Nexus GSM module is enrolled
+    power_module: bool = False  # the power supply module is enrolled
+
+
+# Enabled-device block offsets of the GSM and power modules (bit 0 each)
+PERIPHERALS_GSM_OFFSET = 0x0E
+PERIPHERALS_POWER_OFFSET = 0x12
 
 
 def decode_peripherals(data: bytes, model: PanelModel) -> Peripherals:
@@ -684,6 +762,8 @@ def decode_peripherals(data: bytes, model: PanelModel) -> Peripherals:
         expanders=enabled(4, 6, model.expanders),
         keypads=enabled(10, 2, model.keypads),
         sirens=enabled(12, 2, model.sirens),
+        gsm_module=bool(data[PERIPHERALS_GSM_OFFSET] & 0x01),
+        power_module=bool(data[PERIPHERALS_POWER_OFFSET] & 0x01),
     )
 
 
