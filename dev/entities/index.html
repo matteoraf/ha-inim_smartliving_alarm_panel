@@ -503,6 +503,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#items-outside-your-user-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Items outside your user code
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#sensors" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -797,6 +808,17 @@
     <span class="md-ellipsis">
       
         Scenarios
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#items-outside-your-user-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Items outside your user code
       
     </span>
   </a>
@@ -1399,7 +1421,7 @@
 </tbody>
 </table>
 <ul>
-<li><strong>The button</strong> runs the scenario. If it fails (a zone not ready, or the panel refuses), an error and a persistent notification give the reason.</li>
+<li><strong>The button</strong> runs the scenario. If it fails (a zone not ready, or the panel refuses), an error and a persistent notification give the reason. A scenario that changes areas, none of them your user code's, gets no button (see <a href="#items-outside-your-user-code">Items outside your user code</a>).</li>
 <li>For scenarios, <em>N</em> is the scenario number minus 1: scenario 1 is <code>scenario_0</code>. Area and zone numbers, and the <code>scenario</code> field of the <code>activate_scenario</code> action, start from 1.</li>
 </ul>
 <details class="note">
@@ -1431,6 +1453,16 @@
 </tbody>
 </table>
 </details>
+<h2 id="items-outside-your-user-code">Items outside your user code<a class="headerlink" href="#items-outside-your-user-code" title="Permanent link">&para;</a></h2>
+<p>Commands are sent with the user code of your PIN, and the panel carries out only what that code may do (see the <em>User code</em> sensor under <a href="#diagnostic-and-configuration-entities">Diagnostic and configuration entities</a>). The integration follows the same rules, so a command the panel would refuse is not sent:</p>
+<ul>
+<li><strong>Areas outside the code</strong> keep their switch, arming mode select and binary sensors, so you still see their state. Turning the switch on or off, or choosing a mode, gives the error <em>User code … may not operate …</em>, and nothing is sent.</li>
+<li><strong>Zones in none of the code's areas</strong> keep their sensors and switch; bypassing or including such a zone gives the same error.</li>
+<li><strong>Scenarios</strong> change only the areas of your user code: the panel leaves the other areas as they are. A scenario that changes areas, none of them the code's, gets no button (its <em>active</em> binary sensor stays); mapped to an alarm panel mode, it fails with the same error.</li>
+<li><strong>Outputs</strong> your user code may not switch are not offered (see <a href="#outputs">Outputs</a>).</li>
+<li><strong>A user code tied to a timer</strong> works only while that timer is on: the <code>timer</code> attribute of the <em>User code</em> sensor names it.</li>
+</ul>
+<p>The code's remote access option and its type do not change what Home Assistant offers.</p>
 <h2 id="sensors">Sensors<a class="headerlink" href="#sensors" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1862,7 +1894,7 @@
 <details class="note">
 <summary>Details and attributes</summary>
 <ul>
-<li><strong>User code</strong>: commands only work on the areas of this user code. Unknown if the PIN matches no user code: commands are refused then. Checked again whenever the integration reloads.</li>
+<li><strong>User code</strong>: commands only work on the areas of this user code (see <a href="#items-outside-your-user-code">Items outside your user code</a>). Unknown if the PIN matches no user code: commands are refused then. Checked again whenever the integration reloads, and by the configuration check (see <a href="../setup/#re-reading-the-panel-configuration">Setup</a>).</li>
 <li><strong>Peripherals</strong>: it does not tell whether a device is answering.</li>
 <li><strong>Programming mode</strong>: on while the panel is being programmed from a keypad, or reloading its configuration. Commands are not sent then. It is unavailable for panels handled with the SmartLiving 1050's layout (other models, firmware 5.0x).</li>
 <li><strong>Refuses arming with zones not ready</strong>: read with the panel configuration; unknown until the configuration is read again by this version. See <a href="../actions-events/#zones-not-ready">Zones not ready</a>.</li>
@@ -1892,6 +1924,16 @@
 <td><code>type</code></td>
 <td>User code</td>
 <td><code>standard</code>, <code>manager</code>, <code>master</code></td>
+</tr>
+<tr>
+<td><code>timer</code></td>
+<td>User code</td>
+<td>the timer the code works with only while it is on, by name; empty if it is not tied to one</td>
+</tr>
+<tr>
+<td><code>outputs</code></td>
+<td>User code</td>
+<td>the outputs it may switch, by name</td>
 </tr>
 <tr>
 <td><code>keypads</code>, <code>readers</code>, <code>expanders</code>, <code>sirens</code></td>

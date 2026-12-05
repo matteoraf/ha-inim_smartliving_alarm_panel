@@ -1032,7 +1032,7 @@
 <tbody>
 <tr>
 <td>Areas reset</td>
-<td>every area with an alarm or tamper memory, one command each</td>
+<td>every area of your user code with an alarm or tamper memory, one command each</td>
 <td>every area your user code may use, in one command</td>
 </tr>
 <tr>
@@ -1042,7 +1042,7 @@
 </tr>
 <tr>
 <td>An area your user code may not use</td>
-<td>fails with an error naming the area</td>
+<td>left as it is, without an error</td>
 <td>left as it is, without an error</td>
 </tr>
 <tr>
@@ -1173,6 +1173,7 @@
 <ul>
 <li>With several panels, the editor shows each area number with the name it has on every panel that imports it; the panel you pick decides which one is armed.</li>
 <li>An area that is not imported from that panel (for example, one you unticked after writing the automation) is refused with a message, and nothing is sent.</li>
+<li>An area your user code may not operate is refused with the error <em>User code … may not operate …</em>, and nothing is sent. The editor lists only the imported areas your user code may operate (see <a href="../entities/#items-outside-your-user-code">Items outside your user code</a>).</li>
 <li>It also fails when the panel is not found or not loaded, when zones are not ready and the option says <em>Refuse</em>, and when the panel refuses the command.</li>
 </ul>
 </details>
@@ -1217,9 +1218,9 @@
 <span class="w">  </span><span class="nt">config_entry_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">your_config_entry_id</span>
 <span class="w">  </span><span class="nt">scenario</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
 </code></pre></div>
-<p>A scenario that is not imported from that panel is refused with a message. A failed activation also shows a notification and fires the <a href="#event-scenario-activation-failed"><code>inim_smartliving_alarm_scenario_activation_failed</code></a> event.</p>
+<p>A scenario that is not imported from that panel is refused with a message. A scenario that changes areas, none of them your user code's, is refused before anything is sent; the editor lists only the imported scenarios that change one of its areas. A failed activation also shows a notification and fires the <a href="#event-scenario-activation-failed"><code>inim_smartliving_alarm_scenario_activation_failed</code></a> event.</p>
 <h3 id="action-alarm-reset">Alarm Reset<a class="headerlink" href="#action-alarm-reset" title="Permanent link">&para;</a></h3>
-<p><code>inim_smartliving_alarm.alarm_reset</code>: resets the alarm and tamper memory of every area of the panel that has one.</p>
+<p><code>inim_smartliving_alarm.alarm_reset</code>: resets the alarm and tamper memory of every area of the panel that has one and that your user code may operate. The other areas keep their memory, without an error.</p>
 <table>
 <thead>
 <tr>
@@ -1338,7 +1339,7 @@
 </tr>
 <tr>
 <td><code>reason</code></td>
-<td><code>zones_blocked</code>, <code>no_areas_identified</code>, <code>unknown_zones_error</code>, <code>no_data_available</code>, <code>disarm_failed</code>, <code>panel_programming</code>, <code>command_failed</code>, <code>unknown</code>, or the reason the panel gave (see below), except <code>open_zones</code> and <code>refused</code>, which give <code>zones_blocked</code> or <code>unknown_zones_error</code></td>
+<td><code>zones_blocked</code>, <code>no_areas_identified</code>, <code>unknown_zones_error</code>, <code>no_data_available</code>, <code>disarm_failed</code>, <code>panel_programming</code>, <code>command_failed</code>, <code>not_in_user_code</code> (not sent: the scenario changes none of your user code's areas), <code>unknown</code>, or the reason the panel gave (see below), except <code>open_zones</code> and <code>refused</code>, which give <code>zones_blocked</code> or <code>unknown_zones_error</code></td>
 </tr>
 <tr>
 <td><code>panel_result</code></td>

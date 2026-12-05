@@ -880,7 +880,7 @@
 <li><strong>Outputs</strong>: the outputs your user code may switch, with their kind (on/off, monostable with its time, or dimmer); the section is shown only if there are some. <strong>Only the outputs the installer marked as home automation outputs are ticked</strong> (firmware 6): an output can drive a siren, a lock or a gate, so tick only the ones you mean to switch from Home Assistant (see <a href="../entities/#outputs">Outputs</a>).</li>
 <li><strong>Found on the panel</strong>: the keypads, readers, expanders and sirens enabled on the panel, by name, for reference.</li>
 </ul>
-<p>The setup ticks what the panel shows in use: the zones that belong to an area, the areas of those zones, the scenarios that change at least one area, and the outputs the installer marked as home automation outputs. Each section can be folded.</p>
+<p>The setup ticks what the panel shows in use and your user code may operate: the zones that belong to one of its areas, those areas, the scenarios that change at least one of them, and the outputs the installer marked as home automation outputs. The step names the areas of your user code. Areas, zones and scenarios outside it stay listed: ticked, areas and zones get their sensors, but their switches refuse; a scenario that changes none of its areas gets no button (see <a href="../entities/#items-outside-your-user-code">Items outside your user code</a>). Each section can be folded.</p>
 </details>
 <h3 id="why-the-setup-can-be-refused">Why the setup can be refused<a class="headerlink" href="#why-the-setup-can-be-refused" title="Permanent link">&para;</a></h3>
 <table>
@@ -946,7 +946,7 @@
 </ul>
 </details>
 <h2 id="reauthentication">When the PIN is no longer accepted<a class="headerlink" href="#reauthentication" title="Permanent link">&para;</a></h2>
-<p>The integration looks the PIN up among the panel's user codes when it starts, and again when the panel refuses a command for the PIN (at most once a minute). If the PIN no longer matches a user code (it was changed or deleted on the panel), Home Assistant asks for the current one:</p>
+<p>The integration looks the PIN up among the panel's user codes when it starts, when it checks the panel's programming (see <a href="#re-reading-the-panel-configuration">Re-reading the panel configuration</a>), and again when the panel refuses a command for the PIN (at most once a minute). If the PIN no longer matches a user code (it was changed or deleted on the panel), Home Assistant asks for the current one:</p>
 <ol>
 <li>Go to <strong>Settings</strong> → <strong>Devices &amp; services</strong> and open <strong>Inim SmartLiving Alarm</strong>: your panel's entry shows the request. It is also listed in <strong>Settings</strong> → <strong>System</strong> → <strong>Repairs</strong>.</li>
 <li>Open the request, enter the PIN of a user code of the panel and click <strong>Submit</strong>.</li>
@@ -955,7 +955,7 @@
 <p>For a SmartLAN/G board whose user name or password was changed, its replies can no longer be read: Home Assistant asks for the current user name and password; leave the PIN empty to keep the stored one. This happens when the integration starts, or once three reads in a row have failed this way while it runs; the entities are unavailable meanwhile.</p>
 <p>The address and the port are not changed here: use <strong>Reconfigure</strong> for them, or to use another user code on purpose (see <a href="#changing-the-connection-details-reconfigure">Changing the connection details</a>).</p>
 <h2 id="re-reading-the-panel-configuration">Re-reading the panel configuration<a class="headerlink" href="#re-reading-the-panel-configuration" title="Permanent link">&para;</a></h2>
-<p>The integration reads the panel's names and programming when you add it: the names of areas, zones, scenarios, user codes, keys, keypads, readers, expanders, timers, sirens and phone numbers (only their names); which keypads, readers, expanders and sirens are enabled; the zone setup and the scenario definitions. If you change them on the panel later (from a keypad or the installer software), read them again with either:</p>
+<p>The integration reads the panel's names and programming when you add it: the names of areas, zones, scenarios, user codes, keys, keypads, readers, expanders, timers, sirens and phone numbers (only their names); which keypads, readers, expanders and sirens are enabled; the zone setup and the scenario definitions; what the user code of the PIN may do (its areas, outputs, type and timer). If you change them on the panel later (from a keypad or the installer software), read them again with either:</p>
 <ul>
 <li>the <strong>Re-read panel configuration</strong> button, in the <em>Configuration</em> section of your panel's device page, or</li>
 <li>the <strong>Re-read panel configuration</strong> action, <code>inim_smartliving_alarm.reread_panel_configuration</code> (see <a href="../actions-events/#action-reread-panel-configuration">Actions</a>).</li>

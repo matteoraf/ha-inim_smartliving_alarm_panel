@@ -1100,6 +1100,7 @@
 <p><strong>1. The integration did not send the command.</strong></p>
 <ul>
 <li>Before arming or running a scenario, the integration checks the zones (see <a href="../actions-events/#zones-not-ready">Zones not ready</a>). If some are not ready and the option says <em>Refuse</em>, the message lists them and nothing is sent to the panel.</li>
+<li>Your user code may not operate the area, zone or scenario (<em>"User code 2 - Anna may not operate Garage, so nothing was sent."</em>): the panel would refuse the command, so it is not sent. Use a PIN whose user code has that area on the panel, or see <a href="../entities/#items-outside-your-user-code">Items outside your user code</a>.</li>
 <li>While the panel is in programming mode, it ignores commands, so none is sent (<em>"The command for Area 3 was not sent: the panel is in programming mode. Try again when programming has ended."</em>). If the panel enters programming mode while a command is being sent, the message says that the command may not have been carried out: check the area or zone, and try again when programming has ended.</li>
 </ul>
 <p><strong>2. The panel refused it.</strong> The message gives the panel's reason:</p>
@@ -1133,9 +1134,9 @@
 <td>The zone's programming on the panel does not allow it.</td>
 </tr>
 <tr>
-<td>The zone belongs to no area</td>
+<td>None of the zone's areas is in the user code</td>
 <td><code>no_areas</code></td>
-<td>The zone's programming on the panel does not allow it.</td>
+<td>The zone belongs to no area, or to none of your user code's areas: add one of them to the code on the panel, or use another code.</td>
 </tr>
 <tr>
 <td>Double zone error</td>
@@ -1189,7 +1190,7 @@
 <h2 id="repairs">Repairs<a class="headerlink" href="#repairs" title="Permanent link">&para;</a></h2>
 <p>Some conditions need you to act. Home Assistant lists them in <strong>Settings</strong> → <strong>System</strong> → <strong>Repairs</strong>, each with your panel's name; some can be fixed from there with <strong>Submit</strong>. A PIN that the panel no longer accepts is asked for in its own way: see <a href="../setup/#reauthentication">When the PIN is no longer accepted</a>.</p>
 <h3 id="repair-configuration-changed">The panel's programming has changed<a class="headerlink" href="#repair-configuration-changed" title="Permanent link">&para;</a></h3>
-<p>The panel's programming differs from the configuration Home Assistant read earlier: the repair lists what differs (names, zones, scenarios, areas, outputs, enabled devices, general options or firmware). Until it is read again, names, zones, scenarios and outputs in Home Assistant may be out of date.</p>
+<p>The panel's programming differs from the configuration Home Assistant read earlier: the repair lists what differs (names, zones, scenarios, areas, outputs, the user code's permissions, enabled devices, general options or firmware). If the PIN no longer matches any user code, Home Assistant asks for the current one instead (see <a href="../setup/#reauthentication">When the PIN is no longer accepted</a>). Until it is read again, names, zones, scenarios and outputs in Home Assistant may be out of date.</p>
 <p>The integration checks this by itself when it starts (unless it has just read the configuration), once a week, after programming mode ends and after the panel did not answer for a while (the panel restarts after a change made with the installer software). The check runs about a minute and a half later, reads the configuration as <strong>Re-read panel configuration</strong> does (about 50 requests, a couple of seconds on SmartLAN/SI) and writes nothing to the panel. While the entry's <strong>Enable polling for updates</strong> system option is off, it does not run when the integration starts or weekly.</p>
 <ul>
 <li><strong>What to do:</strong> open the repair and click <strong>Submit</strong>. Home Assistant reads the configuration again and reloads the integration, as <strong>Re-read panel configuration</strong> does (see <a href="../setup/#re-reading-the-panel-configuration">Re-reading the panel configuration</a>): your options and entity IDs stay as they are, and areas, zones and scenarios added on the panel are listed, unticked, in the options.</li>
@@ -1203,7 +1204,7 @@
 <li><strong>When it goes away:</strong> by itself, once the panel logs an event within 2 minutes of Home Assistant's time; setting the clock logs one. It stays after a restart until then.</li>
 </ul>
 <h3 id="repair-leftover-entities">Entities that are no longer updated<a class="headerlink" href="#repair-leftover-entities" title="Permanent link">&para;</a></h3>
-<p>Versions before 0.4 created zone entities for terminals that are not zones on the panel (unused or output terminals). They are no longer updated. Open the repair and click <strong>Submit</strong> to remove them from Home Assistant: the repair lists them first. Automations, scripts and dashboards that use them will no longer find them. Nothing is sent to the panel. You can also delete them yourself in <strong>Settings</strong> → <strong>Devices &amp; services</strong> → <strong>Entities</strong>; the repair goes away when none is left.</p>
+<p>Versions before 0.4 created zone entities for terminals that are not zones on the panel (unused or output terminals). Scenario buttons and outputs are no longer created once your user code may not use them: a scenario that changes areas, none of them the code's, or an output the code may no longer switch. These entities are no longer updated. Open the repair and click <strong>Submit</strong> to remove them from Home Assistant: the repair lists them first. Automations, scripts and dashboards that use them will no longer find them. Nothing is sent to the panel. You can also delete them yourself in <strong>Settings</strong> → <strong>Devices &amp; services</strong> → <strong>Entities</strong>; the repair goes away when none is left.</p>
 <h3 id="repair-unsupported-panel">Panel not supported<a class="headerlink" href="#repair-unsupported-panel" title="Permanent link">&para;</a></h3>
 <p>A panel without a memory layout of its own (firmware 5.0x, another model) that was set up with an earlier version keeps running with the SmartLiving 1050's layout: see <a href="../limitations/#known-limitations">Known limitations</a>. Please report it on GitHub with the model and firmware.</p>
 <details class="note">
@@ -1252,7 +1253,7 @@
 <h3 id="commands-not-carried-out">Commands not carried out<a class="headerlink" href="#commands-not-carried-out" title="Permanent link">&para;</a></h3>
 <ul>
 <li>The error message tells why (see <a href="#when-the-panel-refuses-a-command">When the panel refuses a command</a>).</li>
-<li>Check that the PIN is a valid user PIN of the panel, with the areas you want to control. Setup and <strong>Reconfigure</strong> refuse a PIN that matches no user code. When the stored PIN no longer matches one, Home Assistant asks for the current PIN (see <a href="../setup/#reauthentication">When the PIN is no longer accepted</a>); you can also change it with <strong>Reconfigure</strong> (see <a href="../setup/#changing-the-connection-details-reconfigure">Changing the connection details</a>).</li>
+<li>Check that the PIN is a valid user PIN of the panel, with the areas you want to control. A user code tied to a timer works only while that timer is on: the <code>timer</code> attribute of the <em>User code</em> sensor names it, and the log says so when the panel refuses a command for such a code. Setup and <strong>Reconfigure</strong> refuse a PIN that matches no user code. When the stored PIN no longer matches one, Home Assistant asks for the current PIN (see <a href="../setup/#reauthentication">When the PIN is no longer accepted</a>); you can also change it with <strong>Reconfigure</strong> (see <a href="../setup/#changing-the-connection-details-reconfigure">Changing the connection details</a>).</li>
 <li><strong>Arming is refused because zones are not ready</strong>: close or bypass the zones the message lists, or set <strong>When zones are not ready</strong> to <em>Arm anyway and warn</em> (or use <code>force: true</code> in an action). See <a href="../actions-events/#zones-not-ready">Zones not ready</a>.</li>
 </ul>
 <h3 id="entities-briefly-unavailable">Entities briefly unavailable<a class="headerlink" href="#entities-briefly-unavailable" title="Permanent link">&para;</a></h3>

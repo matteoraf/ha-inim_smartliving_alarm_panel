@@ -836,7 +836,7 @@
 <li><strong>Arm Away</strong>: an imported scenario that arms every imported area (one that arms them all in total mode first, then the lowest number).</li>
 <li><strong>Disarm</strong>: the lowest-numbered imported scenario that disarms every imported area.</li>
 </ul>
-<p>What a scenario does to areas you do not import does not matter. If no scenario fits, the mode stays without a scenario. Only the scenarios you import are offered, and the mapping fields are shown only when at least one scenario is imported.</p>
+<p>What a scenario does to areas you do not import, or that your user code may not operate, does not matter. If no scenario fits, the mode stays without a scenario. Only the scenarios you import are offered, and not those that change areas, none of them your user code's (they would be refused); the mapping fields are shown only when at least one scenario can be offered.</p>
 </details>
 <h2 id="changing-the-options-later">Changing the options later<a class="headerlink" href="#changing-the-options-later" title="Permanent link">&para;</a></h2>
 <ol>
@@ -860,12 +860,13 @@
 <p>Tick what you want in Home Assistant. Unticking an area, zone, scenario, output or thermostat <strong>removes its entities</strong>, together with any name or entity ID you gave them; ticking it again brings them back with their original entity IDs.</p>
 <p>The keypads that report a room temperature have their thermostat ticked at setup, also when you don't use it; untick those you don't want (see <a href="../entities/#thermostats">Thermostats</a>).</p>
 <p>A scenario that an alarm panel mode uses cannot be unticked: choose another scenario for that mode in <strong>General settings</strong> first.</p>
+<p>The step names the areas your user code may operate. Nothing is unticked for you: areas and zones outside it keep their sensors, but their switches refuse, and scenarios that change none of its areas get no button (see <a href="../entities/#items-outside-your-user-code">Items outside your user code</a>).</p>
 <h3 id="area-switches-arm-mode-per-area">Area switches arm mode per area<a class="headerlink" href="#area-switches-arm-mode-per-area" title="Permanent link">&para;</a></h3>
-<p>Each area's switch arms in the mode chosen here when you turn it on. <em>Use the default</em> follows <strong>Area switches default arm mode</strong> in <strong>General settings</strong>. For example, set the bedrooms to <em>Partial</em> and leave the others at the default.</p>
+<p>Each area's switch arms in the mode chosen here when you turn it on. <em>Use the default</em> follows <strong>Area switches default arm mode</strong> in <strong>General settings</strong>. For example, set the bedrooms to <em>Partial</em> and leave the others at the default. Only the imported areas your user code may operate are listed.</p>
 <p><img alt="Choosing an arm mode for each area switch" src="../images/options-area-switches.webp" width="480" /></p>
 <h3 id="general-settings">General settings<a class="headerlink" href="#general-settings" title="Permanent link">&para;</a></h3>
 <p><img alt="The general settings" src="../images/options-general.webp" width="480" /></p>
-<p>The step names the user code the current PIN belongs to and the areas it controls. Leave <strong>New PIN Code</strong> empty to keep the current PIN; a new PIN is checked with the panel as at setup.</p>
+<p>The step names the user code the current PIN belongs to and the areas it controls. Leave <strong>New PIN Code</strong> empty to keep the current PIN; a new PIN is checked with the panel as at setup. The alarm panel modes can be mapped to the imported scenarios that change one of your user code's areas; a scenario mapped already stays listed.</p>
 <h3 id="polling">Polling<a class="headerlink" href="#polling" title="Permanent link">&para;</a></h3>
 <p><img alt="The polling options" src="../images/options-polling.webp" width="480" /></p>
 <p>The integration reads the panel's state in parts, each at its own interval, in seconds:</p>
