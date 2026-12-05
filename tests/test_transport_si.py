@@ -11,6 +11,7 @@ from custom_components.inim_smartliving_alarm.protocol import registers as reg
 from custom_components.inim_smartliving_alarm.protocol.commands import (
     ArmMode,
     arm_areas,
+    encode_pin,
 )
 from custom_components.inim_smartliving_alarm.protocol.config import find_code_index
 from custom_components.inim_smartliving_alarm.protocol.errors import (
@@ -19,6 +20,7 @@ from custom_components.inim_smartliving_alarm.protocol.errors import (
 )
 from custom_components.inim_smartliving_alarm.protocol.frames import (
     checksum,
+    describe,
     read_ram,
 )
 from custom_components.inim_smartliving_alarm.protocol.model import (
@@ -36,6 +38,7 @@ from custom_components.inim_smartliving_alarm.transport.base import (
     Priority,
     PriorityLock,
     ReplyTimeout,
+    TransportStats,
 )
 from custom_components.inim_smartliving_alarm.transport.smartlan_si import (
     SmartLanSiTransport,
@@ -376,7 +379,7 @@ async def test_trace_never_holds_the_pin(transport: SmartLanSiTransport) -> None
 async def test_statistics(
     transport: SmartLanSiTransport, fake_panel: FakePanel
 ) -> None:
-    """Counters, timings, command results and the last errors."""
+    """Counters, timings, command results and the last failures."""
     await transport.read(MODEL, 12)
     await transport.command(arm_areas("1234", {3: ArmMode.AWAY}, SL1050))
     transport.read_reply_timeout = 0.1
@@ -389,11 +392,128 @@ async def test_statistics(
     assert counters["connects"] == 2
     assert counters["timeout"] == 2
     assert counters["reads_repeated_after_timeout"] == 1
+    assert counters["repeated_reads_failed"] == 1
     assert stats["command_results"] == {"ok": 1}
     assert stats["round_trip"]["count"] == 3
     assert stats["connect"]["count"] == 2
-    assert [e["kind"] for e in stats["last_errors"]] == ["timeout", "timeout"]
+    assert sum(stats["reply_times"].values()) == 3
+    assert "last_errors" not in stats
+    failures = stats["last_failures"]
+    assert [f["error"] for f in failures] == ["timeout", "timeout"]
+    assert all(f["request"] == describe(MODEL) for f in failures)
+    assert all(f["ms"] >= 100 for f in failures)
+    assert all(set(f) == {"time", "request", "ms", "error"} for f in failures)
     assert transport.stats.trace[-1]["error"] == "timeout"
+
+
+def test_reply_time_bands() -> None:
+    """Replies are counted by how long they took; every band is shown,
+    in order, from under 50 ms to 3 s or more."""
+    stats = TransportStats()
+    assert list(stats.as_dict()["reply_times"]) == [
+        "under_50_ms",
+        "under_100_ms",
+        "under_200_ms",
+        "under_500_ms",
+        "under_1_s",
+        "under_2_s",
+        "under_3_s",
+        "3_s_or_more",
+    ]
+    assert set(stats.as_dict()["reply_times"].values()) == {0}
+    for seconds in (0.01, 0.049, 0.05, 0.15, 0.3, 0.7, 1.4, 2.5, 3.0, 4.9):
+        stats.exchange(MODEL, b"\x00" * 13, seconds, keep_reply=True)
+    # A request without a reply counts in no band
+    stats.exchange(MODEL, None, 3.0, keep_reply=False, error="timeout")
+    assert stats.as_dict()["reply_times"] == {
+        "under_50_ms": 2,
+        "under_100_ms": 1,
+        "under_200_ms": 1,
+        "under_500_ms": 1,
+        "under_1_s": 1,
+        "under_2_s": 1,
+        "under_3_s": 1,
+        "3_s_or_more": 2,
+    }
+
+
+def test_last_failures_keep_ten() -> None:
+    """Only the last 10 failed requests are kept, oldest first."""
+    stats = TransportStats()
+    for number in range(12):
+        stats.exchange(MODEL, None, number / 1000, keep_reply=False, error="timeout")
+    failures = stats.as_dict()["last_failures"]
+    assert len(failures) == 10
+    assert [f["ms"] for f in failures] == [float(n) for n in range(2, 12)]
+
+
+async def test_failed_command_kept_with_the_pin_masked(
+    scripted: ScriptedServer,
+) -> None:
+    """A command with a wrong acknowledgement is kept as a failure with its
+    PIN masked and no reply bytes."""
+    scripted.scripts = ["bad_ack"]
+    link = SmartLanSiTransport("127.0.0.1", scripted.port, reconnect_pause=0.01)
+    with pytest.raises(ProtocolError):
+        await link.command(arm_areas("1234", {3: ArmMode.AWAY}, SL1050))
+    failures = link.stats.as_dict()["last_failures"]
+    assert [f["error"] for f in failures] == ["wrong_ack"]
+    assert "** ** ** ** ** **" in failures[0]["request"]
+    assert "reply" not in failures[0]
+    text = repr(failures)
+    assert encode_pin("1234").hex(" ") not in text
+    assert encode_pin("1234").hex() not in text
+
+
+async def test_bad_checksum_kept_without_the_reply(
+    transport: SmartLanSiTransport, fake_panel: FakePanel
+) -> None:
+    """A reply with a wrong checksum is kept as a failure, without its
+    bytes."""
+    fake_panel.corrupt_replies = 1
+    with pytest.raises(ChecksumError):
+        await transport.read(MODEL, 12)
+    failures = transport.stats.as_dict()["last_failures"]
+    assert [(f["request"], f["error"]) for f in failures] == [
+        (describe(MODEL), "checksum_error")
+    ]
+    assert "reply" not in failures[0]
+    # Not a repeat: nothing counted as a repeated read that failed
+    assert transport.stats.counters["repeated_reads_failed"] == 0
+
+
+async def test_failed_repeat_after_a_lost_connection(
+    scripted: ScriptedServer,
+) -> None:
+    """A read whose connection is lost twice counts as a repeat that
+    failed; one that went through on its repeat does not."""
+    scripted.scripts = ["drop", "ok"]
+    link = SmartLanSiTransport("127.0.0.1", scripted.port, reconnect_pause=0.01)
+    await link.read(MODEL, 12)
+    assert link.stats.counters["repeated_reads"] == 1
+    assert link.stats.counters["repeated_reads_failed"] == 0
+    await link.close()
+    scripted.scripts = ["drop"]
+    scripted.connections = 0
+    with pytest.raises(ConnectionLost):
+        await link.read(MODEL, 12)
+    assert link.stats.counters["repeated_reads"] == 2
+    assert link.stats.counters["repeated_reads_failed"] == 1
+    failures = link.stats.as_dict()["last_failures"]
+    assert [f["error"] for f in failures] == ["connection_lost"] * 3
+
+
+async def test_connect_failures_kept(refused_port: int) -> None:
+    """A failed connection attempt is kept as a failure with no request."""
+    link = SmartLanSiTransport(
+        "127.0.0.1", refused_port, connect_attempts=2, reconnect_pause=0.01
+    )
+    with pytest.raises(ConnectError):
+        await link.read(MODEL, 12)
+    failures = link.stats.as_dict()["last_failures"]
+    assert [f["error"] for f in failures] == ["connect_failure"] * 2
+    assert all(f["request"] is None and f["ms"] is not None for f in failures)
+    assert "127.0.0.1" not in repr(link.stats.as_dict())
 
 
 async def test_the_trace_keeps_the_last_exchanges(

@@ -31,7 +31,16 @@ from custom_components.inim_smartliving_alarm.diagnostics import (
     async_set_level,
     report_state,
 )
+from custom_components.inim_smartliving_alarm.protocol.commands import (
+    ArmMode,
+    arm_areas,
+    encode_pin,
+)
+from custom_components.inim_smartliving_alarm.protocol.errors import ProtocolError
 from custom_components.inim_smartliving_alarm.protocol.masking import Level
+from custom_components.inim_smartliving_alarm.protocol.model import (
+    SMARTLIVING_1050_FW6 as SL1050,
+)
 from custom_components.inim_smartliving_alarm.report_state import (
     async_drop_report_state,
 )
@@ -485,3 +494,69 @@ async def test_report_of_an_entry_not_loaded_names_its_issues(
     )
     assert "pin_check" not in report["integration"]
     assert await hass.config_entries.async_setup(entry.entry_id)
+
+
+def _texts(value) -> list[str]:
+    """Every string in a value, keys included (numbers are never PINs to
+    the report's own check)."""
+    if isinstance(value, dict):
+        return [t for k, v in value.items() for t in (str(k), *_texts(v))]
+    if isinstance(value, list):
+        return [t for v in value for t in _texts(v)]
+    return [value] if isinstance(value, str) else []
+
+
+@pytest.mark.parametrize("level", list(Level))
+async def test_link_figures_after_failures(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    panel: FakePanel,
+    private_key: bytes,
+    clock,
+    level: Level,
+) -> None:
+    """After a poll that failed and a command with a wrong acknowledgement,
+    every level holds the reads since loading, the reply-time bands and the
+    last failed requests; the report's check keeps them, and they hold no
+    host and no PIN."""
+    coordinator = hass.data[DOMAIN][entry.entry_id][DATA_COORDINATOR]
+    transport = coordinator.panel.transport
+    transport.read_reply_timeout = 0.2
+    panel.drop_replies = 2
+    await refresh(hass, entry)  # fails: the entities become unavailable
+    await refresh(hass, entry)  # goes through
+    pin = entry.data["pin"]
+    panel.corrupt_replies = 1
+    with pytest.raises(ProtocolError):
+        await transport.command(arm_areas(pin, {3: ArmMode.AWAY}, SL1050))
+
+    if level is not Level.REDACTED:
+        async_set_level(hass, entry.entry_id, level)
+        await async_get_config_entry_diagnostics(hass, entry)  # encrypted
+    report = await async_get_config_entry_diagnostics(hass, entry)
+    assert report["level"] == str(level)
+    assert report["errors"] == []
+    link = report["integration"]["link"]
+    stats = report["transport"]["stats"]
+    assert link["groups"]["full"] == {"ok": 2, "failed": 1}
+    assert link["unavailable"]["count"] == 1
+    [period] = link["unavailable"]["last"]
+    assert (period["group"], period["error"]) == ("full", "no_reply")
+    assert isinstance(period["seconds"], float)
+    assert link["unavailable_now"] is False
+    assert stats["counters"]["repeated_reads_failed"] == 1
+    assert sum(stats["reply_times"].values()) > 0
+    assert [f["error"] for f in stats["last_failures"]] == [
+        "timeout",
+        "timeout",
+        "wrong_ack",
+    ]
+    assert "** ** ** ** ** **" in stats["last_failures"][-1]["request"]
+    assert all("reply" not in f for f in stats["last_failures"])
+    texts = _texts({"link": link, "stats": stats})
+    encoded = encode_pin(pin)
+    for text in texts:
+        assert entry.data["host"] not in text
+        assert not re.search(rf"(?<![0-9]){pin}(?![0-9])", text)
+        assert encoded.hex() not in text.lower()
+        assert encoded.hex(" ") not in text.lower()

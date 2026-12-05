@@ -171,10 +171,11 @@ def _integration_state(
     hass: HomeAssistant, entry: ConfigEntry, panel: SmartLivingPanel
 ) -> dict[str, Any]:
     """The repairs' side of the report: issues raised, the last checks of
-    the PIN and of the configuration, the panel clock, slow polling mode.
+    the PIN and of the configuration, the panel clock, slow polling mode,
+    and the reads since the entry was loaded (see link_stats.py).
 
-    Only counts, times, flags and the names of stored blocks: no PIN, no
-    label, no address.
+    Only counts, times, flags, group names, error kinds and the names of
+    stored blocks: no PIN, no label, no address.
     """
     state: dict[str, Any] = {
         "repairs": {
@@ -203,6 +204,7 @@ def _integration_state(
         "slow_polling_until": coordinator.slow_polling_until,
         "polling_turned_off": entry.pref_disable_polling,
     }
+    state["link"] = coordinator.link.as_dict()
     return state
 
 

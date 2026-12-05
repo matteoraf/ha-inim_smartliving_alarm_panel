@@ -145,7 +145,20 @@ class PriorityLock:
 
 
 TRACE_LENGTH = 30  # exchanges kept for a system report
-ERRORS_KEPT = 5
+FAILURES_KEPT = 10  # failed exchanges kept for a system report
+# Replies counted by how long they took: (upper bound in seconds, band); the
+# last band has no bound. A read waits READ_REPLY_TIMEOUT for its reply, a
+# write's acknowledgement up to REPLY_TIMEOUT.
+REPLY_TIME_BANDS: tuple[tuple[float, str], ...] = (
+    (0.05, "under_50_ms"),
+    (0.1, "under_100_ms"),
+    (0.2, "under_200_ms"),
+    (0.5, "under_500_ms"),
+    (1.0, "under_1_s"),
+    (2.0, "under_2_s"),
+    (3.0, "under_3_s"),
+)
+REPLY_TIME_LAST_BAND = "3_s_or_more"
 
 
 class TransportStats:
@@ -154,19 +167,26 @@ class TransportStats:
     Kept in memory for a system report, so it never holds a secret: the
     PIN of a command is masked when the request is recorded, a write's
     acknowledgement is kept only as right or wrong, and the reply of a
-    sensitive read only as its length.
+    sensitive read only as its length. A failed exchange is kept with its
+    request and error kind, never with reply bytes.
     """
 
     def __init__(self) -> None:
         """Start from zero."""
         self.started = time.time()
         self.counters: Counter[str] = Counter()
-        # Shown at zero too: a report then tells that no read was repeated
+        # Shown at zero too: a report then tells that no read was repeated,
+        # and that no repeat failed
         self.counters["reads_repeated_after_timeout"] = 0
+        self.counters["repeated_reads_failed"] = 0
         self.command_results: Counter[str] = Counter()
         self._round_trips: deque[float] = deque(maxlen=200)  # seconds
         self._connect_times: deque[float] = deque(maxlen=50)
-        self.errors: deque[dict[str, Any]] = deque(maxlen=ERRORS_KEPT)
+        # Every reply since the start, by band (all bands shown, at zero too)
+        self.reply_times: dict[str, int] = dict.fromkeys(
+            [band for _, band in REPLY_TIME_BANDS] + [REPLY_TIME_LAST_BAND], 0
+        )
+        self.failures: deque[dict[str, Any]] = deque(maxlen=FAILURES_KEPT)
         self.trace: deque[dict[str, Any]] = deque(maxlen=TRACE_LENGTH)
         # Since when requests fail (None: the last one went through), and the
         # longest such time that has ended
@@ -207,13 +227,14 @@ class TransportStats:
         if reply is not None:
             self.counters["bytes_received"] += len(reply)
             self._round_trips.append(seconds)
+            self._reply_time(seconds)
             entry["reply"] = (
                 reply.hex(" ") if keep_reply else f"{len(reply)} bytes, not kept"
             )
         if error is not None:
             self.counters[error] += 1
             entry["error"] = error
-            self.error(error)
+            self.failure(error, entry)
             if error != "cancelled":  # stopped from this side: not an outage
                 self.failing()
         else:
@@ -221,14 +242,41 @@ class TransportStats:
         self.trace.append(entry)
         return entry
 
+    def _reply_time(self, seconds: float) -> None:
+        """Count a reply in its band."""
+        band = next(
+            (band for bound, band in REPLY_TIME_BANDS if seconds < bound),
+            REPLY_TIME_LAST_BAND,
+        )
+        self.reply_times[band] += 1
+
     def connected(self, seconds: float) -> None:
         """Record a connection opened."""
         self.counters["connects"] += 1
         self._connect_times.append(seconds)
 
-    def error(self, kind: str) -> None:
-        """Record an error (kind only: no address, no data)."""
-        self.errors.append({"time": round(time.time(), 3), "kind": kind})
+    def failure(
+        self,
+        kind: str,
+        entry: dict[str, Any] | None = None,
+        *,
+        seconds: float | None = None,
+    ) -> None:
+        """Record a failure: its kind, and the request and time of the
+        exchange's trace entry if given (no address, no reply bytes)."""
+        if entry is not None:
+            failure = {
+                "time": entry["time"],
+                "request": entry["request"],
+                "ms": entry["ms"],
+            }
+        else:  # no request was sent (a connection attempt)
+            failure = {
+                "time": round(time.time(), 3),
+                "request": None,
+                "ms": None if seconds is None else round(seconds * 1000, 1),
+            }
+        self.failures.append(failure | {"error": kind})
 
     def as_dict(self) -> dict[str, Any]:
         """The statistics for a report."""
@@ -252,7 +300,8 @@ class TransportStats:
             "longest_outage_s": None
             if self.longest_outage is None
             else round(self.longest_outage, 1),
-            "last_errors": list(self.errors),
+            "reply_times": dict(self.reply_times),
+            "last_failures": list(self.failures),
         }
 
 
@@ -274,40 +323,48 @@ class Session:
         """
         transport = self._transport
         with_checksum = transport.reply_checksum
-        for attempt in (1, 2):
-            try:
-                reply = await transport.exchange(
-                    frame,
-                    length + 1 if with_checksum else length,
-                    log_reply=not sensitive,
-                    reply_timeout=transport.read_reply_timeout,
-                )
-            except ConnectionLost:
-                if attempt == 2:
+        repeated = False
+        try:
+            for _attempt in (1, 2):
+                try:
+                    reply = await transport.exchange(
+                        frame,
+                        length + 1 if with_checksum else length,
+                        log_reply=not sensitive,
+                        reply_timeout=transport.read_reply_timeout,
+                    )
+                except ConnectionLost:
+                    if repeated:
+                        raise
+                    repeated = True
+                    transport.stats.counters["repeated_reads"] += 1
+                    _LOGGER.debug("Connection lost during a read; repeating it")
+                    continue
+                except ReplyTimeout:
+                    if repeated:
+                        raise
+                    repeated = True
+                    # exchange() closed the connection: a late reply to this
+                    # request can never be read as the reply to the repeat
+                    transport.stats.counters["reads_repeated_after_timeout"] += 1
+                    _LOGGER.debug(
+                        "No reply within %g s; repeating the read on a new connection",
+                        transport.read_reply_timeout,
+                    )
+                    continue
+                try:
+                    if with_checksum:
+                        return parse_read_reply(reply, length)
+                    return parse_plain_read_reply(reply, length)
+                except ProtocolError:
+                    transport.stats.counters["checksum_errors"] += 1
+                    transport.stats.failure("checksum_error", transport.stats.trace[-1])
+                    await transport.disconnect()  # do not reuse an out-of-step link
                     raise
-                transport.stats.counters["repeated_reads"] += 1
-                _LOGGER.debug("Connection lost during a read; repeating it")
-                continue
-            except ReplyTimeout:
-                if attempt == 2:
-                    raise
-                # exchange() closed the connection: a late reply to this
-                # request can never be read as the reply to the repeat
-                transport.stats.counters["reads_repeated_after_timeout"] += 1
-                _LOGGER.debug(
-                    "No reply within %g s; repeating the read on a new connection",
-                    transport.read_reply_timeout,
-                )
-                continue
-            try:
-                if with_checksum:
-                    return parse_read_reply(reply, length)
-                return parse_plain_read_reply(reply, length)
-            except ProtocolError:
-                transport.stats.counters["checksum_errors"] += 1
-                transport.stats.error("checksum_error")
-                await transport.disconnect()  # do not reuse an out-of-step link
-                raise
+        except (TransportError, ProtocolError):
+            if repeated:
+                transport.stats.counters["repeated_reads_failed"] += 1
+            raise
         raise AssertionError("unreachable")
 
     async def read_ram(
@@ -336,7 +393,7 @@ class Session:
         except ProtocolError:
             entry["reply"] = "wrong acknowledgement"
             self._transport.stats.counters["wrong_acks"] += 1
-            self._transport.stats.error("wrong_ack")
+            self._transport.stats.failure("wrong_ack", entry)
             if pin:
                 _LOGGER.debug("<- wrong acknowledgement")
             await self._transport.disconnect()
@@ -670,7 +727,9 @@ class PanelTransport:
             except OSError as err:  # refused, unreachable or timed out
                 error = err
                 self.stats.counters["connect_failures"] += 1
-                self.stats.error("connect_failure")
+                self.stats.failure(
+                    "connect_failure", seconds=time.monotonic() - started
+                )
                 self.stats.failing()
                 _last_close[(self.host, self.port)] = time.monotonic()
                 _LOGGER.debug(
