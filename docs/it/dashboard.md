@@ -46,7 +46,7 @@ Su un telefono le sezioni sono mostrate una sotto l'altra:
           type: custom:inim-smartliving
         ```
 
-Se **Inim SmartLiving** non è nell'elenco subito dopo aver aggiunto l'integrazione, ricarica la pagina nel browser: il browser riceve la plancia quando carica Home Assistant.
+Se **Inim SmartLiving** non è nell'elenco subito dopo aver aggiunto l'integrazione, ricarica la pagina nel browser: il browser riceve la plancia quando carica Home Assistant. Se la plancia dice che è scaduto il tempo di attesa della strategia, ricarica la pagina anche in questo caso: vedi [La plancia non si è caricata](troubleshooting.md#the-dashboard-did-not-load).
 
 La plancia è nella barra laterale, per ogni utente di Home Assistant.
 

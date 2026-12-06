@@ -46,7 +46,7 @@ On a phone the sections are shown one below the other:
           type: custom:inim-smartliving
         ```
 
-If **Inim SmartLiving** is not listed right after you added the integration, refresh the page in your browser: the browser gets the dashboard when it loads Home Assistant.
+If **Inim SmartLiving** is not listed right after you added the integration, refresh the page in your browser: the browser gets the dashboard when it loads Home Assistant. If the dashboard says it timed out waiting for the strategy, reload the page too: see [The dashboard did not load](troubleshooting.md#the-dashboard-did-not-load).
 
 The dashboard is in the sidebar, for every user of Home Assistant.
 
