@@ -26,6 +26,7 @@ from custom_components.inim_smartliving_alarm.websocket_api import (
 from .conftest import StaticPaths, add_entry, items_form
 from .fake_panel import FakePanel, panel_demo
 from .test_config_flow import open_options
+from .test_user_code_permissions import LIMITED_PIN, outside_the_code
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
@@ -149,6 +150,7 @@ async def test_one_panel(
         "alarm": "binary_sensor.home_area_1_alarm",
         "tamper": "binary_sensor.home_area_1_tamper",
         "alarm_memory": "binary_sensor.home_area_1_triggered",
+        "operable": True,
     }
 
     groups = {group["area"]: group for group in panel["zone_groups"]}
@@ -161,6 +163,8 @@ async def test_one_panel(
         "label": "Front door",
         "sensor": "binary_sensor.home_zone_1",
         "included": "switch.home_zone_1",
+        "tamper": "binary_sensor.home_zone_1_tamper",
+        "alarm_memory": "binary_sensor.home_zone_1_triggered",
     }
 
     assert [
@@ -178,6 +182,45 @@ async def test_one_panel(
             "entity": entity_id(hass, home, "climate", "thermostat_1"),
         }
     ]
+
+
+@pytest.mark.real_http
+async def test_zone_facts_and_event_groups(
+    hass: HomeAssistant, home: ConfigEntry, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Every zone on the panel with what the alarm cards tell of it, and the
+    group of each event code."""
+    [panel] = await panels(hass, hass_ws_client)
+    zones = panel["zones"]
+    assert list(zones) == [str(n) for n in (*range(1, 13), 54)]
+    assert zones["1"] == {
+        "label": "Front door",
+        "areas": [1],
+        "delayed": True,
+        "unbypassable": False,
+        "operable": True,
+    }
+    assert [n for n, zone in zones.items() if zone["delayed"]] == ["1", "8", "11"]
+    assert [n for n, zone in zones.items() if zone["unbypassable"]] == ["12"]
+    groups = panel["event_groups"]
+    assert groups["0"] == "alarms"  # zone alarm
+    assert groups["5"] == "bypass"  # zone bypassed
+    assert "27" not in groups  # an event that is only listed
+
+
+@pytest.mark.real_http
+async def test_outside_the_user_code(
+    hass: HomeAssistant, panel: FakePanel, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Areas and zones the PIN's user code may not operate say so."""
+    outside_the_code(panel)
+    await add_entry(hass, panel, pin=LIMITED_PIN)
+    [reply] = await panels(hass, hass_ws_client)
+    operable = {area["number"]: area["operable"] for area in reply["areas"]}
+    assert operable[1] is True
+    assert operable[9] is False
+    assert reply["zones"]["33"]["operable"] is False
+    assert reply["zones"]["1"]["operable"] is True
 
 
 @pytest.mark.real_http
@@ -402,12 +445,18 @@ async def test_module_added_once_with_the_version(
     await frontend.async_register_frontend(hass)
 
     version = (await async_get_integration(hass, DOMAIN)).version
-    url = f"/{DOMAIN}_frontend/inim-smartliving.js?v={version}"
-    assert hass.data[DATA_EXTRA_MODULE_URL].urls == frozenset({url})
+    base = f"/{DOMAIN}_frontend"
+    assert hass.data[DATA_EXTRA_MODULE_URL].urls == frozenset(
+        {
+            f"{base}/inim-smartliving.js?v={version}",
+            f"{base}/inim-smartliving-cards.js?v={version}",
+        }
+    )
     assert isinstance(hass.http, StaticPaths)
     [path] = hass.http.paths
-    assert path.url_path == f"/{DOMAIN}_frontend"
+    assert path.url_path == base
     assert (Path(path.path) / "inim-smartliving.js").is_file()
+    assert (Path(path.path) / "inim-smartliving-cards.js").is_file()
 
 
 @pytest.mark.real_http
@@ -423,6 +472,9 @@ async def test_static_path_serves_the_module(
     text = await response.text()
     assert "ll-strategy-dashboard-" in text
     assert 'STRATEGY = "inim-smartliving"' in text
+    response = await client.get(hass.data[frontend.DATA_CARDS_URL])
+    assert response.status == 200
+    assert "custom:inim-smartliving-alarm-card" in await response.text()
 
 
 def test_manifest_dependencies() -> None:

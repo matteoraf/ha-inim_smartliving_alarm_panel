@@ -101,6 +101,7 @@ nav:
   - Entità: entities.md
   - Azioni ed eventi: actions-events.md
   - Plancia: dashboard.md
+  - Schede di allarme: alarm-cards.md
   - Vista della configurazione: configuration-view.md
   - Risoluzione dei problemi: troubleshooting.md
   - Report di sistema: system-report.md

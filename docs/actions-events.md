@@ -6,6 +6,7 @@ This page shows how to arm, disarm and run scenarios from dashboards and automat
 
 The integration's own [dashboard](dashboard.md) lays all of this out for you, and follows the options. To build your own:
 
+*   **The integration's cards**: the [alarm cards](alarm-cards.md) show the panel with its scenarios, an area, its zones or the events, and ask before every command, with *Arm anyway* and *Arm with bypass* when zones are not ready.
 *   **The whole panel**: add the alarm panel entity to Home Assistant's alarm panel card. Its buttons run the scenarios you mapped in the [options](options.md#initial-options).
 *   **One area**: add the area's switch (on arms, off disarms) or its arming mode select (choose the mode). A tile card with the select's options feature shows the modes as a list:
 
@@ -140,7 +141,7 @@ content: >-
   {% endfor %}
 ```
 
-The integration's [dashboard](dashboard.md) shows the events as a table by day, with who did it and where.
+The [events card](alarm-cards.md#events-card) shows the events by day, with filters and every detail of an event.
 
 ## Automations on the panel's events { #automations-on-the-panels-events }
 
