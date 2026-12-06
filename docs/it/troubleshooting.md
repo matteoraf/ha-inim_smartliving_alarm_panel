@@ -76,6 +76,13 @@ La centrale registra i suoi eventi con l'ora del proprio orologio. Dagli orari d
 
 Le versioni precedenti alla 0.4 creavano entità di zona per terminali che sulla centrale non sono zone (terminali non usati o di uscita). I pulsanti degli scenari e le uscite non vengono più creati quando il tuo codice utente non può usarli: uno scenario che cambia delle aree, ma nessuna del codice, o un'uscita che il codice non può più comandare. Queste entità non vengono più aggiornate. Apri la riparazione e fai clic su **Invia** per rimuoverle da Home Assistant: la riparazione prima le elenca. Automazioni, script e plance che le usano non le troveranno più. Alla centrale non viene inviato nulla. Puoi anche eliminarle tu da **Impostazioni** → **Dispositivi e servizi** → **Entità**; la riparazione scompare quando non ne resta nessuna.
 
+### Zone ancora escluse dopo il disinserimento { #repair-zones-still-bypassed }
+
+Le zone escluse con [*Inserire con esclusione*](actions-events.md#arm-with-bypass) vengono reincluse quando una delle loro aree viene disinserita. Quando la centrale lo rifiuta (per esempio perché il codice utente del tuo PIN è cambiato), le zone restano escluse e la riparazione le elenca.
+
+*   **Cosa fare:** includile con i loro interruttori di esclusione (*Zona N inclusa*), oppure da una tastiera.
+*   **Quando scompare:** quando sono incluse, da chiunque. Home Assistant riprova anche la prossima volta che una delle loro aree viene disinserita.
+
 ### Centrale non supportata { #repair-unsupported-panel }
 
 Una centrale senza una mappa di memoria propria (firmware 5.0x, un altro modello) configurata con una versione precedente continua a funzionare con la mappa della SmartLiving 1050: vedi [Limitazioni note](limitations.md#known-limitations). Segnalala su GitHub indicando modello e firmware.

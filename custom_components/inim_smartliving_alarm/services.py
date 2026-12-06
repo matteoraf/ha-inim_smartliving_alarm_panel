@@ -23,8 +23,11 @@ import voluptuous as vol
 
 from .api import SmartLivingPanel
 from .attribute_values import ARM_MODE_TEXT
+from .card_readiness import shared_not_ready
 from .const import (
+    ATTR_AREA_MODES,
     ATTR_AREAS,
+    ATTR_BYPASS_NOT_READY,
     ATTR_FORCE_ARM,
     ATTR_MODE,
     ATTR_SCENARIO,
@@ -68,25 +71,54 @@ ARM_AREA_MODES = {
     text: mode for mode, text in ARM_MODE_TEXT.items() if mode != ArmMode.KEEP
 }
 
-ARM_AREA_SCHEMA = vol.Schema(
-    {
-        vol.Required(ATTR_CONFIG_ENTRY_ID): cv.string,
-        vol.Required(ATTR_AREAS): vol.All(
-            cv.ensure_list,
-            [vol.All(vol.Coerce(int), vol.Range(min=1))],
-            vol.Length(min=1),
-        ),
-        vol.Required(ATTR_MODE): vol.In(list(ARM_AREA_MODES)),
-        vol.Optional(ATTR_FORCE_ARM, default=False): cv.boolean,
-    }
+
+def _one_way_to_arm(data: dict[str, Any]) -> dict[str, Any]:
+    """Areas with one mode, or a mode per area; force or bypass, not both."""
+    if ATTR_AREA_MODES in data:
+        if ATTR_AREAS in data or ATTR_MODE in data:
+            raise vol.Invalid("give either areas and mode, or area_modes")
+    elif ATTR_AREAS not in data or ATTR_MODE not in data:
+        raise vol.Invalid("give areas and mode, or area_modes")
+    return _force_or_bypass(data)
+
+
+def _force_or_bypass(data: dict[str, Any]) -> dict[str, Any]:
+    """force and bypass_not_ready can't both be on."""
+    if data[ATTR_FORCE_ARM] and data[ATTR_BYPASS_NOT_READY]:
+        raise vol.Invalid("give force or bypass_not_ready, not both")
+    return data
+
+
+_AREA_NUMBER = vol.All(vol.Coerce(int), vol.Range(min=1))
+
+ARM_AREA_SCHEMA = vol.All(
+    vol.Schema(
+        {
+            vol.Required(ATTR_CONFIG_ENTRY_ID): cv.string,
+            vol.Optional(ATTR_AREAS): vol.All(
+                cv.ensure_list, [_AREA_NUMBER], vol.Length(min=1)
+            ),
+            vol.Optional(ATTR_MODE): vol.In(list(ARM_AREA_MODES)),
+            vol.Optional(ATTR_AREA_MODES): vol.All(
+                {_AREA_NUMBER: vol.In(list(ARM_AREA_MODES))}, vol.Length(min=1)
+            ),
+            vol.Optional(ATTR_FORCE_ARM, default=False): cv.boolean,
+            vol.Optional(ATTR_BYPASS_NOT_READY, default=False): cv.boolean,
+        }
+    ),
+    _one_way_to_arm,
 )
 
-ACTIVATE_SCENARIO_SCHEMA = vol.Schema(
-    {
-        vol.Required(ATTR_CONFIG_ENTRY_ID): cv.string,
-        vol.Required(ATTR_SCENARIO): vol.All(vol.Coerce(int), vol.Range(min=1)),
-        vol.Optional(ATTR_FORCE_ARM, default=False): cv.boolean,
-    }
+ACTIVATE_SCENARIO_SCHEMA = vol.All(
+    vol.Schema(
+        {
+            vol.Required(ATTR_CONFIG_ENTRY_ID): cv.string,
+            vol.Required(ATTR_SCENARIO): vol.All(vol.Coerce(int), vol.Range(min=1)),
+            vol.Optional(ATTR_FORCE_ARM, default=False): cv.boolean,
+            vol.Optional(ATTR_BYPASS_NOT_READY, default=False): cv.boolean,
+        }
+    ),
+    _force_or_bypass,
 )
 
 
@@ -125,7 +157,16 @@ def async_register_services(hass: HomeAssistant) -> None:
             hass, call.data[ATTR_CONFIG_ENTRY_ID], "entry_not_loaded_command"
         )
         panel: SmartLivingPanel = hass.data[DOMAIN][entry.entry_id][DATA_PANEL]
-        areas = sorted(set(call.data[ATTR_AREAS]))
+        if ATTR_AREA_MODES in call.data:
+            modes = {
+                area: ARM_AREA_MODES[text]
+                for area, text in call.data[ATTR_AREA_MODES].items()
+            }
+        else:
+            modes = dict.fromkeys(
+                call.data[ATTR_AREAS], ARM_AREA_MODES[call.data[ATTR_MODE]]
+            )
+        areas = sorted(modes)
         config = panel_config(entry.data)
         imported = selected(entry.options, config, CONF_AREAS)
         if missing := [area for area in areas if area not in imported]:
@@ -148,19 +189,32 @@ def async_register_services(hass: HomeAssistant) -> None:
                 areas=outside,
             )
         target = ", ".join(area_label(config, area) for area in areas)
-        mode = ARM_AREA_MODES[call.data[ATTR_MODE]]
-        _LOGGER.info("arm_area: %s -> %s", target, call.data[ATTR_MODE])
+        _LOGGER.info(
+            "arm_area: %s",
+            ", ".join(f"{area} -> {ARM_MODE_TEXT[modes[area]]}" for area in areas),
+        )
         # Arming checks the zones first; disarming is never checked
+        # Zones of two or more areas armed together: no single area's read
+        # lists them
+        coordinator = hass.data[DOMAIN][entry.entry_id][DATA_COORDINATOR]
+        shared = shared_not_ready(
+            config,
+            coordinator.data.status if coordinator.data is not None else None,
+            modes,
+        )
         await async_arm(
             hass,
             entry,
             lambda check: panel.arm_areas(
-                dict.fromkeys(areas, mode), on_not_ready=check
+                modes, on_not_ready=check, also_not_ready=shared
             ),
             target,
             force=call.data[ATTR_FORCE_ARM],
+            bypass_not_ready=call.data[ATTR_BYPASS_NOT_READY],
+            instant_areas=frozenset(
+                area for area, mode in modes.items() if mode == ArmMode.INSTANT
+            ),
         )
-        coordinator = hass.data[DOMAIN][entry.entry_id][DATA_COORDINATOR]
         await coordinator.async_request_refresh()
 
     async def async_activate_scenario_service(call: ServiceCall) -> None:
@@ -194,6 +248,7 @@ def async_register_services(hass: HomeAssistant) -> None:
             is_disarm_scenario=is_disarm_scenario(config, number),
             action_key="activate_scenario",
             force=call.data[ATTR_FORCE_ARM],
+            bypass_not_ready=call.data[ATTR_BYPASS_NOT_READY],
         )
 
     async def async_alarm_reset_service(call: ServiceCall) -> None:

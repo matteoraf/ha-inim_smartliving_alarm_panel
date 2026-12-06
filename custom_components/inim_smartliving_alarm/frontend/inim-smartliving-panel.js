@@ -286,6 +286,7 @@ export const TEXTS = {
         configuration_changed: "Configuration changed",
         panel_clock: "Panel clock off",
         leftover_entities: "Entities left over",
+        zones_still_bypassed: "Zones still bypassed after disarming",
       },
       deviceClass: {
         battery: "Battery",
@@ -583,6 +584,7 @@ export const TEXTS = {
         configuration_changed: "Configurazione cambiata",
         panel_clock: "Orologio della centrale sbagliato",
         leftover_entities: "Entità rimaste",
+        zones_still_bypassed: "Zone ancora escluse dopo il disinserimento",
       },
       deviceClass: {
         battery: "Batteria",

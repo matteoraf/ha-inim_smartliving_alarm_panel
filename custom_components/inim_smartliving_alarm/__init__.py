@@ -11,6 +11,7 @@ from homeassistant.helpers.typing import ConfigType
 
 from . import issues
 from .api import PANEL_ERRORS, SmartLivingPanel, create_panel
+from .bypass_memory import BypassMemory, async_remove_storage
 from .config_check import async_configuration_stored, async_forget_entry
 from .const import (
     BOARD_SMARTLAN_SI,
@@ -26,6 +27,7 @@ from .const import (
     CONF_READER_NAMES,
     CONF_THERMOSTATS,
     CONF_USERNAME,
+    DATA_BYPASS_MEMORY,
     DATA_COORDINATOR,
     DATA_INITIAL_PANEL_CONFIG,
     DATA_PANEL,
@@ -130,6 +132,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         _check_pin(hass, entry, coordinator)
         _remove_entities_not_imported(hass, entry)
 
+        # Zones bypassed to arm, included again on disarm
+        bypass_memory = BypassMemory(hass, entry, coordinator, panel)
+        await bypass_memory.async_load()
+
         # The panel and the coordinator for the platforms; the stored panel
         # configuration is in entry.data[DATA_INITIAL_PANEL_CONFIG]
         hass.data.setdefault(DOMAIN, {})
@@ -137,10 +143,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             DATA_PANEL: panel,
             DATA_COORDINATOR: coordinator,
             DATA_SETUP_OPTIONS: dict(entry.options),
+            DATA_BYPASS_MEMORY: bypass_memory,
         }
         _LOGGER.debug("(%s) Forwarding setup to platforms: %s", entry.title, PLATFORMS)
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
         # The groups are read at their intervals from now on
+        bypass_memory.async_start()
+        entry.async_on_unload(bypass_memory.async_stop)
         coordinator.async_start_polling()
         coordinator.config_check.start(stored_at_setup=stored)
         if keypads_to_check(entry.options):
@@ -242,9 +251,10 @@ def _check_pin(
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Remove the entry's repair issues with it."""
+    """Remove the entry's repair issues and remembered zones with it."""
     issues.async_remove_entry_issues(hass, entry.entry_id)
     async_forget_entry(hass, entry.entry_id)
+    await async_remove_storage(hass, entry.entry_id)
 
 
 async def _reread_configuration_if_outdated(

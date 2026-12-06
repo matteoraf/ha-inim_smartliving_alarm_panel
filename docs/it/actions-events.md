@@ -31,6 +31,18 @@ data:
   mode: partial
 ```
 
+Per dare a ogni area la sua modalità nello stesso comando, usa `area_modes` al posto di `areas` e `mode`; le aree non elencate restano come sono:
+
+```yaml
+action: inim_smartliving_alarm.arm_area
+data:
+  config_entry_id: your_config_entry_id
+  area_modes:
+    "1": partial
+    "2": total
+    "5": disarm
+```
+
 Per attivare uno scenario da un'automazione, usa **Attiva scenario** (vedi [più avanti](#action-activate-scenario)). Puoi provare qualsiasi azione da **Impostazioni** → **Strumenti** → **Azioni** (nelle versioni precedenti alla 2026.11, **Strumenti per sviluppatori** → **Azioni**).
 
 ## Reset delle memorie allarmi { #resetting-the-alarm-memory }
@@ -76,9 +88,43 @@ Prima di inserire un'area o attivare uno scenario, l'integrazione chiede alla ce
 ??? note "Quali comandi vengono controllati, e la regola della centrale"
 
     *   **Controllati**: l'interruttore dell'area, il selettore della modalità di inserimento e **Inserisci area** (inserimento di un'area), e il pulsante dello scenario, il pannello di allarme e **Attiva scenario** (attivazione di uno scenario).
+    *   **Più aree insieme** (**Inserisci area** con più di un'area, oppure `area_modes`): alla centrale viene chiesto area per area, e una zona di due di quelle aree viene aggiunta dal calcolo dell'integrazione, dalla programmazione delle zone e dall'ultima lettura, perché la risposta di nessuna delle due aree la elenca finché l'altra è ancora disinserita.
     *   Le zone che la centrale esclude da sola all'inserimento (zone ad autoesclusione) non vengono elencate: ognuna arriva come [evento *Esclusioni*](#automations-on-the-panels-events) quando la centrale l'ha registrata.
     *   L'installatore può anche impostare la centrale stessa per non consentire l'inserimento con zone non pronte. L'integrazione legge questa impostazione con la configurazione della centrale e la mostra nel sensore *Rifiuta l'inserimento con zone non pronte* (e come `panel_refuses_not_ready` nell'evento). Quando è attiva, la centrale rifiuta un comando del genere anche quando inserisci comunque o usi `force`: l'integrazione lo invia lo stesso, il messaggio dice che la centrale l'ha rifiutato, e l'`action` dell'evento è `refused_by_panel`. Questa impostazione sulla centrale non può essere bypassata dall'integrazione.
     *   La regola della centrale dipende dalla programmazione di ogni zona (per esempio, le zone ritardate non bloccano l'inserimento totale, e le zone con `no_arming_if_not_ready` bloccano ogni modalità), quindi può lasciar passare zone che l'integrazione elenca. Quando l'impostazione è disattivata, la centrale inserisce qualunque cosa dica la programmazione delle zone.
+
+## Inserire con esclusione { #arm-with-bypass }
+
+`bypass_not_ready: true` in **Inserisci area** o **Attiva scenario** esclude le zone non pronte, poi inserisce, nella stessa sessione di comando:
+
+```yaml
+action: inim_smartliving_alarm.arm_area
+data:
+  config_entry_id: your_config_entry_id
+  areas: [1]
+  mode: total
+  bypass_not_ready: true
+```
+
+*   **Le zone ritardate restano come sono**: le zone di tipo ritardato, ritardato visualizzabile e percorso. Una zona così di solito è aperta perché stai uscendo; chiudila prima che finisca il tempo di uscita.
+*   **Non viene inviato nulla** quando una zona da escludere non può esserlo: è programmata come non escludibile, nessuna delle sue aree è del tuo codice utente, oppure il suo terminale non è in nessuno slot fisico. Non viene inviato nulla neanche quando una zona ritardata non pronta è in un'area inserita in modalità **istantanea**: la modalità istantanea non ha tempo di uscita, quindi quella zona impedirebbe l'inserimento. Il messaggio elenca le zone.
+*   Se la centrale rifiuta un'esclusione, o l'inserimento non riesce, le zone escluse fino a quel momento vengono reincluse, e l'azione non riesce con il motivo dato dalla centrale.
+*   Non si può usare insieme a `force`.
+
+Viene generato l'evento [`inim_smartliving_alarm_zones_not_ready`](#event-zones-not-ready) con `action: armed_with_bypass` e le zone escluse in `bypassed`, e una notifica le elenca.
+
+### Reincluse al disinserimento { #included-again-on-disarm }
+
+Home Assistant ricorda le zone escluse in questo modo, anche dopo un riavvio, e **le reinclude appena una delle loro aree viene disinserita**, ovunque venga disinserita: da una tastiera, dall'app Inim, dal cloud o da Home Assistant. Un disinserimento parziale reinclude solo le zone delle aree disinserite.
+
+*   Subito prima viene riletta l'inclusione: una zona già inclusa (dalla programmazione della centrale stessa, o da te) viene solo dimenticata.
+*   Se la centrale non è raggiungibile o è in programmazione, Home Assistant riprova all'aggiornamento successivo.
+*   Se la centrale rifiuta, la zona resta esclusa e una riparazione elenca le zone ancora escluse. Includile con i loro interruttori di esclusione; Home Assistant riprova la prossima volta che una delle loro aree viene disinserita.
+*   Ogni volta che delle zone vengono reincluse, viene generato l'evento [`inim_smartliving_alarm_zones_not_ready`](#event-zones-not-ready) con `action: reincluded`.
+
+??? note "Se un'area viene disinserita e reinserita in un attimo"
+
+    Home Assistant vede un disinserimento quando legge le aree, ogni 2 secondi in modo predefinito (vedi [Aggiornamento](options.md#polling)), oppure una volta per intervallo di lettura in [modalità aggiornamento lento](options.md#slow-polling-mode). Se un'area viene disinserita e reinserita tra due letture, il disinserimento non viene visto. Una zona non viene mai reinclusa mentre tutte le sue aree sono inserite (una zona aperta inclusa in aree inserite potrebbe far scattare un allarme), quindi resta esclusa e viene reinclusa al disinserimento successivo che Home Assistant vede.
 
 ## Il registro eventi in una plancia { #the-event-log-on-a-dashboard }
 
@@ -153,9 +199,11 @@ Nessuna delle azioni restituisce una risposta. Se un comando non viene eseguito,
 | Campo | Obbligatorio | Tipo e valori | Predefinito | Esempio |
 |---|---|---|---|---|
 | `config_entry_id` | sì | la centrale (un elenco delle tue centrali nell'editor) | – | `01J…` |
-| `areas` | sì | un elenco di numeri di area, come sulla centrale; l'editor elenca le aree importate per nome | – | `[1, 3]` |
-| `mode` | sì | `total`, `partial`, `instant`, `disarm` | – | `partial` |
+| `areas` | no | un elenco di numeri di area, come sulla centrale; l'editor elenca le aree importate per nome; obbligatorio con `mode`, se non usi `area_modes` | – | `[1, 3]` |
+| `mode` | no | `total`, `partial`, `instant`, `disarm`; obbligatorio con `areas` | – | `partial` |
+| `area_modes` | no | al posto di `areas` e `mode`: una modalità per numero di area, `total`, `partial`, `instant` o `disarm`; le aree non elencate restano come sono | – | `{"1": "partial", "2": "total"}` |
 | `force` | no | `true` inserisce anche se ci sono zone non pronte | `false` | `true` |
+| `bypass_not_ready` | no | `true` esclude prima le zone non pronte (vedi [Inserire con esclusione](#arm-with-bypass)); non insieme a `force` | `false` | `true` |
 
 ??? note "Quando non riesce"
 
@@ -173,6 +221,7 @@ Nessuna delle azioni restituisce una risposta. Se un comando non viene eseguito,
 | `config_entry_id` | sì | la centrale | – | `01J…` |
 | `scenario` | sì | il numero dello scenario, come sulla centrale (da 1); l'editor elenca gli scenari importati per nome | – | `2` |
 | `force` | no | `true` lo attiva anche se ci sono zone non pronte | `false` | `true` |
+| `bypass_not_ready` | no | `true` esclude prima le zone non pronte (vedi [Inserire con esclusione](#arm-with-bypass)); non insieme a `force` | `false` | `true` |
 
 ```yaml
 action: inim_smartliving_alarm.activate_scenario
@@ -215,14 +264,15 @@ Le automazioni possono reagire a questi eventi con un attivatore di tipo evento.
 
 ### Zone non pronte { #event-zones-not-ready }
 
-`inim_smartliving_alarm_zones_not_ready` viene generato ogni volta che un'area viene inserita o uno scenario viene attivato con zone non pronte, sia che il comando sia stato rifiutato, sia che sia stato inviato comunque.
+`inim_smartliving_alarm_zones_not_ready` viene generato ogni volta che un'area viene inserita o uno scenario viene attivato con zone non pronte, sia che il comando sia stato rifiutato, inviato comunque o inviato dopo averle escluse, e ogni volta che zone escluse in quel modo vengono [reincluse al disinserimento](#included-again-on-disarm).
 
 | Campo | Valori |
 |---|---|
 | `config_entry_id` | la voce di configurazione della centrale |
-| `target` | il nome dell'area, più nomi di aree separati da virgole (da **Inserisci area**), o il nome dello scenario |
-| `action` | `refused` (non inviato), `armed_anyway` (inviato con un avviso), `refused_by_panel` (inviato, e la centrale l'ha rifiutato) |
-| `zones` | le zone non pronte, ognuna con `zone_id` (il numero) e `zone_name` (il nome della zona sulla centrale, per esempio `Finestra cucina`, oppure `Zone 12` quando non ne ha uno) |
+| `target` | il nome dell'area, più nomi di aree separati da virgole (da **Inserisci area**), o il nome dello scenario; per `reincluded`, le aree disinserite |
+| `action` | `refused` (non inviato), `armed_anyway` (inviato con un avviso), `refused_by_panel` (inviato, e la centrale l'ha rifiutato), `armed_with_bypass` (inviato dopo aver escluso delle zone), `reincluded` (zone escluse per inserire sono state reincluse al disinserimento) |
+| `zones` | le zone non pronte (per `reincluded`, le zone reincluse), ognuna con `zone_id` (il numero) e `zone_name` (il nome della zona sulla centrale, per esempio `Finestra cucina`, oppure `Zone 12` quando non ne ha uno) |
+| `bypassed` | le zone escluse, come in `zones`, con `armed_with_bypass` (le zone ritardate rimaste come sono sono solo in `zones`); vuoto negli altri casi |
 | `panel_refuses_not_ready` | `true` o `false`: se la centrale stessa rifiuta l'inserimento con zone non pronte; `null` prima che la configurazione sia stata riletta da questa versione |
 
 ```yaml

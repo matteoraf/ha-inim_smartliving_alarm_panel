@@ -833,6 +833,21 @@
       },
       "choice_unnamed_scenario": {
         "message": "Scenario {number} senza nome"
+      },
+      "bypass_not_possible": {
+        "message": "{target} non è stato inserito: queste zone non sono pronte e non possono essere escluse (non sono escludibili, sono fuori dalle aree del tuo codice utente, oppure non hanno uno slot fisico): {zones}. Chiudile, oppure inserisci comunque."
+      },
+      "bypass_delayed_instant": {
+        "message": "{target} non è stato inserito: queste zone ritardate non sono pronte e impediscono l'inserimento in modalità istantanea: {zones}. Chiudile, inserisci in un'altra modalità, oppure inserisci comunque."
+      },
+      "notification_armed_with_bypass_title": {
+        "message": "Inim Alarm - {target} inserito dopo aver escluso zone"
+      },
+      "notification_armed_with_bypass_message": {
+        "message": "{target} è stato inserito dopo aver escluso queste zone non pronte:\n{zones}\n\nHome Assistant le reinclude quando una delle loro aree viene disinserita, ovunque venga disinserita."
+      },
+      "notification_armed_with_bypass_delayed": {
+        "message": "Queste zone ritardate sono rimaste come sono; chiudile prima che finisca il tempo di uscita:\n{zones}"
       }
     },
     "selector": {
@@ -1353,7 +1368,7 @@
       },
       "arm_area": {
         "name": "Inserisci area",
-        "description": "Inserisce o disinserisce una o più aree di una centrale Inim con un solo comando. Prima dell'inserimento, alla centrale viene chiesto quali zone non sono pronte; poi si applica l'opzione dell'integrazione \"Quando le zone non sono pronte\": il comando viene rifiutato, oppure inviato con un avviso.",
+        "description": "Inserisce o disinserisce una o più aree di una centrale Inim con un solo comando: la stessa modalità per tutte le aree, oppure una modalità per area. Prima dell'inserimento, alla centrale viene chiesto quali zone non sono pronte; poi si applica l'opzione dell'integrazione \"Quando le zone non sono pronte\": il comando viene rifiutato, oppure inviato con un avviso. Con \"Inserisci con esclusione\" le zone non pronte vengono prima escluse.",
         "fields": {
           "config_entry_id": {
             "name": "Centrale",
@@ -1361,21 +1376,29 @@
           },
           "areas": {
             "name": "Aree",
-            "description": "Le aree importate dalla centrale, elencate per nome. In YAML, i numeri delle aree come sulla centrale."
+            "description": "Le aree importate dalla centrale, elencate per nome. In YAML, i numeri delle aree come sulla centrale. Insieme a Modalità; lascia vuoti entrambi se usi Modalità per area."
           },
           "mode": {
             "name": "Modalità",
             "description": "Come inserire le aree, oppure disinserirle."
           },
+          "area_modes": {
+            "name": "Modalità per area",
+            "description": "Una modalità per ogni area, inviate con un solo comando: numero dell'area e total, partial, instant o disarm, ad esempio 1: partial, 2: total, 5: disarm. Al posto di Aree e Modalità."
+          },
           "force": {
             "name": "Inserisci comunque",
             "description": "Inserisci anche con zone non pronte, con un avviso. La centrale può comunque rifiutare, se è impostata per non consentire l'inserimento con zone non pronte."
+          },
+          "bypass_not_ready": {
+            "name": "Inserisci con esclusione",
+            "description": "Escludi le zone non pronte, poi inserisci. Le zone ritardate, ritardate visualizzabili e di percorso restano come sono. Non viene inviato nulla se una zona non può essere esclusa. Home Assistant reinclude le zone escluse quando una delle loro aree viene disinserita, ovunque venga disinserita. Non insieme a Inserisci comunque."
           }
         }
       },
       "activate_scenario": {
         "name": "Attiva scenario",
-        "description": "Attiva uno scenario di una centrale Inim. Prima alla centrale viene chiesto quali zone non sono pronte per lo scenario; poi si applica l'opzione dell'integrazione \"Quando le zone non sono pronte\": lo scenario viene rifiutato, oppure attivato con un avviso.",
+        "description": "Attiva uno scenario di una centrale Inim. Prima alla centrale viene chiesto quali zone non sono pronte per lo scenario; poi si applica l'opzione dell'integrazione \"Quando le zone non sono pronte\": lo scenario viene rifiutato, oppure attivato con un avviso. Con \"Attiva con esclusione\" le zone non pronte vengono prima escluse.",
         "fields": {
           "config_entry_id": {
             "name": "Centrale",
@@ -1388,6 +1411,10 @@
           "force": {
             "name": "Attiva comunque",
             "description": "Attiva anche con zone non pronte, con un avviso. La centrale può comunque rifiutare, se è impostata per non consentire l'inserimento con zone non pronte."
+          },
+          "bypass_not_ready": {
+            "name": "Attiva con esclusione",
+            "description": "Escludi le zone non pronte, poi attiva. Le zone ritardate, ritardate visualizzabili e di percorso restano come sono. Non viene inviato nulla se una zona non può essere esclusa. Home Assistant reinclude le zone escluse quando una delle loro aree viene disinserita, ovunque venga disinserita. Non insieme ad Attiva comunque."
           }
         }
       }
@@ -1438,6 +1465,10 @@
             "nothing_left": "Queste entità sono già state rimosse."
           }
         }
+      },
+      "zones_still_bypassed": {
+        "title": "{title}: zone ancora escluse dopo il disinserimento",
+        "description": "Queste zone di {title} sono state escluse per inserire, e la centrale ha rifiutato di reincluderle quando la loro area è stata disinserita: {zones}. Includile con i loro interruttori di esclusione. Home Assistant riprova la prossima volta che una delle loro aree viene disinserita. Questo messaggio scompare quando sono incluse."
       }
     }
-  }
+}

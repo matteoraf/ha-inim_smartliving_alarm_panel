@@ -21,8 +21,17 @@ UNSUPPORTED_PANEL = "unsupported_panel"
 CONFIGURATION_CHANGED = "configuration_changed"
 PANEL_CLOCK = "panel_clock"
 LEFTOVER_ENTITIES = "leftover_entities"
+# Zones bypassed to arm that the panel refused to include again on disarm
+# (raised by bypass_memory)
+ZONES_STILL_BYPASSED = "zones_still_bypassed"
 # Every issue an entry may have
-ISSUES = (UNSUPPORTED_PANEL, CONFIGURATION_CHANGED, PANEL_CLOCK, LEFTOVER_ENTITIES)
+ISSUES = (
+    UNSUPPORTED_PANEL,
+    CONFIGURATION_CHANGED,
+    PANEL_CLOCK,
+    LEFTOVER_ENTITIES,
+    ZONES_STILL_BYPASSED,
+)
 
 # What the fix flows read from an issue: the entry it belongs to
 ENTRY_ID = "entry_id"

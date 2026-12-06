@@ -221,6 +221,7 @@ async def test_switch_refused(
         "target": "Area 3",
         "action": "refused",
         "zones": [ZONE_37],
+        "bypassed": [],
         "panel_refuses_not_ready": False,
     }
 

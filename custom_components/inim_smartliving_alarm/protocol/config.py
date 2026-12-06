@@ -419,6 +419,12 @@ class ZoneType(IntEnum):
     EMERGENCY_EXIT = 12
 
 
+# Zone types with the areas' entry and exit times
+DELAYED_ZONE_TYPES = frozenset(
+    (ZoneType.DELAYED, ZoneType.VIEWABLE_DELAYED, ZoneType.ROUTE)
+)
+
+
 class TimeUnit(StrEnum):
     """Unit of a zone time, as the panel's programming shows it."""
 
@@ -520,6 +526,16 @@ class ZoneConfig:
     def hold_up(self) -> bool:
         """Hold-up (robbery) zone."""
         return self.flags["hold_up"]
+
+    @property
+    def delayed(self) -> bool:
+        """A zone with the areas' entry and exit times: delayed, delayed
+        viewable or route.
+
+        Open, such a zone stops instant arming only; when the areas arm
+        with an exit time it may still be closed before the time ends.
+        """
+        return self.zone_type in DELAYED_ZONE_TYPES
 
 
 # Zone record options (byte 3) and options 2 (byte 4): name -> (byte, bit).
