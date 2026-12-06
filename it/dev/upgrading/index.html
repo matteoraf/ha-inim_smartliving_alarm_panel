@@ -1186,6 +1186,10 @@
 <td>Nulla</td>
 </tr>
 <tr>
+<td><em>Inserisci area</em> accetta una modalità per area (<code>area_modes</code>); <em>Inserisci area</em> e <em>Attiva scenario</em> possono escludere prima le zone non pronte (<code>bypass_not_ready</code>), e Home Assistant reinclude quelle zone quando una delle loro aree viene disinserita; l'evento <code>inim_smartliving_alarm_zones_not_ready</code> ha due nuovi valori di <code>action</code>, <code>armed_with_bypass</code> e <code>reincluded</code></td>
+<td>Nulla; <em>controlla le automazioni</em> se agiscono su qualsiasi <code>action</code> di quell'evento senza verificare quale</td>
+</tr>
+<tr>
 <td>Viene proposto solo quello che il tuo codice utente può fare: gli interruttori delle aree e delle zone fuori dal codice rifiutano il comando prima di inviare qualcosa, gli scenari che non cambiano nessuna delle sue aree non hanno il pulsante, e <em>Reset allarme</em> lascia come sono le aree fuori dal codice, senza errori; la configurazione della centrale viene riletta una volta</td>
 <td>Nulla; se vuoi, rimuovi i vecchi pulsanti degli scenari dalla riparazione</td>
 </tr>

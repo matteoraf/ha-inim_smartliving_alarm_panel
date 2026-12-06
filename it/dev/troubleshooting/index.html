@@ -612,6 +612,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#repair-zones-still-bypassed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zone ancora escluse dopo il disinserimento
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#repair-unsupported-panel" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -919,6 +930,17 @@
     <span class="md-ellipsis">
       
         Entità non più aggiornate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#repair-zones-still-bypassed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zone ancora escluse dopo il disinserimento
       
     </span>
   </a>
@@ -1259,6 +1281,12 @@
 </ul>
 <h3 id="repair-leftover-entities">Entità non più aggiornate<a class="headerlink" href="#repair-leftover-entities" title="Permanent link">&para;</a></h3>
 <p>Le versioni precedenti alla 0.4 creavano entità di zona per terminali che sulla centrale non sono zone (terminali non usati o di uscita). I pulsanti degli scenari e le uscite non vengono più creati quando il tuo codice utente non può usarli: uno scenario che cambia delle aree, ma nessuna del codice, o un'uscita che il codice non può più comandare. Queste entità non vengono più aggiornate. Apri la riparazione e fai clic su <strong>Invia</strong> per rimuoverle da Home Assistant: la riparazione prima le elenca. Automazioni, script e plance che le usano non le troveranno più. Alla centrale non viene inviato nulla. Puoi anche eliminarle tu da <strong>Impostazioni</strong> → <strong>Dispositivi e servizi</strong> → <strong>Entità</strong>; la riparazione scompare quando non ne resta nessuna.</p>
+<h3 id="repair-zones-still-bypassed">Zone ancora escluse dopo il disinserimento<a class="headerlink" href="#repair-zones-still-bypassed" title="Permanent link">&para;</a></h3>
+<p>Le zone escluse con <a href="../actions-events/#arm-with-bypass"><em>Inserire con esclusione</em></a> vengono reincluse quando una delle loro aree viene disinserita. Quando la centrale lo rifiuta (per esempio perché il codice utente del tuo PIN è cambiato), le zone restano escluse e la riparazione le elenca.</p>
+<ul>
+<li><strong>Cosa fare:</strong> includile con i loro interruttori di esclusione (<em>Zona N inclusa</em>), oppure da una tastiera.</li>
+<li><strong>Quando scompare:</strong> quando sono incluse, da chiunque. Home Assistant riprova anche la prossima volta che una delle loro aree viene disinserita.</li>
+</ul>
 <h3 id="repair-unsupported-panel">Centrale non supportata<a class="headerlink" href="#repair-unsupported-panel" title="Permanent link">&para;</a></h3>
 <p>Una centrale senza una mappa di memoria propria (firmware 5.0x, un altro modello) configurata con una versione precedente continua a funzionare con la mappa della SmartLiving 1050: vedi <a href="../limitations/#known-limitations">Limitazioni note</a>. Segnalala su GitHub indicando modello e firmware.</p>
 <details class="note">

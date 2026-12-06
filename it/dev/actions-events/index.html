@@ -519,6 +519,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#arm-with-bypass" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inserire con esclusione
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Inserire con esclusione">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#included-again-on-disarm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reincluse al disinserimento
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-event-log-on-a-dashboard" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -892,6 +920,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#arm-with-bypass" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inserire con esclusione
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Inserire con esclusione">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#included-again-on-disarm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reincluse al disinserimento
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-event-log-on-a-dashboard" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1067,6 +1123,15 @@
 <span class="w">  </span><span class="nt">areas</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">]</span>
 <span class="w">  </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">partial</span>
 </code></pre></div>
+<p>Per dare a ogni area la sua modalità nello stesso comando, usa <code>area_modes</code> al posto di <code>areas</code> e <code>mode</code>; le aree non elencate restano come sono:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">inim_smartliving_alarm.arm_area</span>
+<span class="nt">data</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">config_entry_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">your_config_entry_id</span>
+<span class="w">  </span><span class="nt">area_modes</span><span class="p">:</span>
+<span class="w">    </span><span class="s">"1"</span><span class="p p-Indicator">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">partial</span>
+<span class="w">    </span><span class="s">"2"</span><span class="p p-Indicator">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">total</span>
+<span class="w">    </span><span class="s">"5"</span><span class="p p-Indicator">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">disarm</span>
+</code></pre></div>
 <p>Per attivare uno scenario da un'automazione, usa <strong>Attiva scenario</strong> (vedi <a href="#action-activate-scenario">più avanti</a>). Puoi provare qualsiasi azione da <strong>Impostazioni</strong> → <strong>Strumenti</strong> → <strong>Azioni</strong> (nelle versioni precedenti alla 2026.11, <strong>Strumenti per sviluppatori</strong> → <strong>Azioni</strong>).</p>
 <h2 id="resetting-the-alarm-memory">Reset delle memorie allarmi<a class="headerlink" href="#resetting-the-alarm-memory" title="Permanent link">&para;</a></h2>
 <p>Dopo un allarme, la centrale conserva la memoria allarmi delle aree coinvolte finché non se ne fa il reset; i sensori <em>Area N memoria allarmi</em> la mostrano. L'azione <strong>Reset allarme</strong> fa il reset di ogni area della centrale che ha memorie allarmi o manomissioni:</p>
@@ -1126,10 +1191,39 @@
 <summary>Quali comandi vengono controllati, e la regola della centrale</summary>
 <ul>
 <li><strong>Controllati</strong>: l'interruttore dell'area, il selettore della modalità di inserimento e <strong>Inserisci area</strong> (inserimento di un'area), e il pulsante dello scenario, il pannello di allarme e <strong>Attiva scenario</strong> (attivazione di uno scenario).</li>
+<li><strong>Più aree insieme</strong> (<strong>Inserisci area</strong> con più di un'area, oppure <code>area_modes</code>): alla centrale viene chiesto area per area, e una zona di due di quelle aree viene aggiunta dal calcolo dell'integrazione, dalla programmazione delle zone e dall'ultima lettura, perché la risposta di nessuna delle due aree la elenca finché l'altra è ancora disinserita.</li>
 <li>Le zone che la centrale esclude da sola all'inserimento (zone ad autoesclusione) non vengono elencate: ognuna arriva come <a href="#automations-on-the-panels-events">evento <em>Esclusioni</em></a> quando la centrale l'ha registrata.</li>
 <li>L'installatore può anche impostare la centrale stessa per non consentire l'inserimento con zone non pronte. L'integrazione legge questa impostazione con la configurazione della centrale e la mostra nel sensore <em>Rifiuta l'inserimento con zone non pronte</em> (e come <code>panel_refuses_not_ready</code> nell'evento). Quando è attiva, la centrale rifiuta un comando del genere anche quando inserisci comunque o usi <code>force</code>: l'integrazione lo invia lo stesso, il messaggio dice che la centrale l'ha rifiutato, e l'<code>action</code> dell'evento è <code>refused_by_panel</code>. Questa impostazione sulla centrale non può essere bypassata dall'integrazione.</li>
 <li>La regola della centrale dipende dalla programmazione di ogni zona (per esempio, le zone ritardate non bloccano l'inserimento totale, e le zone con <code>no_arming_if_not_ready</code> bloccano ogni modalità), quindi può lasciar passare zone che l'integrazione elenca. Quando l'impostazione è disattivata, la centrale inserisce qualunque cosa dica la programmazione delle zone.</li>
 </ul>
+</details>
+<h2 id="arm-with-bypass">Inserire con esclusione<a class="headerlink" href="#arm-with-bypass" title="Permanent link">&para;</a></h2>
+<p><code>bypass_not_ready: true</code> in <strong>Inserisci area</strong> o <strong>Attiva scenario</strong> esclude le zone non pronte, poi inserisce, nella stessa sessione di comando:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">inim_smartliving_alarm.arm_area</span>
+<span class="nt">data</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">config_entry_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">your_config_entry_id</span>
+<span class="w">  </span><span class="nt">areas</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">total</span>
+<span class="w">  </span><span class="nt">bypass_not_ready</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</code></pre></div>
+<ul>
+<li><strong>Le zone ritardate restano come sono</strong>: le zone di tipo ritardato, ritardato visualizzabile e percorso. Una zona così di solito è aperta perché stai uscendo; chiudila prima che finisca il tempo di uscita.</li>
+<li><strong>Non viene inviato nulla</strong> quando una zona da escludere non può esserlo: è programmata come non escludibile, nessuna delle sue aree è del tuo codice utente, oppure il suo terminale non è in nessuno slot fisico. Non viene inviato nulla neanche quando una zona ritardata non pronta è in un'area inserita in modalità <strong>istantanea</strong>: la modalità istantanea non ha tempo di uscita, quindi quella zona impedirebbe l'inserimento. Il messaggio elenca le zone.</li>
+<li>Se la centrale rifiuta un'esclusione, o l'inserimento non riesce, le zone escluse fino a quel momento vengono reincluse, e l'azione non riesce con il motivo dato dalla centrale.</li>
+<li>Non si può usare insieme a <code>force</code>.</li>
+</ul>
+<p>Viene generato l'evento <a href="#event-zones-not-ready"><code>inim_smartliving_alarm_zones_not_ready</code></a> con <code>action: armed_with_bypass</code> e le zone escluse in <code>bypassed</code>, e una notifica le elenca.</p>
+<h3 id="included-again-on-disarm">Reincluse al disinserimento<a class="headerlink" href="#included-again-on-disarm" title="Permanent link">&para;</a></h3>
+<p>Home Assistant ricorda le zone escluse in questo modo, anche dopo un riavvio, e <strong>le reinclude appena una delle loro aree viene disinserita</strong>, ovunque venga disinserita: da una tastiera, dall'app Inim, dal cloud o da Home Assistant. Un disinserimento parziale reinclude solo le zone delle aree disinserite.</p>
+<ul>
+<li>Subito prima viene riletta l'inclusione: una zona già inclusa (dalla programmazione della centrale stessa, o da te) viene solo dimenticata.</li>
+<li>Se la centrale non è raggiungibile o è in programmazione, Home Assistant riprova all'aggiornamento successivo.</li>
+<li>Se la centrale rifiuta, la zona resta esclusa e una riparazione elenca le zone ancora escluse. Includile con i loro interruttori di esclusione; Home Assistant riprova la prossima volta che una delle loro aree viene disinserita.</li>
+<li>Ogni volta che delle zone vengono reincluse, viene generato l'evento <a href="#event-zones-not-ready"><code>inim_smartliving_alarm_zones_not_ready</code></a> con <code>action: reincluded</code>.</li>
+</ul>
+<details class="note">
+<summary>Se un'area viene disinserita e reinserita in un attimo</summary>
+<p>Home Assistant vede un disinserimento quando legge le aree, ogni 2 secondi in modo predefinito (vedi <a href="../options/#polling">Aggiornamento</a>), oppure una volta per intervallo di lettura in <a href="../options/#slow-polling-mode">modalità aggiornamento lento</a>. Se un'area viene disinserita e reinserita tra due letture, il disinserimento non viene visto. Una zona non viene mai reinclusa mentre tutte le sue aree sono inserite (una zona aperta inclusa in aree inserite potrebbe far scattare un allarme), quindi resta esclusa e viene reinclusa al disinserimento successivo che Home Assistant vede.</p>
 </details>
 <h2 id="the-event-log-on-a-dashboard">Il registro eventi in una plancia<a class="headerlink" href="#the-event-log-on-a-dashboard" title="Permanent link">&para;</a></h2>
 <p>Una scheda Markdown mostra gli ultimi eventi del <a href="../entities/#sensors">sensore del registro eventi</a>. Sostituisci <code>sensor.home_event_log</code> con l'ID del tuo sensore del registro eventi:</p>
@@ -1202,22 +1296,36 @@
 </tr>
 <tr>
 <td><code>areas</code></td>
-<td>sì</td>
-<td>un elenco di numeri di area, come sulla centrale; l'editor elenca le aree importate per nome</td>
+<td>no</td>
+<td>un elenco di numeri di area, come sulla centrale; l'editor elenca le aree importate per nome; obbligatorio con <code>mode</code>, se non usi <code>area_modes</code></td>
 <td>–</td>
 <td><code>[1, 3]</code></td>
 </tr>
 <tr>
 <td><code>mode</code></td>
-<td>sì</td>
-<td><code>total</code>, <code>partial</code>, <code>instant</code>, <code>disarm</code></td>
+<td>no</td>
+<td><code>total</code>, <code>partial</code>, <code>instant</code>, <code>disarm</code>; obbligatorio con <code>areas</code></td>
 <td>–</td>
 <td><code>partial</code></td>
+</tr>
+<tr>
+<td><code>area_modes</code></td>
+<td>no</td>
+<td>al posto di <code>areas</code> e <code>mode</code>: una modalità per numero di area, <code>total</code>, <code>partial</code>, <code>instant</code> o <code>disarm</code>; le aree non elencate restano come sono</td>
+<td>–</td>
+<td><code>{"1": "partial", "2": "total"}</code></td>
 </tr>
 <tr>
 <td><code>force</code></td>
 <td>no</td>
 <td><code>true</code> inserisce anche se ci sono zone non pronte</td>
+<td><code>false</code></td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td><code>bypass_not_ready</code></td>
+<td>no</td>
+<td><code>true</code> esclude prima le zone non pronte (vedi <a href="#arm-with-bypass">Inserire con esclusione</a>); non insieme a <code>force</code></td>
 <td><code>false</code></td>
 <td><code>true</code></td>
 </tr>
@@ -1263,6 +1371,13 @@
 <td><code>force</code></td>
 <td>no</td>
 <td><code>true</code> lo attiva anche se ci sono zone non pronte</td>
+<td><code>false</code></td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td><code>bypass_not_ready</code></td>
+<td>no</td>
+<td><code>true</code> esclude prima le zone non pronte (vedi <a href="#arm-with-bypass">Inserire con esclusione</a>); non insieme a <code>force</code></td>
 <td><code>false</code></td>
 <td><code>true</code></td>
 </tr>
@@ -1327,7 +1442,7 @@
 <h2 id="events">Eventi<a class="headerlink" href="#events" title="Permanent link">&para;</a></h2>
 <p>Le automazioni possono reagire a questi eventi con un attivatore di tipo evento. Nascono dai comandi dell'integrazione stessa; quello che la centrale registra arriva tramite le <a href="../entities/#panel-events">entità evento</a>.</p>
 <h3 id="event-zones-not-ready">Zone non pronte<a class="headerlink" href="#event-zones-not-ready" title="Permanent link">&para;</a></h3>
-<p><code>inim_smartliving_alarm_zones_not_ready</code> viene generato ogni volta che un'area viene inserita o uno scenario viene attivato con zone non pronte, sia che il comando sia stato rifiutato, sia che sia stato inviato comunque.</p>
+<p><code>inim_smartliving_alarm_zones_not_ready</code> viene generato ogni volta che un'area viene inserita o uno scenario viene attivato con zone non pronte, sia che il comando sia stato rifiutato, inviato comunque o inviato dopo averle escluse, e ogni volta che zone escluse in quel modo vengono <a href="#included-again-on-disarm">reincluse al disinserimento</a>.</p>
 <table>
 <thead>
 <tr>
@@ -1342,15 +1457,19 @@
 </tr>
 <tr>
 <td><code>target</code></td>
-<td>il nome dell'area, più nomi di aree separati da virgole (da <strong>Inserisci area</strong>), o il nome dello scenario</td>
+<td>il nome dell'area, più nomi di aree separati da virgole (da <strong>Inserisci area</strong>), o il nome dello scenario; per <code>reincluded</code>, le aree disinserite</td>
 </tr>
 <tr>
 <td><code>action</code></td>
-<td><code>refused</code> (non inviato), <code>armed_anyway</code> (inviato con un avviso), <code>refused_by_panel</code> (inviato, e la centrale l'ha rifiutato)</td>
+<td><code>refused</code> (non inviato), <code>armed_anyway</code> (inviato con un avviso), <code>refused_by_panel</code> (inviato, e la centrale l'ha rifiutato), <code>armed_with_bypass</code> (inviato dopo aver escluso delle zone), <code>reincluded</code> (zone escluse per inserire sono state reincluse al disinserimento)</td>
 </tr>
 <tr>
 <td><code>zones</code></td>
-<td>le zone non pronte, ognuna con <code>zone_id</code> (il numero) e <code>zone_name</code> (il nome della zona sulla centrale, per esempio <code>Finestra cucina</code>, oppure <code>Zone 12</code> quando non ne ha uno)</td>
+<td>le zone non pronte (per <code>reincluded</code>, le zone reincluse), ognuna con <code>zone_id</code> (il numero) e <code>zone_name</code> (il nome della zona sulla centrale, per esempio <code>Finestra cucina</code>, oppure <code>Zone 12</code> quando non ne ha uno)</td>
+</tr>
+<tr>
+<td><code>bypassed</code></td>
+<td>le zone escluse, come in <code>zones</code>, con <code>armed_with_bypass</code> (le zone ritardate rimaste come sono sono solo in <code>zones</code>); vuoto negli altri casi</td>
 </tr>
 <tr>
 <td><code>panel_refuses_not_ready</code></td>
