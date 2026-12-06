@@ -1,7 +1,8 @@
-"""The integration's frontend: the dashboard strategy and the configuration page.
+"""The integration's frontend: the dashboard strategy, the alarm cards and
+the configuration page.
 
-The frontend/ folder is served on a static path. Its dashboard module is
-loaded by Home Assistant's frontend, once per Home Assistant; the
+The frontend/ folder is served on a static path. Its dashboard and cards
+modules are loaded by Home Assistant's frontend, once per Home Assistant; the
 configuration page's module only when the page is opened. Both URLs carry
 the integration's version, so that an update is picked up. The page is in
 the sidebar, for admins only, while at least one panel is loaded.
@@ -23,6 +24,8 @@ from .const import DOMAIN
 # page of the integration may use later
 URL_BASE = f"/{DOMAIN}_frontend"
 MODULE = "inim-smartliving.js"
+# The alarm cards, which the dashboard lays out
+CARDS_MODULE = "inim-smartliving-cards.js"
 FOLDER = Path(__file__).parent / "frontend"
 
 # The configuration page: its module, element, sidebar entry and URL
@@ -32,23 +35,28 @@ PAGE_URL_PATH = "inim-smartliving"
 PAGE_TITLE = "Inim SmartLiving"
 PAGE_ICON = "mdi:shield-home"
 
-# The URL the module was added with, once it is added
+# The URL the dashboard module was added with, once it is added
 DATA_MODULE_URL: HassKey[str] = HassKey(f"{DOMAIN}_module_url")
+# The URL the cards module was added with, once it is added
+DATA_CARDS_URL: HassKey[str] = HassKey(f"{DOMAIN}_cards_url")
 # The configuration page's module URL, while the page is registered
 DATA_PAGE_URL: HassKey[str] = HassKey(f"{DOMAIN}_page_url")
 
 
 async def async_register_frontend(hass: HomeAssistant) -> None:
-    """Serve the frontend/ folder and load its module, once."""
+    """Serve the frontend/ folder and load its two modules, once."""
     if DATA_MODULE_URL in hass.data:
         return
     integration = await async_get_integration(hass, DOMAIN)
     url = f"{URL_BASE}/{MODULE}?v={integration.version}"
+    cards = f"{URL_BASE}/{CARDS_MODULE}?v={integration.version}"
     hass.data[DATA_MODULE_URL] = url
+    hass.data[DATA_CARDS_URL] = cards
     await hass.http.async_register_static_paths(
         [StaticPathConfig(URL_BASE, str(FOLDER), cache_headers=False)]
     )
     add_extra_js_url(hass, url)
+    add_extra_js_url(hass, cards)
 
 
 async def async_register_page(hass: HomeAssistant) -> None:

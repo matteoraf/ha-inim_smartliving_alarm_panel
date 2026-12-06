@@ -1,6 +1,6 @@
 # Dashboard { #dashboard }
 
-The integration comes with a dashboard that builds itself: the alarm panel, your scenarios, areas, zones, outputs and thermostats, and the panel's events, laid out from what you imported in the [options](options.md). It follows the integration: import a zone or a scenario in the options and the dashboard shows it the next time it opens. There are no entity IDs to fill in and nothing else to install: the integration loads the dashboard itself.
+The integration comes with a dashboard that builds itself: the alarm panel, your scenarios, areas, zones, outputs and thermostats, and the panel's events, laid out from what you imported in the [options](options.md), with the integration's [alarm cards](alarm-cards.md). It follows the integration: import a zone or a scenario in the options and the dashboard shows it the next time it opens. There are no entity IDs to fill in and nothing else to install: the integration loads the dashboard itself.
 
 ![The dashboard on a computer](images/dashboard-desktop-light.webp#only-light){ width="800" }
 ![The dashboard on a computer](images/dashboard-desktop-dark.webp#only-dark){ width="800" }
@@ -11,16 +11,14 @@ Each panel has its own view, in sections:
 
 | Section | What it shows |
 |---|---|
-| At the top | the active scenario and the supply voltage, with their names; *No faults* in green, or *Fault* in red while the panel reports a fault |
-| Panel | the alarm panel card, with a button for each mode you mapped to a scenario in the options; *Stop sirens and reset alarms* and *Clear call queue*, which ask before they are sent (see [Sirens and calls](entities.md#sirens-and-calls)) |
-| Scenarios | a button for each imported scenario that has one, two per row, lit while the scenario is the active one; it asks before it activates the scenario (see [Scenarios](entities.md#scenarios)) |
-| Areas | each imported area with its arming mode under its name, and a button for each mode; from Home Assistant 2026.10 the current mode's button is highlighted. The area's alarm, tamper and alarm memory sensors are next to its name while they are on |
-| Zones | the imported zones grouped by area, each with its state and, next to it, its *Included* switch: tap it to bypass the zone, and again to include it |
+| At the top | the supply voltage, with its name |
+| Panel | the [panel card](alarm-cards.md#panel-card), across the whole width: the panel's state, a button for each scenario marked *Active* or *Not ready*, the zones not ready, the faults, the bypassed zones, *Stop sirens and reset alarms* and *Clear call queue*, and *Custom scenario* |
+| Areas | an [area card](alarm-cards.md#area-card) for each imported area: its state, its alarm, tamper and alarm memory while they are on, and a button for each mode |
+| Zones | the imported zones grouped by area, in [zones cards](alarm-cards.md#zones-card): each zone with its state, when it last changed, and its *Included* tick: untick it to bypass the zone, tick it to include it again |
 | Outputs and climate | the imported outputs, switched with a tap (dimmers with a brightness slider), and the thermostats of the keypads you selected, with their temperature |
-| Faults | only while the panel reports a fault: *Fault* and each fault that is on |
-| Panel events | the [event log](entities.md#sensors) by day: time, event, where, who and how |
+| Panel events | the [events card](alarm-cards.md#events-card), across the whole width: the [event log](entities.md#sensors) by day, 10 to a page, with filters, and every detail of an event when you select it |
 
-Sections with nothing to show are left out. Disabled entities are left out too, and entity IDs you renamed are followed. Scenarios and areas are named as on the panel; one without a name there is shown by number, for example *Scenario 3* or *Area 3*. The other cards show the entities' names as Home Assistant shows them elsewhere, without the panel's name in front (on versions before 2026.4, with it), and keep any name you gave an entity. The headings and the dashboard's own words are in English or Italian, following the language of your Home Assistant profile.
+Every arming, disarming and scenario asks first, and says which zones are not ready; see [Alarm cards](alarm-cards.md) for each card and for *Arm with bypass*. Sections with nothing to show are left out. Disabled entities are left out too, and entity IDs you renamed are followed. Scenarios, areas and zones are named as on the panel; one without a name there is shown by number, for example *Scenario 3* or *Area 3*. The output and thermostat cards show the entities' names as Home Assistant shows them elsewhere, without the panel's name in front (on versions before 2026.4, with it), and keep any name you gave an entity. The headings and the dashboard's own words are in English or Italian, following the language of your Home Assistant profile.
 
 On a phone the sections are shown one below the other:
 

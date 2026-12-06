@@ -2,8 +2,10 @@
 
 `inim_smartliving_alarm/dashboard` gives, for each loaded panel (or the one
 asked for by its entry or device), the entity IDs of its entities grouped as
-a dashboard shows them, with the items' numbers and panel labels. It is
-built from the entity registry, so renamed entity IDs are followed and
+a dashboard shows them, with the items' numbers and panel labels, what the
+alarm cards tell of each zone (its areas, whether it is delayed, can be
+bypassed, is in the user code's areas) and the group of each event code. It
+is built from the entity registry, so renamed entity IDs are followed and
 disabled entities are left out, and from the stored configuration and the
 selection in the options. It holds no PIN and no other secret: any logged-in
 user may call it, as dashboards are for every user.
@@ -53,6 +55,7 @@ from .const import (
 )
 from .issues import active_issues
 from .polling import SLOW_POLLING_INTERVAL, option_value
+from .protocol.event_types import EVENT_GROUPS
 from .protocol.status import Fault
 from .selection import (
     imported_outputs,
@@ -66,13 +69,16 @@ from .stored_config import (
     area_label,
     keypad_names,
     scenario_label,
+    stored_user_code,
     stored_zones,
     zone_label,
+    zone_records,
 )
 from .thermostats import selected_keypads
 
 if TYPE_CHECKING:
     from .coordinator import InimDataUpdateCoordinator
+    from .protocol.config import UserCode
 
 WS_TYPE_DASHBOARD = f"{DOMAIN}/dashboard"
 WS_TYPE_CONFIGURATION = f"{DOMAIN}/configuration"
@@ -156,6 +162,7 @@ def panel_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
     config = panel_config(entry.data)
     options = entry.options
     entity_ids = _enabled_entities(hass, entry)
+    code = _user_code(hass, entry, config)
 
     def entity(suffix: str) -> str | None:
         return entity_ids.get(suffix)
@@ -171,7 +178,14 @@ def panel_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
         }
         if any(area.values()):
             label = _label(area_label(config, number), "Area", number)
-            areas.append({"number": number, "label": label, **area})
+            areas.append(
+                {
+                    "number": number,
+                    "label": label,
+                    **area,
+                    "operable": code is None or code.may_operate(number),
+                }
+            )
     return {
         "entry_id": entry.entry_id,
         "device_id": panel_device_id(hass, entry),
@@ -219,7 +233,48 @@ def panel_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
             if (output := entity(item.unique_suffix)) is not None
         ],
         "thermostats": _thermostats(config, options, entity_ids),
+        "zones": _zone_facts(config, code),
+        "event_groups": {str(code): str(group) for code, group in EVENT_GROUPS.items()},
     }
+
+
+def _user_code(
+    hass: HomeAssistant, entry: ConfigEntry, config: Mapping[str, Any]
+) -> "UserCode | None":
+    """The PIN's user code: the panel's live record, else the stored one;
+    None when neither is known."""
+    panel = hass.data.get(DOMAIN, {}).get(entry.entry_id, {}).get(DATA_PANEL)
+    live = getattr(panel, "user_code", None)
+    return live if live is not None else stored_user_code(config)
+
+
+def _zone_facts(
+    config: Mapping[str, Any], code: "UserCode | None"
+) -> dict[str, dict[str, Any]]:
+    """Every zone on the panel, by number: its label and areas, and what the
+    alarm cards tell of it.
+
+    delayed: a delayed, delayed viewable or route zone, which Arm with bypass
+    leaves as it is; unbypassable: one the panel may not bypass, or whose
+    physical slot is not known; operable: one of its areas is the user
+    code's (also when either is not known).
+    """
+    records = zone_records(config) or []
+    facts: dict[str, dict[str, Any]] = {}
+    for zone in stored_zones(config):
+        if not zone.exists:
+            continue
+        index = zone.number - 1
+        record = records[index] if index < len(records) else None
+        facts[str(zone.number)] = {
+            "label": _label(zone_label(config, zone.number), "Zone", zone.number),
+            "areas": list(zone.areas),
+            "delayed": record is not None and record.delayed,
+            "unbypassable": zone.slot is None
+            or (record is not None and record.unbypassable),
+            "operable": code is None or not zone.areas or code.shares_area(zone.areas),
+        }
+    return facts
 
 
 def panel_device_id(hass: HomeAssistant, entry: ConfigEntry) -> str | None:
@@ -281,6 +336,8 @@ def _zone_groups(
                 "label": _label(zone_label(config, number), "Zone", number),
                 "sensor": sensor,
                 "included": included,
+                "tamper": entity_ids.get(f"zone_tamper_{number}"),
+                "alarm_memory": entity_ids.get(f"zone_triggered_{number}"),
             }
         )
     order = [area for area in areas if area in groups]

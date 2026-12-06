@@ -6,6 +6,7 @@ Questa pagina spiega come inserire, disinserire e attivare scenari da plance e a
 
 La [plancia](dashboard.md) dell'integrazione dispone tutto questo per te, e segue le opzioni. Per costruirne una tua:
 
+*   **Le schede dell'integrazione**: le [schede di allarme](alarm-cards.md) mostrano la centrale con i suoi scenari, un'area, le sue zone o gli eventi, e chiedono conferma prima di ogni comando, con *Inserisci comunque* e *Inserisci con esclusione* quando ci sono zone non pronte.
 *   **L'intera centrale**: aggiungi l'entità del pannello di allarme alla scheda *Pannello degli Allarmi* di Home Assistant. I suoi pulsanti attivano gli scenari che hai associato nelle [opzioni](options.md#initial-options).
 *   **Un'area**: aggiungi l'interruttore dell'area (acceso inserisce, spento disinserisce) o il suo selettore della modalità di inserimento (scegli la modalità). Una scheda riquadro con la funzione delle opzioni del selettore mostra le modalità come elenco:
 
@@ -140,7 +141,7 @@ content: >-
   {% endfor %}
 ```
 
-La [plancia](dashboard.md) dell'integrazione mostra gli eventi come una tabella per giorno, con chi è stato e dove.
+La [scheda degli eventi](alarm-cards.md#events-card) mostra gli eventi per giorno, con i filtri e ogni dettaglio di un evento.
 
 ## Automazioni sugli eventi della centrale { #automations-on-the-panels-events }
 

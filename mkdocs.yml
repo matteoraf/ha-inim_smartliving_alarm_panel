@@ -116,6 +116,7 @@ nav:
   - Entities: entities.md
   - Actions and events: actions-events.md
   - Dashboard: dashboard.md
+  - Alarm cards: alarm-cards.md
   - Configuration view: configuration-view.md
   - Troubleshooting: troubleshooting.md
   - System report: system-report.md

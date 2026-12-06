@@ -2,7 +2,9 @@
 //
 // Each time the dashboard opens, generate() asks the integration for each
 // panel's entities (the inim_smartliving_alarm/dashboard websocket command)
-// and lays them out: one sections view per panel. It only lays out what the
+// and lays them out: one sections view per panel, with the alarm cards
+// (inim-smartliving-cards.js) for the panel, its areas, zones and events,
+// and built-in tiles for outputs and thermostats. It only lays out what the
 // command returns. Plain JavaScript without a build step or imports; loaded
 // by the integration itself. Used as:
 //
@@ -25,30 +27,11 @@ export const TEXTS = {
     description:
       "Your alarm panel's areas, zones, scenarios, outputs and events, laid out from the integration and kept up to date with its options.",
     dashboardTitle: "Alarm",
-    panel: "Panel",
-    scenarios: "Scenarios",
     areas: "Areas",
     zones: "Zones",
     otherZones: "Other zones",
     outputs: "Outputs and climate",
-    faults: "Faults",
-    events: "Panel events",
     area: "Area",
-    scenario: "Scenario",
-    included: "Included",
-    noFaults: "No faults",
-    confirmStopSirens: "Stop the sirens and reset the alarms?",
-    confirmClearCalls: "Clear the calls the panel still has to make?",
-    confirmScenario: "Activate scenario {name}?",
-    time: "Time",
-    event: "Event",
-    where: "Where",
-    who: "Who",
-    how: "How",
-    today: "Today",
-    yesterday: "Yesterday",
-    dateFormat: "%d/%m/%Y",
-    noEvents: "No events yet.",
     noPanels:
       "No Inim SmartLiving panel is loaded. Add the integration, or check that it is set up, then open this dashboard again.",
     panelNotFound:
@@ -63,30 +46,11 @@ export const TEXTS = {
     description:
       "Aree, zone, scenari, uscite ed eventi della centrale, disposti dall'integrazione e aggiornati con le sue opzioni.",
     dashboardTitle: "Allarme",
-    panel: "Centrale",
-    scenarios: "Scenari",
     areas: "Aree",
     zones: "Zone",
     otherZones: "Altre zone",
     outputs: "Uscite e clima",
-    faults: "Guasti",
-    events: "Eventi della centrale",
     area: "Area",
-    scenario: "Scenario",
-    included: "Inclusa",
-    noFaults: "Nessun guasto",
-    confirmStopSirens: "Fermare le sirene e azzerare gli allarmi?",
-    confirmClearCalls: "Cancellare le chiamate che la centrale deve ancora fare?",
-    confirmScenario: "Attivare lo scenario {name}?",
-    time: "Ora",
-    event: "Evento",
-    where: "Dove",
-    who: "Chi",
-    how: "Come",
-    today: "Oggi",
-    yesterday: "Ieri",
-    dateFormat: "%d/%m/%Y",
-    noEvents: "Ancora nessun evento.",
     noPanels:
       "Nessuna centrale Inim SmartLiving è caricata. Aggiungi l'integrazione, o controlla che sia configurata, poi apri di nuovo questa plancia.",
     panelNotFound:
@@ -108,20 +72,11 @@ function hassLanguage(hass) {
   return hass?.locale?.language || hass?.language || "en";
 }
 
-// Whether Home Assistant is version year.month or later (its frontend comes
-// with it)
-function versionAtLeast(hass, year, month) {
-  const [major, minor] = String(hass?.config?.version || "")
-    .split(".")
-    .map(Number);
-  return major > year || (major === year && minor >= month);
-}
-
 // ------------------------------------------------------------------ names
 //
 // Cards of entities show the entity's own name (translated by Home Assistant,
 // or as the user renamed it); these texts name the panel's own items
-// (scenarios, areas) and what has no entity.
+// (areas) and what has no entity.
 
 // The entity's name without the panel's (device) name in front, where the
 // frontend can show it (Home Assistant 2026.4 and later); before, the card
@@ -136,295 +91,69 @@ function areaName(area, t) {
   return area.label || `${t.area} ${area.number}`;
 }
 
-function scenarioName(scenario, t) {
-  return scenario.label || `${t.scenario} ${scenario.number}`;
-}
-
 // ------------------------------------------------------------------ cards
+
+// The alarm cards, shipped with the integration and loaded by it
+const CARD = {
+  panel: "custom:inim-smartliving-alarm-card",
+  area: "custom:inim-smartliving-area-card",
+  zones: "custom:inim-smartliving-zones-card",
+  events: "custom:inim-smartliving-events-card",
+};
 
 function heading(text, icon) {
   return { type: "heading", heading: text, ...(icon ? { icon } : {}) };
 }
 
-function subheading(text, badges) {
-  return {
-    type: "heading",
-    heading_style: "subtitle",
-    heading: text,
-    ...(badges && badges.length ? { badges } : {}),
-  };
-}
-
-function whileOn(entity) {
-  return [{ condition: "state", entity, state: "on" }];
-}
-
-// Presses a button after asking with the text
-function press(entity, text) {
-  return {
-    action: "perform-action",
-    perform_action: "button.press",
-    target: { entity_id: entity },
-    confirmation: { text },
-  };
-}
-
-// A badge of an area's heading, shown only while its sensor is on
-function areaBadge(entity, color, named) {
-  return {
-    type: "entity",
-    entity,
-    ...named,
-    show_icon: true,
-    show_state: true,
-    state_content: "name",
-    color,
-    visibility: whileOn(entity),
-  };
-}
-
-// The alarm panel card's buttons: the modes the alarm panel entity supports
-const ALARM_MODES = [
-  ["arm_home", 1],
-  ["arm_away", 2],
-  ["arm_night", 4],
-  ["arm_vacation", 32],
-  ["arm_custom_bypass", 16],
-];
-
-function alarmStates(hass, entity) {
-  const features = hass?.states?.[entity]?.attributes?.supported_features;
-  if (typeof features !== "number") return undefined;
-  const states = ALARM_MODES.filter(([, bit]) => features & bit).map(
-    ([mode]) => mode
-  );
-  return states.length ? states : undefined;
-}
-
-// A scenario's icon from what it does to the areas
-function scenarioIcon(actions) {
-  const modes = Object.values(actions || {});
-  if (modes.some((mode) => ["total", "partial", "instant"].includes(mode))) {
-    return "mdi:shield-lock-outline";
-  }
-  if (modes.includes("disarm")) return "mdi:shield-off-outline";
-  return "mdi:play-box-outline";
-}
-
-// The events of the event log sensor as a table per day, newest first
-function eventsMarkdown(entity, t) {
-  const quoted = (text) => `'${String(text).replace(/'/g, "\\'")}'`;
-  return [
-    `{%- set events = state_attr(${quoted(entity)}, 'event_log') or [] %}`,
-    `{%- if not events %}${t.noEvents}{% endif %}`,
-    "{%- set ns = namespace(day=none) %}",
-    "{%- for e in events %}",
-    "{%- set at = as_local(as_datetime(e.timestamp)) %}",
-    "{%- if at.date() != ns.day %}",
-    "{%- set ns.day = at.date() %}",
-    "",
-    "",
-    `**{{ ${quoted(t.today)} if ns.day == now().date() else (${quoted(t.yesterday)} if ns.day == (now() - timedelta(days=1)).date() else at.strftime(${quoted(t.dateFormat)})) }}**`,
-    "",
-    `| ${t.time} | ${t.event} | ${t.where} | ${t.who} | ${t.how} |`,
-    "|---|---|---|---|---|",
-    "{%- endif %}",
-    "{%- set areas = e.get('affected_areas', '') %}",
-    "{%- set where = [e.get('zone'), e.get('scenario'), e.get('keypad'), e.get('reader'), e.get('expander'), e.get('siren'), e.get('timer'), e.get('phone_number'), areas if areas != 'None' else ''] | select | join(', ') %}",
-    "| {{ at.strftime('%H:%M') }} | {{ e.description_local }} | {{ where }} | {{ e.get('authorized_by', '') }} | {{ e.get('device', '') }} |",
-    "{%- endfor %}",
-  ].join("\n");
-}
-
 // ---------------------------------------------------------------- sections
 
-function panelSection(panel, hass, t, named) {
-  const cards = [];
-  if (panel.alarm_panel) {
-    const states = alarmStates(hass, panel.alarm_panel);
-    cards.push({
-      type: "alarm-panel",
-      entity: panel.alarm_panel,
-      ...named,
-      ...(states ? { states } : {}),
-    });
-  }
-  const commands = panel.commands || {};
-  const buttons = [
-    [commands.stop_sirens, "mdi:alarm-light-off", t.confirmStopSirens],
-    [commands.clear_call_queue, "mdi:phone-cancel", t.confirmClearCalls],
-  ];
-  for (const [entity, icon, question] of buttons) {
-    if (!entity) continue;
-    const action = press(entity, question);
-    cards.push({
-      type: "tile",
-      entity,
-      ...named,
-      icon,
-      hide_state: true,
-      vertical: false,
-      tap_action: action,
-      icon_tap_action: action,
-      grid_options: { columns: 12 },
-    });
-  }
-  return cards.length ? [heading(t.panel, "mdi:shield-home"), ...cards] : null;
-}
-
-function scenariosSection(panel, t) {
-  const scenarios = panel.scenarios || [];
-  if (!scenarios.length) return null;
-  return [
-    heading(t.scenarios, "mdi:play-box-multiple-outline"),
-    // Two per row, named as on the panel; each tile shows the scenario's
-    // active sensor (lit while the scenario is the active one) and presses
-    // its button
-    ...scenarios.map((scenario) => {
-      const action = press(
-        scenario.button,
-        t.confirmScenario.replace("{name}", scenario.label || String(scenario.number))
-      );
-      return {
-        type: "tile",
-        entity: scenario.active || scenario.button,
-        name: scenarioName(scenario, t),
-        icon: scenarioIcon(scenario.actions),
-        hide_state: true,
-        tap_action: action,
-        icon_tap_action: action,
-      };
-    }),
-  ];
-}
-
-// The area's arming modes as buttons, the current one highlighted: the
-// select options feature's button style (Home Assistant 2026.10 and later)
-function areaModesTile(area, t) {
+// The panel card, full width: state, scenarios, zones not ready, faults,
+// bypassed zones, sirens and calls, Custom scenario
+function panelSection(panel) {
   return {
-    type: "tile",
-    entity: area.select,
-    name: areaName(area, t),
-    features: [{ type: "select-options", style: "buttons" }],
-    grid_options: { columns: 12 },
+    column_span: 4,
+    cards: [
+      {
+        type: CARD.panel,
+        entry_id: panel.entry_id,
+        grid_options: { columns: "full" },
+      },
+    ],
   };
 }
 
-// Before 2026.10: the area with its mode, and below it one button per mode
-function areaModeButtons(area, hass, t) {
-  const stateObj = hass?.states?.[area.select];
-  const options = stateObj?.attributes?.options || [];
-  const label = (option) =>
-    typeof hass?.formatEntityState === "function"
-      ? hass.formatEntityState(stateObj, option)
-      : option;
+// One area card per area: its state, alarm marks and modes
+function areasSection(panel, t) {
+  const areas = panel.areas || [];
+  if (!areas.length) return null;
   return [
-    {
-      type: "tile",
-      entity: area.select,
-      name: areaName(area, t),
+    heading(t.areas, "mdi:home-group"),
+    ...areas.map((area) => ({
+      type: CARD.area,
+      entry_id: panel.entry_id,
+      area: area.number,
       grid_options: { columns: 12 },
-    },
-    ...options.map((option) => ({
-      type: "button",
-      name: label(option),
-      show_name: true,
-      show_icon: false,
-      tap_action: {
-        action: "perform-action",
-        perform_action: "select.select_option",
-        target: { entity_id: area.select },
-        data: { option },
-      },
-      grid_options: { columns: 12 / Math.min(options.length, 4), rows: 1 },
     })),
   ];
 }
 
-function areasSection(panel, hass, t, named) {
-  const areas = panel.areas || [];
-  if (!areas.length) return null;
-  const cards = [heading(t.areas, "mdi:home-group")];
-  const buttonStyle = versionAtLeast(hass, 2026, 10);
-  for (const area of areas) {
-    // The area's name with its alarm, tamper and alarm memory sensors,
-    // shown while on, then its arming mode. A tile's first line is always a
-    // name (the mode can only be its second line), so the tile repeats the
-    // area's name.
-    const badges = [
-      [area.alarm, "red"],
-      [area.tamper, "orange"],
-      [area.alarm_memory, "amber"],
-    ]
-      .filter(([entity]) => entity)
-      .map(([entity, color]) => areaBadge(entity, color, named));
-    if (area.select) {
-      cards.push(subheading(areaName(area, t), badges));
-      if (buttonStyle) cards.push(areaModesTile(area, t));
-      else cards.push(...areaModeButtons(area, hass, t));
-    } else if (area.switch) {
-      cards.push(subheading(areaName(area, t), badges), {
-        type: "tile",
-        entity: area.switch,
-        name: areaName(area, t),
-        tap_action: { action: "toggle" },
-        grid_options: { columns: 12 },
-      });
-    }
-  }
-  return cards;
-}
-
-// The zone's switch, labelled: one of two tiles is shown, a switched-on
-// toggle while the zone is included and a switched-off one otherwise
-function includedTiles(entity, t) {
-  const tile = (icon, condition) => ({
-    type: "tile",
-    entity,
-    name: t.included,
-    icon,
-    hide_state: true,
-    tap_action: { action: "toggle" },
-    icon_tap_action: { action: "toggle" },
-    visibility: [{ condition: "state", entity, ...condition }],
-  });
-  return [
-    tile("mdi:toggle-switch", { state: "on" }),
-    tile("mdi:toggle-switch-off-outline", { state_not: "on" }),
-  ];
-}
-
-function zonesSection(panel, t, named) {
+// One zones card per group of zones, named after its area
+function zonesSection(panel, t) {
   const groups = panel.zone_groups || [];
   if (!groups.length) return null;
-  const cards = [heading(t.zones, "mdi:motion-sensor")];
-  for (const group of groups) {
-    const title =
-      group.area === null || group.area === undefined
-        ? t.otherZones
-        : areaName({ number: group.area, label: group.label }, t);
-    cards.push(subheading(title));
-    for (const zone of group.zones) {
-      if (zone.sensor && zone.included) {
-        // The zone, and next to it its switch
-        cards.push(
-          { type: "tile", entity: zone.sensor, ...named },
-          ...includedTiles(zone.included, t)
-        );
-      } else if (zone.sensor) {
-        cards.push({ type: "tile", entity: zone.sensor, ...named });
-      } else {
-        cards.push({
-          type: "tile",
-          entity: zone.included,
-          ...named,
-          tap_action: { action: "toggle" },
-          icon_tap_action: { action: "toggle" },
-        });
-      }
-    }
-  }
-  return cards;
+  return [
+    heading(t.zones, "mdi:motion-sensor"),
+    ...groups.map((group) => ({
+      type: CARD.zones,
+      entry_id: panel.entry_id,
+      zones: group.zones.map((zone) => zone.number),
+      title:
+        group.area === null || group.area === undefined
+          ? t.otherZones
+          : areaName({ number: group.area, label: group.label }, t),
+      grid_options: { columns: 12 },
+    })),
+  ];
 }
 
 function outputsSection(panel, t, named) {
@@ -450,73 +179,33 @@ function outputsSection(panel, t, named) {
   ];
 }
 
-function faultsSection(panel, t, named) {
-  if (!panel.fault) return null;
-  return {
-    visibility: whileOn(panel.fault),
-    cards: [
-      heading(t.faults, "mdi:alert-outline"),
-      { type: "tile", entity: panel.fault, ...named },
-      ...(panel.faults || []).map((entity) => ({
-        type: "tile",
-        entity,
-        ...named,
-        visibility: whileOn(entity),
-      })),
-    ],
-  };
-}
-
-function eventsSection(panel, t) {
+function eventsSection(panel) {
   if (!panel.event_log) return null;
   return {
-    column_span: 2,
+    column_span: 4,
     cards: [
-      heading(t.events, "mdi:format-list-bulleted-type"),
       {
-        type: "markdown",
-        content: eventsMarkdown(panel.event_log, t),
+        type: CARD.events,
+        entry_id: panel.entry_id,
         grid_options: { columns: "full" },
       },
     ],
   };
 }
 
-function badges(panel, t, named) {
-  const result = [];
-  for (const entity of [panel.active_scenario, panel.supply_voltage]) {
-    if (!entity) continue;
-    result.push({ type: "entity", entity, ...named, show_name: true, show_state: true });
-  }
-  if (panel.fault) {
-    result.push({
-      type: "entity",
-      entity: panel.fault,
-      ...named,
-      show_name: true,
-      show_state: false,
-      color: "red",
-      visibility: whileOn(panel.fault),
-    });
-    // While the panel reports no fault. A badge's colour shows only while
-    // its entity is on, which the fault sensor is not then: the badge is
-    // coloured through a sensor with a value (it reads unknown, and the
-    // badge grey, while the panel is not reachable) and opens the fault
-    // sensor's details
-    const colouredBy = panel.supply_voltage || panel.active_scenario || panel.fault;
-    result.push({
-      type: "entity",
-      entity: colouredBy,
-      name: t.noFaults,
-      icon: "mdi:check-circle-outline",
-      show_name: true,
-      show_state: false,
-      color: "green",
-      tap_action: { action: "more-info", entity: panel.fault },
-      visibility: [{ condition: "state", entity: panel.fault, state: "off" }],
-    });
-  }
-  return result;
+// The supply voltage, with its name, at the top of the view
+function badges(panel, named) {
+  return panel.supply_voltage
+    ? [
+        {
+          type: "entity",
+          entity: panel.supply_voltage,
+          ...named,
+          show_name: true,
+          show_state: true,
+        },
+      ]
+    : [];
 }
 
 function slug(text) {
@@ -532,13 +221,11 @@ function slug(text) {
 export function panelView(panel, hass, t, path) {
   const named = entityNaming(hass);
   const sections = [
-    panelSection(panel, hass, t, named),
-    scenariosSection(panel, t),
-    areasSection(panel, hass, t, named),
-    zonesSection(panel, t, named),
+    panelSection(panel),
+    areasSection(panel, t),
+    zonesSection(panel, t),
     outputsSection(panel, t, named),
-    faultsSection(panel, t, named),
-    eventsSection(panel, t),
+    eventsSection(panel),
   ]
     .filter((section) => section)
     .map((section) =>
@@ -553,7 +240,7 @@ export function panelView(panel, hass, t, path) {
     max_columns: 4,
     sections,
   };
-  const viewBadges = badges(panel, t, named);
+  const viewBadges = badges(panel, named);
   if (viewBadges.length) view.badges = viewBadges;
   return view;
 }
