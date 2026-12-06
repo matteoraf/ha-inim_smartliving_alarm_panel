@@ -1,0 +1,2365 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/0.5/entities/">
+      
+      
+        <link rel="prev" href="../options/">
+      
+      
+        <link rel="next" href="../actions-events/">
+      
+      
+        
+          <link rel="alternate" href="https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/0.5/" hreflang="en">
+        
+          <link rel="alternate" href="https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/it/0.5/" hreflang="it">
+        
+      
+      
+      <link rel="icon" href="../assets/icon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Entities - Inim SmartLiving Alarm for Home Assistant</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="teal">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#entities" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            This is the documentation of the 0.5 beta, a pre-release. Choose your version from the menu at the top.
+          </div>
+          
+        </aside>
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+          <aside class="md-banner md-banner--warning">
+            <div class="md-banner__inner md-grid md-typeset">
+              
+  This is the documentation of another version.
+  <a href="../.."><strong>Go to the current version.</strong></a>
+
+            </div>
+            <script>var el=document.querySelector("[data-md-component=outdated]"),base=new URL(".."),outdated=__md_get("__outdated",sessionStorage,base);!0===outdated&&el&&(el.hidden=!1)</script>
+          </aside>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Inim SmartLiving Alarm for Home Assistant" class="md-header__button md-logo" aria-label="Inim SmartLiving Alarm for Home Assistant" data-md-component="logo">
+      
+  <img src="../assets/icon.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Inim SmartLiving Alarm for Home Assistant
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Entities
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="teal"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="teal"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/0.5/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/it/0.5/" hreflang="it" class="md-select__link">
+              Italiano
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Inim SmartLiving Alarm for Home Assistant" class="md-nav__button md-logo" aria-label="Inim SmartLiving Alarm for Home Assistant" data-md-component="logo">
+      
+  <img src="../assets/icon.png" alt="logo">
+
+    </a>
+    Inim SmartLiving Alarm for Home Assistant
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Setup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../options/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Options
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Entities
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Entities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-you-get" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What you get
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-alarm-panel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The alarm panel
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#areas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Areas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#zones" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zones
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scenarios" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scenarios
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#items-outside-your-user-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Items outside your user code
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sensors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sensors
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#faults" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Faults and supply voltage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sirens-and-calls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sirens and calls
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#diagnostic-and-configuration-entities" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Diagnostic and configuration entities
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#outputs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Outputs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#thermostats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Thermostats
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#panel-events" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Panel events
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../actions-events/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Actions and events
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../system-report/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System report
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../limitations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Known limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-you-get" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What you get
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-alarm-panel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The alarm panel
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#areas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Areas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#zones" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zones
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scenarios" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scenarios
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#items-outside-your-user-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Items outside your user code
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sensors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sensors
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#faults" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Faults and supply voltage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sirens-and-calls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sirens and calls
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#diagnostic-and-configuration-entities" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Diagnostic and configuration entities
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#outputs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Outputs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#thermostats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Thermostats
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#panel-events" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Panel events
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="entities">Entities<a class="headerlink" href="#entities" title="Permanent link">&para;</a></h1>
+<p>Your panel appears in Home Assistant as one device, named as you chose at setup. Its entities are the areas, zones, scenarios and outputs you import, plus a few sensors about the panel itself. Open the device page from <strong>Settings</strong> → <strong>Devices &amp; services</strong> → <strong>Inim SmartLiving Alarm</strong>.</p>
+<h2 id="what-you-get">What you get<a class="headerlink" href="#what-you-get" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Entities</th>
+<th>What you do with them</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#the-alarm-panel">The panel</a></td>
+<td>an alarm panel</td>
+<td>Arm and disarm with the alarm panel card, using your scenarios</td>
+</tr>
+<tr>
+<td><a href="#areas">Each area</a></td>
+<td>a switch, an arming mode select, three binary sensors</td>
+<td>Arm or disarm the area; see alarm, tamper and alarm memory</td>
+</tr>
+<tr>
+<td><a href="#zones">Each zone</a></td>
+<td>a binary sensor, a switch, two more binary sensors</td>
+<td>See whether the zone is open; bypass it; see tamper and alarm memory</td>
+</tr>
+<tr>
+<td><a href="#scenarios">Each scenario</a></td>
+<td>a button, a binary sensor</td>
+<td>Run the scenario; see whether it is active</td>
+</tr>
+<tr>
+<td><a href="#outputs">Each output</a></td>
+<td>a switch, or a light for dimmers</td>
+<td>Switch or dim the output</td>
+</tr>
+<tr>
+<td><a href="#thermostats">Each keypad thermostat</a></td>
+<td>a climate entity, a temperature sensor</td>
+<td>Set the temperature, heat or cool, the program; see the room temperature</td>
+</tr>
+<tr>
+<td><a href="#sensors">The panel's state</a></td>
+<td>sensors</td>
+<td>The event log, the active scenario, firmware and model</td>
+</tr>
+<tr>
+<td><a href="#faults">The panel's faults</a></td>
+<td>binary sensors, a sensor</td>
+<td>See the panel's faults, the tamper of its own box and its supply voltage</td>
+</tr>
+<tr>
+<td><a href="#sirens-and-calls">Sirens and calls</a></td>
+<td>two buttons</td>
+<td>Stop the sirens and reset the alarms; clear the telephone call queue</td>
+</tr>
+<tr>
+<td><a href="#panel-events">The panel's events</a></td>
+<td>six event entities</td>
+<td>Alarms, tamper, faults, arming, bypass and access, as the panel logs them: triggers for automations</td>
+</tr>
+<tr>
+<td><a href="#diagnostic-and-configuration-entities">Diagnostics</a></td>
+<td>sensors, binary sensors, a select, a button, a switch</td>
+<td>The user code, the devices found, programming mode, system reports, re-reading the configuration, slow polling mode</td>
+</tr>
+</tbody>
+</table>
+<p>For example, the tile cards of an area: its arming mode, its switch and its alarm memory.</p>
+<p><img alt="Tile cards for an area" src="../images/area-card-light.webp#only-light" width="400" />
+<img alt="Tile cards for an area" src="../images/area-card-dark.webp#only-dark" width="400" /></p>
+<div class="admonition note">
+<p class="admonition-title">Entity IDs</p>
+<p>Entity IDs start with your panel's name: with the name <em>Home</em>, area 1's switch is <code>switch.home_area_1</code>. The tables below give the end of each ID; <em>N</em> is the area, zone or scenario number (scenario IDs count from 0). Names are shown after the panel's name, in your Home Assistant language; <em>(name)</em> is the item's name on the panel, shown when it has one. Every entity is enabled by default, except <strong>Diagnostics level</strong>.</p>
+</div>
+<h2 id="the-alarm-panel">The alarm panel<a class="headerlink" href="#the-alarm-panel" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>ID ends with</th>
+<th>Name</th>
+<th>States</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>alarm_control_panel.…</code></td>
+<td>the panel's name</td>
+<td>armed home, armed away, armed night, armed vacation, armed custom bypass, disarmed, triggered</td>
+</tr>
+</tbody>
+</table>
+<p>The alarm panel arms and disarms with the scenarios you mapped in the <a href="../options/#initial-options">options</a>. Use it with Home Assistant's alarm panel card. No code is asked.</p>
+<details class="note">
+<summary>How the state is worked out</summary>
+<ul>
+<li><em>Triggered</em> while any area is in alarm.</li>
+<li>Otherwise the mode whose scenario is active on the panel, for example <em>Armed night</em>.</li>
+<li>A scenario active on the panel that is not mapped to a mode shows as <em>Armed custom bypass</em>. <em>Armed custom bypass</em> is also shown when the state of the areas matches no scenario.</li>
+<li>Without a mapped Disarm scenario, the state is unknown when no mapping matches.</li>
+<li>The state follows the scenario mapping: map as Disarm the scenario that disarms all your areas, otherwise a disarmed panel is not shown as <em>Disarmed</em>.</li>
+<li>Only the arm modes with a mapped scenario are offered. Disarming or arming without a mapped scenario fails with a message (<em>"No scenario is mapped to … choose one in the integration options"</em>).</li>
+</ul>
+</details>
+<h2 id="areas">Areas<a class="headerlink" href="#areas" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>ID ends with</th>
+<th>Name</th>
+<th>States</th>
+<th>Device class</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>switch.…_area_N</code></td>
+<td>Area N (<em>name</em>)</td>
+<td>on when armed in any mode</td>
+<td>–</td>
+</tr>
+<tr>
+<td><code>select.…_area_N_arming_mode</code></td>
+<td>Area N arming mode (<em>name</em>)</td>
+<td>Disarmed, Armed total, Armed partial, Armed instant</td>
+<td>–</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_area_N_alarm</code></td>
+<td>Area N alarm (<em>name</em>)</td>
+<td>on while the area is in alarm</td>
+<td>safety</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_area_N_tamper</code></td>
+<td>Area N tamper (<em>name</em>)</td>
+<td>on while the area is in tamper</td>
+<td>tamper</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_area_N_triggered</code></td>
+<td>Area N alarm memory (<em>name</em>)</td>
+<td>on after an alarm, until the memory is reset</td>
+<td>safety</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>The switch</strong> arms the area when you turn it on and disarms it when you turn it off. It arms in the area's own mode set under <strong>Area switches arm mode per area</strong>, else in <strong>Area switches default arm mode</strong> (total by default).</li>
+<li><strong>The arming mode select</strong> arms the area in the mode you choose, or disarms it. If the panel refuses, an error says why. It is unknown while the panel reports none of the four modes.</li>
+<li><strong>The alarm memory</strong> stays on after an alarm until it is reset (see <a href="../actions-events/#resetting-the-alarm-memory">Resetting the alarm memory</a>). Home Assistant shows the safety class as <em>Unsafe</em> while it is on.</li>
+</ul>
+<p>Arming from the switch or the select checks the zones first: see <a href="../actions-events/#zones-not-ready">Zones not ready</a>.</p>
+<details class="note">
+<summary>Attributes of the area entities</summary>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th>On</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>area_id</code></td>
+<td>all area entities</td>
+<td>the area's number</td>
+</tr>
+<tr>
+<td><code>area_name</code></td>
+<td>all area entities</td>
+<td>the area's name on the panel</td>
+</tr>
+<tr>
+<td><code>status_text</code></td>
+<td>switch</td>
+<td><code>armed</code>, <code>disarmed</code>, <code>unknown</code>; <code>Unknown</code> when the panel reports no state for the area</td>
+</tr>
+<tr>
+<td><code>arming_mode</code></td>
+<td>switch</td>
+<td><code>total</code>, <code>partial</code>, <code>instant</code>, <code>disarmed</code>, <code>unknown</code></td>
+</tr>
+<tr>
+<td><code>tamper_memory</code></td>
+<td>alarm memory</td>
+<td><code>true</code> when the area also has a tamper memory</td>
+</tr>
+<tr>
+<td><code>exit_time</code></td>
+<td>arming mode select</td>
+<td>time to leave after arming, for example <code>120 s</code> or <code>2 min</code></td>
+</tr>
+<tr>
+<td><code>entry_time</code></td>
+<td>arming mode select</td>
+<td>time to disarm after a delayed zone opens</td>
+</tr>
+<tr>
+<td><code>entry_time_2</code></td>
+<td>arming mode select</td>
+<td>the second entry time, used by zones with the <code>entry_time_2</code> option, or <code>not used</code></td>
+</tr>
+<tr>
+<td><code>pre_arm_warning_time</code></td>
+<td>arming mode select</td>
+<td>in minutes, for example <code>3 min</code></td>
+</tr>
+<tr>
+<td><code>patrol_time</code></td>
+<td>arming mode select</td>
+<td>in minutes</td>
+</tr>
+<tr>
+<td><code>timer_program</code></td>
+<td>arming mode select</td>
+<td>the arm/disarm timer program, or <code>none</code></td>
+</tr>
+<tr>
+<td><code>reset_alarm_memory_on_arming</code></td>
+<td>arming mode select</td>
+<td><code>true</code> or <code>false</code></td>
+</tr>
+<tr>
+<td><code>auto_arm_partial</code></td>
+<td>arming mode select</td>
+<td><code>true</code> or <code>false</code></td>
+</tr>
+<tr>
+<td><code>clear_call_queue_on_disarm</code></td>
+<td>arming mode select</td>
+<td><code>true</code> or <code>false</code></td>
+</tr>
+</tbody>
+</table>
+<p>The switch shows <code>status_text</code> and <code>arming_mode</code> once the panel's state has been read. The select's delays and options are as programmed on the panel; they are not shown for panels handled with another model's layout (see <a href="../limitations/">Known limitations</a>).</p>
+</details>
+<h2 id="zones">Zones<a class="headerlink" href="#zones" title="Permanent link">&para;</a></h2>
+<p>Only zones that exist on the panel get entities: zones of input, input/output and double terminals. Output terminals (for example a siren) and unused terminals have none. Zones 1 to N are the zones of the panel's N terminals (50 on the SmartLiving 1050, 100 on the 10100); a double terminal <em>n</em> also has a second zone, numbered N + <em>n</em> (51 to 100 on the 1050, 101 to 200 on the 10100).</p>
+<table>
+<thead>
+<tr>
+<th>ID ends with</th>
+<th>Name</th>
+<th>States</th>
+<th>Device class</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>binary_sensor.…_zone_N</code></td>
+<td>Zone N (<em>name</em>)</td>
+<td>on while the zone is in alarm (open)</td>
+<td>guessed, see below</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_zone_N_triggered</code></td>
+<td>Zone N alarm memory (<em>name</em>)</td>
+<td>on after the zone raised an alarm, until the memory is reset</td>
+<td>problem</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_zone_N_tamper</code></td>
+<td>Zone N tamper (<em>name</em>)</td>
+<td>on while the zone is in tamper or short circuit</td>
+<td>tamper</td>
+</tr>
+<tr>
+<td><code>switch.…_zone_N</code></td>
+<td>Zone N included (<em>name</em>)</td>
+<td>on: included; off: bypassed</td>
+<td>–</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>The zone sensor</strong> is on while the zone is open or in alarm. A short circuit or tamper shows in its <code>status_text</code> and in the zone's tamper sensor.</li>
+<li><strong>The zone switch</strong> bypasses the zone when you turn it off, and includes it again when you turn it on.</li>
+</ul>
+<details class="note">
+<summary>Device class of the zone sensor</summary>
+<p>A wired zone does not tell the panel what detector it has, so the device class is a guess from the zone's programming:</p>
+<table>
+<thead>
+<tr>
+<th>Zone programming</th>
+<th>Device class</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>shock sensor</td>
+<td>vibration</td>
+</tr>
+<tr>
+<td>roller-blind sensor, normally open or normally closed contact, single EOL balancing</td>
+<td>opening</td>
+</tr>
+<tr>
+<td>double EOL balancing</td>
+<td>motion</td>
+</tr>
+<tr>
+<td>anything else</td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<p>If the guess is wrong, change it in Home Assistant: open the entity's settings and pick <strong>Show as</strong>.</p>
+</details>
+<p>The zone sensor's attributes are the zone's programming, as read from the panel. Open the sensor, then the menu (⋮) → <strong>Details</strong>:</p>
+<p><img alt="A zone's attributes" src="../images/zone-attributes.webp" width="480" /></p>
+<details class="note">
+<summary>Attributes of the zone entities</summary>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th>On</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>zone_id</code></td>
+<td>all zone entities</td>
+<td>the zone's number</td>
+</tr>
+<tr>
+<td><code>zone_name</code></td>
+<td>all zone entities</td>
+<td>the zone's name on the panel</td>
+</tr>
+<tr>
+<td><code>status_text</code></td>
+<td>sensor, tamper</td>
+<td><code>clear</code>, <code>alarmed</code>, <code>short</code>, <code>tamper</code>; <code>Unknown</code> when the panel reports no state</td>
+</tr>
+<tr>
+<td><code>test</code></td>
+<td>sensor</td>
+<td><code>true</code> while the zone is in test</td>
+</tr>
+<tr>
+<td><code>internal_index</code></td>
+<td>sensor, switch</td>
+<td>the position of the zone's terminal in the panel's terminal list (0-based), used by the bypass switch; not shown when the terminal is not in the list</td>
+</tr>
+<tr>
+<td><code>tamper_memory</code></td>
+<td>alarm memory</td>
+<td><code>true</code> when the zone's terminal has a tamper memory (both zones of a double terminal share it)</td>
+</tr>
+<tr>
+<td><code>zone_type</code></td>
+<td>sensor</td>
+<td><code>instant</code>, <code>delayed</code>, <code>viewable_delayed</code>, <code>route</code>, <code>24_hour</code>, <code>automation</code>, <code>arm</code>, <code>disarm</code>, <code>switch</code>, <code>arm_disarm</code>, <code>patrol</code>, <code>emergency_exit_without_call</code>, <code>emergency_exit</code>; a number for a value not listed here</td>
+</tr>
+<tr>
+<td><code>assigned_areas</code></td>
+<td>sensor</td>
+<td>the numbers of the zone's areas</td>
+</tr>
+<tr>
+<td><code>alarm_cycles</code></td>
+<td>sensor</td>
+<td>how many times the zone can raise an alarm, or <code>unlimited</code></td>
+</tr>
+<tr>
+<td><code>sensor_kind</code></td>
+<td>sensor</td>
+<td><code>generic</code>, <code>roller_blind</code>, <code>shock</code></td>
+</tr>
+<tr>
+<td><code>alarm_pulse_duration</code></td>
+<td>sensor</td>
+<td>generic sensors only: for example <code>300 ms</code> or <code>20 s</code> (the panel counts in steps of 15 ms or of 10 s)</td>
+</tr>
+<tr>
+<td><code>shock_sensitivity</code></td>
+<td>sensor</td>
+<td>shock sensors only: 0 to 40</td>
+</tr>
+<tr>
+<td><code>pulse_window_time</code></td>
+<td>sensor</td>
+<td>the time in which pulses are counted, for example <code>30 s</code> or <code>1 min</code></td>
+</tr>
+<tr>
+<td><code>pulse_count</code></td>
+<td>sensor</td>
+<td>how many pulses in that time raise the alarm</td>
+</tr>
+<tr>
+<td><code>balancing</code></td>
+<td>sensor</td>
+<td><code>normally_open</code>, <code>normally_closed</code>, <code>single_eol</code>, <code>double_eol</code>, <code>double_zone</code>, <code>double_zone_eol</code>, <code>personalized</code></td>
+</tr>
+<tr>
+<td><code>terminal_index</code></td>
+<td>sensor</td>
+<td>the zone's terminal (0-based)</td>
+</tr>
+<tr>
+<td><code>terminal_type</code></td>
+<td>sensor</td>
+<td><code>input</code>, <code>output</code>, <code>in_out</code>, <code>double</code>, <code>null</code>, <code>out_dimming</code>, <code>out_dac</code>, <code>out_analog</code>, <code>out_not_enabled</code></td>
+</tr>
+<tr>
+<td><code>second_zone</code></td>
+<td>sensor</td>
+<td><code>true</code> for the second zone of a double terminal</td>
+</tr>
+<tr>
+<td><code>interior</code></td>
+<td>sensor</td>
+<td><code>true</code> or <code>false</code></td>
+</tr>
+<tr>
+<td><code>autobypass</code></td>
+<td>sensor</td>
+<td>bypassed by the panel when its areas arm while it is open</td>
+</tr>
+<tr>
+<td><code>unbypassable</code></td>
+<td>sensor</td>
+<td><code>true</code> or <code>false</code></td>
+</tr>
+<tr>
+<td><code>chime</code></td>
+<td>sensor</td>
+<td><code>true</code> or <code>false</code></td>
+</tr>
+<tr>
+<td><code>test_programmed</code></td>
+<td>sensor</td>
+<td><code>true</code> or <code>false</code></td>
+</tr>
+<tr>
+<td><code>autobypass_no_reinclude</code></td>
+<td>sensor</td>
+<td>autobypassed and not included again when back at rest</td>
+</tr>
+<tr>
+<td><code>no_arming_if_not_ready</code></td>
+<td>sensor</td>
+<td>stops arming in every mode, when the panel refuses arming with zones not ready</td>
+</tr>
+<tr>
+<td><code>entry_time_2</code></td>
+<td>sensor</td>
+<td>uses the area's second entry time</td>
+</tr>
+<tr>
+<td><code>last_exit_zone</code></td>
+<td>sensor</td>
+<td><code>true</code> or <code>false</code></td>
+</tr>
+<tr>
+<td><code>reinclude_on_disarm</code></td>
+<td>sensor</td>
+<td><code>true</code> or <code>false</code></td>
+</tr>
+<tr>
+<td><code>hold_up</code></td>
+<td>sensor</td>
+<td><code>true</code> or <code>false</code></td>
+</tr>
+<tr>
+<td><code>fault_zone</code></td>
+<td>sensor</td>
+<td><code>true</code> or <code>false</code></td>
+</tr>
+</tbody>
+</table>
+<p>The programming attributes (from <code>zone_type</code> on) are not shown when the panel data stored for the zone cannot be read; use <strong>Re-read panel configuration</strong> then. Options that only apply to wireless zones are not shown.</p>
+</details>
+<h2 id="scenarios">Scenarios<a class="headerlink" href="#scenarios" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>ID ends with</th>
+<th>Name</th>
+<th>States</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>button.…_scenario_N</code></td>
+<td>Activate scenario N (<em>name</em>)</td>
+<td>–</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_scenario_N_active</code></td>
+<td>Scenario N active (<em>name</em>)</td>
+<td>on while the scenario is the active one on the panel</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>The button</strong> runs the scenario. If it fails (a zone not ready, or the panel refuses), an error and a persistent notification give the reason. A scenario that changes areas, none of them your user code's, gets no button (see <a href="#items-outside-your-user-code">Items outside your user code</a>).</li>
+<li>For scenarios, <em>N</em> is the scenario number minus 1: scenario 1 is <code>scenario_0</code>. Area and zone numbers, and the <code>scenario</code> field of the <code>activate_scenario</code> action, start from 1.</li>
+</ul>
+<details class="note">
+<summary>Attributes of the scenario entities</summary>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th>On</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scenario_index</code></td>
+<td>button, binary sensor</td>
+<td>the scenario number minus 1</td>
+</tr>
+<tr>
+<td><code>scenario_name</code></td>
+<td>button, binary sensor</td>
+<td>the scenario's name on the panel</td>
+</tr>
+<tr>
+<td><code>area_actions_details</code></td>
+<td>button</td>
+<td>what the scenario does to each area, by area number: <code>keep</code>, <code>total</code>, <code>partial</code>, <code>instant</code>, <code>disarm</code>, <code>unknown</code></td>
+</tr>
+</tbody>
+</table>
+</details>
+<h2 id="items-outside-your-user-code">Items outside your user code<a class="headerlink" href="#items-outside-your-user-code" title="Permanent link">&para;</a></h2>
+<p>Commands are sent with the user code of your PIN, and the panel carries out only what that code may do (see the <em>User code</em> sensor under <a href="#diagnostic-and-configuration-entities">Diagnostic and configuration entities</a>). The integration follows the same rules, so a command the panel would refuse is not sent:</p>
+<ul>
+<li><strong>Areas outside the code</strong> keep their switch, arming mode select and binary sensors, so you still see their state. Turning the switch on or off, or choosing a mode, gives the error <em>User code … may not operate …</em>, and nothing is sent.</li>
+<li><strong>Zones in none of the code's areas</strong> keep their sensors and switch; bypassing or including such a zone gives the same error.</li>
+<li><strong>Scenarios</strong> change only the areas of your user code: the panel leaves the other areas as they are. A scenario that changes areas, none of them the code's, gets no button (its <em>active</em> binary sensor stays); mapped to an alarm panel mode, it fails with the same error.</li>
+<li><strong>Outputs</strong> your user code may not switch are not offered (see <a href="#outputs">Outputs</a>).</li>
+<li><strong>A user code tied to a timer</strong> works only while that timer is on: the <code>timer</code> attribute of the <em>User code</em> sensor names it.</li>
+</ul>
+<p>The code's remote access option and its type do not change what Home Assistant offers.</p>
+<h2 id="sensors">Sensors<a class="headerlink" href="#sensors" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>ID ends with</th>
+<th>Name</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sensor.…_event_log</code></td>
+<td>Event log</td>
+<td>the position of the newest event in the panel's log</td>
+</tr>
+<tr>
+<td><code>sensor.…_active_scenario</code></td>
+<td>Active scenario</td>
+<td>the active scenario's name and index, for example <code>Night (Index 1)</code>, or <code>No scenario matches</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>The event log</strong> keeps the recent events, with the names programmed on the panel: who did it and where. It keeps its last events while the panel cannot be reached. To show it on a dashboard, see <a href="../actions-events/#the-event-log-on-a-dashboard">The event log on a dashboard</a>.</li>
+</ul>
+<p>The events and their keys are in the sensor's attributes: open the sensor, then the menu (⋮) → <strong>Details</strong>:</p>
+<p><img alt="The event log's attributes: each event with its description, key, code, how it happened, who did it and the areas" src="../images/event-log-attributes.webp" width="480" /></p>
+<details class="note">
+<summary>The event log in detail</summary>
+<p>The state is the position of the newest event in the panel's event log: 0 to 999, or 0 to 499 on panels that keep 500 events (the SmartLiving 505 and 515, and the 1050 on firmware 5.1). It starts again from 0 when the log wraps around, so it changes with every new event. Before the first read it is <code>Unknown Index</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>event_log</code></td>
+<td>the recent events, newest first (see below)</td>
+</tr>
+<tr>
+<td><code>event_log_count_current</code></td>
+<td>how many events are in <code>event_log</code> now</td>
+</tr>
+<tr>
+<td><code>event_log_size_configured</code></td>
+<td>the <strong>Number of Events to store in log</strong> option</td>
+</tr>
+<tr>
+<td><code>latest_event_description</code></td>
+<td>the newest event's description, in English</td>
+</tr>
+<tr>
+<td><code>latest_event_timestamp</code></td>
+<td>the newest event's time</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>event_log</code> list is not kept in Home Assistant's history (the recorder): it can be larger than the recorder keeps, and after a restart the list is read again from the panel, which keeps its own log. Dashboards, templates and automations read it as usual; the other attributes are kept in the history.</p>
+<p>Each event in <code>event_log</code> has:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>timestamp</code></td>
+<td>the event's time: the panel's clock read in Home Assistant's time zone, with daylight saving time</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td>what happened, in English, the name the panel gives the event, for example <code>Area armed in away mode</code>; <code>(ended)</code> is added when the panel logs the end of something, for example <code>Zone alarm (ended)</code></td>
+</tr>
+<tr>
+<td><code>description_local</code></td>
+<td>the same in Home Assistant's language (English or Italian), for example <code>Inserimento effettivo di area</code> or <code>Allarme zona (ripristino)</code></td>
+</tr>
+<tr>
+<td><code>event</code></td>
+<td>the event's key, the same in every language: use it in automations, for example <code>area_armed_in_away_mode</code>, <code>zone_alarm</code>; <code>detector_dusty</code> for an output fault the installer set to report a dirty smoke detector; <code>free_event</code> and <code>unknown</code> for events without a name</td>
+</tr>
+<tr>
+<td><code>code</code></td>
+<td>the event's code in firmware 6 numbering (0 to 113), also on firmware 5.1 panels; a code firmware 6 does not name can be 114 to 127; empty (<code>null</code>) for the free events only firmware 5.1 has</td>
+</tr>
+<tr>
+<td><code>ended</code></td>
+<td><code>true</code> when the panel logs the end of something (an alarm, a bypass, a fault); <code>false</code> when it starts or happens</td>
+</tr>
+<tr>
+<td><code>via</code></td>
+<td>how it happened, for the events that tell: <code>keypad_code</code>, <code>reader_key</code>, <code>remote</code> (the app, the cloud, Home Assistant or the installer software), <code>command_zone</code>, <code>patrol_time</code>, <code>timer</code>, <code>keypad_shortcut</code>, <code>telephone</code>, <code>user_code</code> (a zone bypassed by a user), <code>automatic</code> (a zone bypassed by the panel)</td>
+</tr>
+<tr>
+<td><code>authorized_by</code></td>
+<td>the user code or key that did it, by name</td>
+</tr>
+<tr>
+<td><code>device</code></td>
+<td>the keypad or reader, by name; <code>Remote</code> for commands from the app, the cloud, Home Assistant or the installer software; <code>From telephone</code>; <code>Location N</code> when the panel logs a place this event does not use</td>
+</tr>
+<tr>
+<td><code>affected_areas</code></td>
+<td>the areas, by name; <code>None</code> when no area is concerned</td>
+</tr>
+<tr>
+<td><code>zone</code></td>
+<td>the zone, for zone events</td>
+</tr>
+<tr>
+<td><code>scenario</code></td>
+<td>the scenario, for scenario events</td>
+</tr>
+<tr>
+<td><code>keypad</code>, <code>reader</code>, <code>expander</code>, <code>siren</code>, <code>timer</code></td>
+<td>the device the event is about (a tamper, a loss, a timer), by name</td>
+</tr>
+<tr>
+<td><code>phone_number</code></td>
+<td>the phone number a call was made to, by the name it has on the panel (only the name, never the number), for example <code>Cloud</code>; <code>Number 12</code> when it has none</td>
+</tr>
+<tr>
+<td><code>emergency_key</code>, <code>programmable_event</code></td>
+<td>the object the event is about, by number (<em>Emergency key 1</em>, <em>Programmable event 2</em>): their names are not read from the panel</td>
+</tr>
+<tr>
+<td><code>number</code></td>
+<td>the number of a panic or periodic event, as the panel shows it, for example <code>001</code></td>
+</tr>
+<tr>
+<td><code>authorized_id</code>, <code>device_id</code></td>
+<td>the numbers of the user code or key, and of the keypad or reader (hexadecimal)</td>
+</tr>
+<tr>
+<td><code>raw_hex_data</code></td>
+<td>the event as stored by the panel</td>
+</tr>
+</tbody>
+</table>
+<p>Keys that do not apply to an event are left out. <em>Remote</em>, <em>From telephone</em> and the <code>via</code> values are the integration's own words: the panel leaves those places blank.</p>
+<p>The panel logs an arming as the end of the last disarming and a disarming as the end of the last arming: each disarming adds <em>Area armed in away mode (ended)</em> (or <em>in stay mode</em>) next to <em>Area disarmed</em>, and each arming adds <em>Area disarmed (ended)</em>.</p>
+</details>
+<details class="note">
+<summary>The active scenario in detail</summary>
+<p>The state is the active scenario's name followed by its index (0-based). It is <code>No scenario matches</code> when the state of the areas matches no scenario, <code>Scenario N (Index n)</code> for a scenario without a name, <code>Unknown Scenario (Index n)</code> for an index the panel does not have, and <code>Unknown (No data)</code> before the panel has been read.</p>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>active_scenario_index</code></td>
+<td>the index alone; empty when no scenario matches</td>
+</tr>
+<tr>
+<td><code>raw_active_scenario_hex</code></td>
+<td>the panel's raw value</td>
+</tr>
+</tbody>
+</table>
+</details>
+<h2 id="faults">Faults and supply voltage<a class="headerlink" href="#faults" title="Permanent link">&para;</a></h2>
+<p>What the panel reports about itself: its faults, the tamper of its own box and its supply voltage. They are read with the panel state (every 60 seconds by default, see <a href="../options/#polling">Polling</a>) and after each command sent from Home Assistant.</p>
+<table>
+<thead>
+<tr>
+<th>ID ends with</th>
+<th>Name</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>binary_sensor.…_fault</code></td>
+<td>Fault</td>
+<td>on while the panel reports any of its faults</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_panel_open</code></td>
+<td>Panel open</td>
+<td>on while the panel's cover is open</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_panel_dislodged</code></td>
+<td>Panel dislodged</td>
+<td>on while the panel is off the wall</td>
+</tr>
+</tbody>
+</table>
+<p>Each fault also has a sensor of its own, on while the panel reports it: <em>Zone fuse fault</em>, <em>IBUS fuse fault</em>, <em>Battery failure</em>, <em>Mains failure</em>, <em>Telephone line down</em>, <em>Radio jamming</em>, <em>Low battery wireless zone</em>, <em>Wireless zone loss</em>, <em>GSM fault</em>, <em>Detector dusty</em>, <em>Zone fault</em>, <em>Siren fault</em>, <em>Tamper or device loss</em>, <em>Power supply fault</em> and <em>IP connection lost</em>. They are in the <em>Diagnostic</em> section of the device page, with <em>Supply voltage</em> and <em>Installer enabled</em> (see <a href="#diagnostic-and-configuration-entities">Diagnostic and configuration entities</a>).</p>
+<details class="note">
+<summary>The faults in detail</summary>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th>On</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>faults</code></td>
+<td>Fault</td>
+<td>the keys of the faults the panel reports, for example <code>[battery_failure, mains_failure]</code>; empty when there are none. They are the ends of the sensors' IDs, and the same keys as the <em>Faults</em> event entity's events where one exists</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>These sensors and the <em>Faults</em> event entity</strong>: the <a href="#panel-events">event entity</a> tells each fault when the panel logs it, when it starts and when it ends, within the event log's reading interval (10 seconds by default). These sensors show what the panel reports now. Trigger an automation on the event entity to act at once; use these sensors in conditions and on dashboards. The two can differ for a while: the installer may have turned off the logging of some events, and a fault that starts and ends between two reads only shows as events.</li>
+<li><strong>Telephone line down</strong> is reported only when the installer has turned on the supervision of the telephone line; <strong>GSM fault</strong> only on a panel with a GSM module. <strong>Low battery wireless zone</strong> and <strong>Wireless zone loss</strong> are on while at least one wireless zone has a low battery or is lost; <strong>Zone fault</strong> while zones of the <em>fault</em> type have a fault memory.</li>
+<li><strong>Tamper or device loss</strong> is on while the tamper or the loss of the panel or of a peripheral goes on; <strong>Panel open</strong> and <strong>Panel dislodged</strong> tell the panel's own tamper.</li>
+<li>
+<p><strong>Supply voltage</strong> is shown with one decimal and kept in the long-term statistics. The panel itself reports <em>Battery failure</em> and <em>Power supply fault</em>; for a threshold of your own, use a numeric state trigger, for example:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">triggers</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">trigger</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">numeric_state</span>
+<span class="w">    </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sensor.home_supply_voltage</span>
+<span class="w">    </span><span class="nt">below</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">12.5</span>
+<span class="w">    </span><span class="nt">for</span><span class="p">:</span><span class="w"> </span><span class="s">"00:10:00"</span>
+</code></pre></div>
+<p>Replace <code>sensor.home_supply_voltage</code> with your sensor's entity ID.</p>
+</li>
+<li>
+<p><strong>Installer enabled</strong>: the installer code works only while a user allows it (from a keypad or the Inim app).</p>
+</li>
+<li>These entities are not created for panels handled with the SmartLiving 1050's layout (other models, firmware 5.0x).</li>
+</ul>
+</details>
+<h2 id="sirens-and-calls">Sirens and calls<a class="headerlink" href="#sirens-and-calls" title="Permanent link">&para;</a></h2>
+<p>Two buttons send the panel's commands for sirens and telephone calls, as the Inim app does. They are in the <em>Controls</em> section of the device page; add them to a dashboard or press them from an automation or script with the <code>button.press</code> action.</p>
+<table>
+<thead>
+<tr>
+<th>ID ends with</th>
+<th>Name</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>button.…_stop_sirens</code></td>
+<td>Stop sirens and reset alarms</td>
+<td>resets the alarm of every area your user code may use: an alarm in progress ends, which turns the sirens off, and the alarm memory is cleared. The same command as <em>Stop sirens</em> in the Inim app</td>
+</tr>
+<tr>
+<td><code>button.…_clear_call_queue</code></td>
+<td>Clear call queue</td>
+<td>clears the telephone calls the panel has still to make, for example after a false alarm</td>
+</tr>
+</tbody>
+</table>
+<details class="note">
+<summary>Details</summary>
+<ul>
+<li><strong>Only the areas of your user code</strong> are reset (see the <em>User code</em> sensor); the others are left as they are, without an error. The areas stay armed or disarmed as they are.</li>
+<li><strong>The panel logs the reset</strong>: the <a href="#sensors">event log</a> and the <em>Arming</em> <a href="#panel-events">event entity</a> show <em>Area alarm memory reset</em> for the areas of your user code. Clearing the call queue logs nothing.</li>
+<li><strong>If what caused the alarm is still there</strong>, for example a zone still open in an armed area, the panel can raise the alarm again.</li>
+<li><strong>Stop sirens and reset alarms or the Alarm Reset action</strong>: both reset the alarm memory; see <a href="../actions-events/#resetting-the-alarm-memory">Resetting the alarm memory</a> for the difference.</li>
+<li><strong>The call queue cannot be read</strong>, so nothing shows whether calls are waiting. The <a href="#sensors">event log</a> shows the calls the panel makes, and the <em>Faults</em> <a href="#panel-events">event entity</a> tells when the call queue is full. If the installer set an area to clear the call queue on disarm (the area's <code>clear_call_queue_on_disarm</code> attribute), disarming that area clears it too.</li>
+<li>
+<p><strong>Asking before pressing</strong>: a button runs as soon as it is pressed. On a dashboard, a card can ask first:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">button</span>
+<span class="nt">entity</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">button.home_stop_sirens</span>
+<span class="nt">tap_action</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">perform-action</span>
+<span class="w">  </span><span class="nt">perform_action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">button.press</span>
+<span class="w">  </span><span class="nt">target</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">button.home_stop_sirens</span>
+<span class="w">  </span><span class="nt">confirmation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</code></pre></div>
+<p>Replace <code>button.home_stop_sirens</code> with your button's entity ID.</p>
+</li>
+<li>
+<p>If the panel refuses the command (the PIN is no longer a valid user code), or is in programming mode, an error says why.</p>
+</li>
+</ul>
+</details>
+<h2 id="diagnostic-and-configuration-entities">Diagnostic and configuration entities<a class="headerlink" href="#diagnostic-and-configuration-entities" title="Permanent link">&para;</a></h2>
+<p>These are shown in the <em>Diagnostic</em> and <em>Configuration</em> sections of the device page.</p>
+<table>
+<thead>
+<tr>
+<th>ID ends with</th>
+<th>Name</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>button.…_reread_panel_configuration</code></td>
+<td>Re-read panel configuration</td>
+<td>reads the panel configuration again and reloads (see <a href="../setup/#re-reading-the-panel-configuration">Setup</a>)</td>
+</tr>
+<tr>
+<td><code>sensor.…_firmware_version</code></td>
+<td>Firmware version</td>
+<td>the panel's firmware, for example <code>6.07</code>; created when the panel reports it</td>
+</tr>
+<tr>
+<td><code>sensor.…_system_type</code></td>
+<td>System type</td>
+<td>the panel's model, for example <code>01050</code>; created when the panel reports it</td>
+</tr>
+<tr>
+<td><code>sensor.…_user_code</code></td>
+<td>User code</td>
+<td>the name of the user code the PIN belongs to (never the PIN)</td>
+</tr>
+<tr>
+<td><code>sensor.…_peripherals</code></td>
+<td>Peripherals</td>
+<td>how many keypads, readers, expanders and sirens are enabled</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_programming_mode</code></td>
+<td>Programming mode</td>
+<td>on while the panel is in programming mode</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_refuses_arming_with_zones_not_ready</code></td>
+<td>Refuses arming with zones not ready</td>
+<td>on when the installer set the panel to refuse arming with zones not ready</td>
+</tr>
+<tr>
+<td><code>sensor.…_supply_voltage</code></td>
+<td>Supply voltage</td>
+<td>the panel's supply voltage, in volts</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_installer_enabled</code></td>
+<td>Installer enabled</td>
+<td>on while the user allows the installer code</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_zone_fuse_fault</code></td>
+<td>Zone fuse fault</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_ibus_fuse_fault</code></td>
+<td>IBUS fuse fault</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_battery_failure</code></td>
+<td>Battery failure</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_mains_failure</code></td>
+<td>Mains failure</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_telephone_line_down</code></td>
+<td>Telephone line down</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_radio_jamming</code></td>
+<td>Radio jamming</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_low_battery_wireless_zone</code></td>
+<td>Low battery wireless zone</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_wireless_zone_loss</code></td>
+<td>Wireless zone loss</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_gsm_fault</code></td>
+<td>GSM fault</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_detector_dusty</code></td>
+<td>Detector dusty</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_zone_fault</code></td>
+<td>Zone fault</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_siren_fault</code></td>
+<td>Siren fault</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_tamper_or_device_loss</code></td>
+<td>Tamper or device loss</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_power_supply_fault</code></td>
+<td>Power supply fault</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>binary_sensor.…_ip_connection_lost</code></td>
+<td>IP connection lost</td>
+<td>on while the panel reports this fault (see <a href="#faults">Faults and supply voltage</a>)</td>
+</tr>
+<tr>
+<td><code>select.…_diagnostics_level</code></td>
+<td>Diagnostics level</td>
+<td>Redacted, Full, Full confidential; disabled by default</td>
+</tr>
+<tr>
+<td><code>switch.…_slow_polling_mode</code></td>
+<td>Slow polling mode</td>
+<td>on while the panel is read every 30 seconds by default (<strong>Reading interval in slow polling mode</strong>), so that other apps can connect to the board; SmartLAN/SI only (see <a href="../options/#slow-polling-mode">Slow polling mode</a>)</td>
+</tr>
+</tbody>
+</table>
+<details class="note">
+<summary>Details and attributes</summary>
+<ul>
+<li><strong>User code</strong>: commands only work on the areas of this user code (see <a href="#items-outside-your-user-code">Items outside your user code</a>). Unknown if the PIN matches no user code: commands are refused then. Checked again whenever the integration reloads, and by the configuration check (see <a href="../setup/#re-reading-the-panel-configuration">Setup</a>).</li>
+<li><strong>Peripherals</strong>: it does not tell whether a device is answering.</li>
+<li><strong>Programming mode</strong>: on while the panel is being programmed from a keypad, or reloading its configuration. Commands are not sent then. It is unavailable for panels handled with the SmartLiving 1050's layout (other models, firmware 5.0x).</li>
+<li><strong>Refuses arming with zones not ready</strong>: read with the panel configuration; unknown until the configuration is read again by this version. See <a href="../actions-events/#zones-not-ready">Zones not ready</a>.</li>
+<li><strong>Slow polling mode</strong>: stays available while the panel cannot be reached, so you can turn it off. It turns itself off at the time in <code>until</code>.</li>
+<li><strong>Diagnostics level</strong>: how much the next diagnostics download shows (see <a href="../system-report/">System report</a>). It goes back to <em>Redacted</em> when the integration restarts or reloads, after the readable copy of a Full report has been downloaded, and 10 minutes after a Full report's first download.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th>On</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>number</code></td>
+<td>User code</td>
+<td>the user code's number</td>
+</tr>
+<tr>
+<td><code>areas</code></td>
+<td>User code</td>
+<td>the areas it controls, by name</td>
+</tr>
+<tr>
+<td><code>type</code></td>
+<td>User code</td>
+<td><code>standard</code>, <code>manager</code>, <code>master</code></td>
+</tr>
+<tr>
+<td><code>timer</code></td>
+<td>User code</td>
+<td>the timer the code works with only while it is on, by name; empty if it is not tied to one</td>
+</tr>
+<tr>
+<td><code>outputs</code></td>
+<td>User code</td>
+<td>the outputs it may switch, by name</td>
+</tr>
+<tr>
+<td><code>keypads</code>, <code>readers</code>, <code>expanders</code>, <code>sirens</code></td>
+<td>Peripherals</td>
+<td>the names of the enabled devices</td>
+</tr>
+<tr>
+<td><code>until</code></td>
+<td>Slow polling mode</td>
+<td>when the mode turns itself off; empty while it is off or kept on until turned off</td>
+</tr>
+</tbody>
+</table>
+</details>
+<h2 id="outputs">Outputs<a class="headerlink" href="#outputs" title="Permanent link">&para;</a></h2>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>An output switches whatever is wired to it: a siren, a lock, a gate, heating. Switching it from Home Assistant, or from an automation, acts on the real device. Before ticking an output, check what it drives.</p>
+</div>
+<table>
+<thead>
+<tr>
+<th>ID ends with</th>
+<th>Name</th>
+<th>States</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>switch.…_</code><em>output name</em></td>
+<td>the output's name on the panel</td>
+<td>on while the panel shows the output active</td>
+</tr>
+<tr>
+<td><code>light.…_</code><em>output name</em></td>
+<td>the output's name on the panel</td>
+<td>on or off, with brightness (dimmers)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>On/off and monostable outputs</strong> are switches. A monostable output switches itself off after its time; the switch shows it off at the next poll.</li>
+<li><strong>Dimmers</strong> are lights with brightness. On firmware 6 the level is read from the panel with the zone bypass (every 30 seconds by default, see <a href="../options/#polling">Polling</a>) and after each change; on firmware 5.1 the panel does not report it, so the brightness is the last one set from Home Assistant.</li>
+<li>Outputs without a name on the panel are called <em>Output n</em>, or <em>O1</em> to <em>O3</em> for the fixed outputs.</li>
+</ul>
+<details class="note">
+<summary>Which outputs are offered and ticked</summary>
+<ul>
+<li><strong>What is offered</strong>: outputs programmed on the panel as on/off, monostable or dimmer outputs (terminal outputs and O1 to O3) that your user code may switch. Analogue outputs are not offered. A terminal output on one of the panel's first three terminal positions cannot be switched remotely (the panel reserves those numbers for O1 to O3), so it is not listed.</li>
+<li><strong>What is ticked for you</strong>: only the outputs the installer marked as <em>home automation</em> outputs in the panel's programming (firmware 6; on firmware 5.1 the integration cannot read this mark, so nothing is ticked). The panel cannot tell what an output drives, so check them, and pick any other outputs yourself, in the setup or later in the options under <strong>Areas, zones, scenarios, outputs and thermostats</strong>. The first time an existing installation shows the outputs in the options, the home automation outputs are ticked there too; after you save, your choice is kept.</li>
+<li><strong>Nothing is switched by itself</strong>: no output is switched at setup, at start, at a reload or when Home Assistant restores its state.</li>
+<li><strong>When the panel refuses</strong>: an output your user code may not switch, or one locked while its areas are armed, gives an error with the reason (see <a href="../troubleshooting/#when-the-panel-refuses-a-command">When the panel refuses a command</a>). While the panel is in programming mode, no command is sent.</li>
+</ul>
+</details>
+<details class="note">
+<summary>Attributes of the outputs</summary>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>output_number</code></td>
+<td>the output's number</td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td><code>on_off</code>, <code>monostable</code>, <code>dimmer</code></td>
+</tr>
+<tr>
+<td><code>terminal_index</code></td>
+<td>terminal outputs: the terminal (0-based)</td>
+</tr>
+<tr>
+<td><code>fixed_output</code></td>
+<td>fixed outputs: 1 to 3</td>
+</tr>
+<tr>
+<td><code>monostable_time</code></td>
+<td>monostable outputs: for example <code>30 s</code></td>
+</tr>
+<tr>
+<td><code>home_automation</code></td>
+<td><code>true</code> if the installer marked it as a home automation output; not shown on firmware 5.1</td>
+</tr>
+<tr>
+<td><code>normally_closed</code></td>
+<td><code>true</code> or <code>false</code></td>
+</tr>
+<tr>
+<td><code>flashing</code></td>
+<td><code>true</code> or <code>false</code></td>
+</tr>
+<tr>
+<td><code>buzzer</code></td>
+<td><code>true</code> or <code>false</code></td>
+</tr>
+<tr>
+<td><code>keep_on_restoral</code></td>
+<td><code>true</code> or <code>false</code></td>
+</tr>
+<tr>
+<td><code>toggle</code></td>
+<td><code>true</code> or <code>false</code></td>
+</tr>
+<tr>
+<td><code>relay_use</code></td>
+<td><code>true</code> or <code>false</code></td>
+</tr>
+</tbody>
+</table>
+</details>
+<h2 id="thermostats">Thermostats<a class="headerlink" href="#thermostats" title="Permanent link">&para;</a></h2>
+<p>A keypad with a temperature sensor measures the room temperature, and the panel can use it as a thermostat: it switches heating or cooling through the outputs and notifications programmed on its <em>Thermostat ON</em> event. Each keypad whose thermostat you import gets:</p>
+<table>
+<thead>
+<tr>
+<th>ID ends with</th>
+<th>Name</th>
+<th>States</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>climate.…_thermostat_N</code></td>
+<td>Thermostat N (<em>keypad name</em>)</td>
+<td>off, heat, cool</td>
+</tr>
+<tr>
+<td><code>sensor.…_keypad_N_temperature</code></td>
+<td>Keypad N temperature (<em>keypad name</em>)</td>
+<td>the room temperature, in °C</td>
+</tr>
+</tbody>
+</table>
+<p>The keypad's room temperature is also the thermostat's current temperature; the sensor keeps its history as a statistic.</p>
+<table>
+<thead>
+<tr>
+<th>On the panel</th>
+<th>Mode</th>
+<th>Preset</th>
+<th>Target temperature</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Off</td>
+<td>off</td>
+<td>–</td>
+<td>the manual setpoint, kept for when it is turned on</td>
+</tr>
+<tr>
+<td>Manual</td>
+<td>heat (winter) or cool (summer)</td>
+<td><em>Manual</em></td>
+<td>the manual setpoint</td>
+</tr>
+<tr>
+<td>Daily program</td>
+<td>heat or cool</td>
+<td><em>Daily program</em></td>
+<td>this hour's setpoint of the daily program</td>
+</tr>
+<tr>
+<td>Weekly program</td>
+<td>heat or cool</td>
+<td><em>Weekly program</em></td>
+<td>this hour's setpoint of the weekly program</td>
+</tr>
+<tr>
+<td>Antifreeze</td>
+<td>heat</td>
+<td><em>Antifreeze</em></td>
+<td>5.0 °C</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Heat or cool</strong> is the panel's season: winter heats below the target, summer cools above it. Antifreeze always heats. On firmware 6 the card shows whether the thermostat is heating or cooling right now; firmware 5.1 does not report it.</li>
+<li>
+<p><strong>What a change does on the panel</strong>:</p>
+<ul>
+<li><strong>Heat</strong> or <strong>cool</strong> sets the season. From off it also turns the thermostat back to the mode it was last in (manual, daily or weekly program; manual the first time). In antifreeze, <strong>heat</strong> changes nothing (it already heats), and <strong>cool</strong> leaves antifreeze for the mode it was last in, in summer.</li>
+<li><strong>Off</strong> sets the mode to off. A <strong>preset</strong> sets that mode.</li>
+<li><strong>A target temperature</strong> sets the manual setpoint, from 10.0 to 35.5 °C. In a program or antifreeze the thermostat also goes to manual. While it is off, it stays off with the new setpoint kept for later.</li>
+<li><strong>The panel acts at its next check of that keypad</strong>, which can take a few minutes: heating or cooling starts or stops then, not at once.</li>
+<li><strong>The programs are not changed</strong>: set them at the keypad. The target shown for a program follows Home Assistant's clock; the panel follows its own, so the two can differ for a few minutes if the clocks disagree.</li>
+<li><strong>Every change is written to the panel's memory.</strong> Avoid automations that change the target temperature every few minutes.</li>
+</ul>
+</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>Turning a thermostat on raises the panel's <em>Thermostat ON</em> event when it calls for heat or cool. Outputs, calls or messages programmed on that event (by your installer, for example a boiler relay) follow it. Before using a thermostat for the first time, check what the panel does with its event.</p>
+</div>
+<details class="note">
+<summary>Which keypads get a thermostat</summary>
+<ul>
+<li><strong>What is offered</strong>: the enabled keypads.</li>
+<li><strong>What is ticked for you</strong>: the keypads that report a room temperature when the panel is added. An installation from an earlier version checks its keypads once, in the background after its first start, and adds their thermostats then.</li>
+<li><strong>Every keypad with a sensor</strong> gets a thermostat this way, also one whose thermostat you don't use. Untick it in the options under <strong>Areas, zones, scenarios, outputs and thermostats</strong> to remove its entities.</li>
+<li>A keypad that stops answering keeps its thermostat; its temperature is unknown until it answers again, and it is asked less often meanwhile.</li>
+<li>Checked on a SmartLiving 1050 with firmware 6.07 over SmartLAN/SI, where these changes do not restart the panel. Not tested on a SmartLAN/G board, nor on firmware 5.1.</li>
+</ul>
+</details>
+<h2 id="panel-events">Panel events<a class="headerlink" href="#panel-events" title="Permanent link">&para;</a></h2>
+<p>What the panel logs reaches Home Assistant as it happens, through six event entities. Each one tells the events of one kind, with the zone, the areas and who did it, and can trigger automations (see <a href="../actions-events/#automations-on-the-panels-events">Automations on the panel's events</a>).</p>
+<table>
+<thead>
+<tr>
+<th>ID ends with</th>
+<th>Name</th>
+<th>Events</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>event.…_events_alarms</code></td>
+<td>Alarms</td>
+<td>zone, area and perimeter alarms and their end, panic, emergency keys, camera alarms</td>
+</tr>
+<tr>
+<td><code>event.…_events_tamper</code></td>
+<td>Tamper</td>
+<td>tamper of terminals, areas, the panel, expanders, keypads, readers, sirens, Nexus, power supplies and video sensors, and their end</td>
+</tr>
+<tr>
+<td><code>event.…_events_faults</code></td>
+<td>Faults</td>
+<td>fuses, battery, mains, power supply and outputs, lost peripherals, radio jamming, wireless zones, the Nexus, telephone line, date and time lost, a full call queue, network connections, and their end</td>
+</tr>
+<tr>
+<td><code>event.…_events_arming</code></td>
+<td>Arming</td>
+<td>arm requests, areas armed, forced arming, failed to arm, not ready to arm, disarmed, alarm memory reset, overtime request, scenario activated</td>
+</tr>
+<tr>
+<td><code>event.…_events_bypass</code></td>
+<td>Bypass</td>
+<td>a zone bypassed, by a user or by the panel itself, and included again</td>
+</tr>
+<tr>
+<td><code>event.…_events_access</code></td>
+<td>Access</td>
+<td>valid and invalid codes and keys, the installer code, programming mode and its end</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>The state</strong> is the time Home Assistant was told the last event; the event and its data are the attributes. The entity's card and the logbook show the event in your language.</li>
+<li><strong>Only new events are told</strong>, once each, in the order the panel logged them. The events read when Home Assistant starts or the integration is reloaded, and those logged while Home Assistant was not running, are only in the <a href="#sensors">event log</a>. If the installer clears the panel's log, the events it holds then are only listed too.</li>
+<li><strong>They arrive within the event log's reading interval</strong> (every 10 seconds by default, in the <a href="../options/#polling">Polling</a> options), and at once after a command sent from Home Assistant. Areas, zones and alarm memories show changes sooner: use them for automations that must act at once.</li>
+<li><strong>The end of an event</strong> (<code>…_ended</code>) is told for zone, area and perimeter alarms, tamper, faults, bypass and programming mode: the alarm or fault restored, the zone included again. The panel also logs each arming as the end of the last disarming, and each disarming as the end of the last arming; those ends are not told.</li>
+<li><strong>Only in the event log</strong>: the exit, entry and pre-arm times, the chime, real-time zones, the thermostat calling, timers, programmable and periodic events, calls and messages, the date and time changed, credit, and the free events.</li>
+<li>If more than 50 events are logged between two reads, the newest 50 are told and the log says how many were left out.</li>
+</ul>
+<p>The last event and its data are in the entity's attributes: open the entity, then the menu (⋮) → <strong>Details</strong>:</p>
+<p><img alt="The Arming entity's details: the last event's type, the scenario, the areas by name and number, its code and the panel's time" src="../images/panel-event-details.webp" width="480" /></p>
+<details class="note">
+<summary>The panel events in detail</summary>
+<p>The event type (<code>event_type</code>) is the event's key, for example <code>zone_alarm</code>, or <code>zone_alarm_ended</code> for its end: the event log's <code>event</code> keys, with <code>detector_dusty</code> for an output fault the installer set to report a dirty smoke detector. The event's data:</p>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>code</code></td>
+<td>the event's code, in firmware 6 numbering</td>
+</tr>
+<tr>
+<td><code>via</code></td>
+<td>how it happened, as in the event log: <code>keypad_code</code>, <code>remote</code>, <code>automatic</code> for a zone the panel bypassed by itself, …</td>
+</tr>
+<tr>
+<td><code>zone</code>, <code>zone_number</code></td>
+<td>the zone, by name and number</td>
+</tr>
+<tr>
+<td><code>areas</code>, <code>area_numbers</code></td>
+<td>the areas concerned, by name and number</td>
+</tr>
+<tr>
+<td><code>authorized_by</code></td>
+<td>the user code or key that did it, by name</td>
+</tr>
+<tr>
+<td><code>device</code></td>
+<td>the keypad or reader, by name; <code>Remote</code>; <code>From telephone</code>; <code>Location N</code> when the panel logs a place this event does not use</td>
+</tr>
+<tr>
+<td><code>scenario</code>, <code>keypad</code>, <code>reader</code>, <code>expander</code>, <code>siren</code>, <code>timer</code>, <code>phone_number</code>, <code>emergency_key</code>, <code>programmable_event</code></td>
+<td>the object the event is about, by name, as in the event log</td>
+</tr>
+<tr>
+<td><code>number</code></td>
+<td>the number of a panic event, as the panel shows it, for example <code>001</code></td>
+</tr>
+<tr>
+<td><code>panel_time</code></td>
+<td>when the panel logged it, by the panel's clock</td>
+</tr>
+</tbody>
+</table>
+<p>Keys that do not apply to an event are left out. The event log's texts (<code>description</code>) are not included: Home Assistant shows the event type translated.</p>
+</details>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../options/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Options">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Options
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../actions-events/" class="md-footer__link md-footer__link--next" aria-label="Next: Actions and events">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Actions and events
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://github.com/matteoraf/ha-inim_smartliving_alarm_panel" target="_blank" rel="noopener" title="The integration on GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.top", "navigation.footer", "toc.follow", "search.highlight", "search.suggest", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "^latest$", "provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

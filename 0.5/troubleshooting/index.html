@@ -1,0 +1,1395 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/0.5/troubleshooting/">
+      
+      
+        <link rel="prev" href="../actions-events/">
+      
+      
+        <link rel="next" href="../system-report/">
+      
+      
+        
+          <link rel="alternate" href="https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/0.5/" hreflang="en">
+        
+          <link rel="alternate" href="https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/it/0.5/" hreflang="it">
+        
+      
+      
+      <link rel="icon" href="../assets/icon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Troubleshooting - Inim SmartLiving Alarm for Home Assistant</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="teal">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#troubleshooting" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            This is the documentation of the 0.5 beta, a pre-release. Choose your version from the menu at the top.
+          </div>
+          
+        </aside>
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+          <aside class="md-banner md-banner--warning">
+            <div class="md-banner__inner md-grid md-typeset">
+              
+  This is the documentation of another version.
+  <a href="../.."><strong>Go to the current version.</strong></a>
+
+            </div>
+            <script>var el=document.querySelector("[data-md-component=outdated]"),base=new URL(".."),outdated=__md_get("__outdated",sessionStorage,base);!0===outdated&&el&&(el.hidden=!1)</script>
+          </aside>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Inim SmartLiving Alarm for Home Assistant" class="md-header__button md-logo" aria-label="Inim SmartLiving Alarm for Home Assistant" data-md-component="logo">
+      
+  <img src="../assets/icon.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Inim SmartLiving Alarm for Home Assistant
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Troubleshooting
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="teal"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="teal"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/0.5/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/it/0.5/" hreflang="it" class="md-select__link">
+              Italiano
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Inim SmartLiving Alarm for Home Assistant" class="md-nav__button md-logo" aria-label="Inim SmartLiving Alarm for Home Assistant" data-md-component="logo">
+      
+  <img src="../assets/icon.png" alt="logo">
+
+    </a>
+    Inim SmartLiving Alarm for Home Assistant
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Setup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../options/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Options
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../entities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Entities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../actions-events/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Actions and events
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#when-the-panel-refuses-a-command" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When the panel refuses a command
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#repairs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Repairs
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Repairs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#repair-configuration-changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The panel's programming has changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#repair-panel-clock" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The panel's clock is behind or ahead
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#repair-leftover-entities" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Entities that are no longer updated
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#repair-unsupported-panel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Panel not supported
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-problems" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common problems
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Common problems">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cannot-connect" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cannot connect
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#search-finds-no-board" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Search finds no board
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#smartlang-the-reply-was-not-in-the-expected-format" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SmartLAN/G: the reply was not in the expected format
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-inim-app-cannot-connect-locally" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Inim app cannot connect locally
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#programming-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Programming mode
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#after-the-panels-programming-was-changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        After the panel's programming was changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#commands-not-carried-out" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commands not carried out
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#entities-briefly-unavailable" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Entities briefly unavailable
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#entities-missing-or-not-updating" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Entities missing or not updating
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#debug-log" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Debug log
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../system-report/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System report
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../limitations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Known limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#when-the-panel-refuses-a-command" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When the panel refuses a command
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#repairs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Repairs
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Repairs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#repair-configuration-changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The panel's programming has changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#repair-panel-clock" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The panel's clock is behind or ahead
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#repair-leftover-entities" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Entities that are no longer updated
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#repair-unsupported-panel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Panel not supported
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-problems" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common problems
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Common problems">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cannot-connect" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cannot connect
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#search-finds-no-board" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Search finds no board
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#smartlang-the-reply-was-not-in-the-expected-format" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SmartLAN/G: the reply was not in the expected format
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-inim-app-cannot-connect-locally" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Inim app cannot connect locally
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#programming-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Programming mode
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#after-the-panels-programming-was-changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        After the panel's programming was changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#commands-not-carried-out" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commands not carried out
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#entities-briefly-unavailable" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Entities briefly unavailable
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#entities-missing-or-not-updating" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Entities missing or not updating
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#debug-log" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Debug log
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h1>
+<p>Start with the table: find your problem, then follow the link for the details.</p>
+<table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>What to check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The setup is refused</td>
+<td>The message on the form: see <a href="../setup/#why-the-setup-can-be-refused">Why the setup can be refused</a>.</td>
+</tr>
+<tr>
+<td>Home Assistant cannot connect</td>
+<td>Address, port, network, firewall: see <a href="#cannot-connect">Cannot connect</a>.</td>
+</tr>
+<tr>
+<td><strong>Search the network</strong> finds no board</td>
+<td>Same subnet, free UDP ports: see <a href="#search-finds-no-board">Search finds no board</a>.</td>
+</tr>
+<tr>
+<td>A command fails with a message</td>
+<td>The message says why: see <a href="#when-the-panel-refuses-a-command">When the panel refuses a command</a>.</td>
+</tr>
+<tr>
+<td>Arming is refused because zones are not ready</td>
+<td>Close or bypass the zones, or arm anyway: see <a href="../actions-events/#zones-not-ready">Zones not ready</a>.</td>
+</tr>
+<tr>
+<td>Commands fail with "the panel is in programming mode"</td>
+<td>Wait until programming has ended: see <a href="#programming-mode">Programming mode</a>.</td>
+</tr>
+<tr>
+<td>Names, zones or scenarios are out of date</td>
+<td>Use <strong>Re-read panel configuration</strong>: see <a href="../setup/#re-reading-the-panel-configuration">Setup</a>.</td>
+</tr>
+<tr>
+<td>A repair says the panel's programming has changed, or its clock is off</td>
+<td>See <a href="#repairs">Repairs</a>.</td>
+</tr>
+<tr>
+<td>Home Assistant asks for the PIN, or for a SmartLAN/G board's user name and password</td>
+<td>See <a href="../setup/#reauthentication">When the PIN is no longer accepted</a>.</td>
+</tr>
+<tr>
+<td>Entities are missing, too many, or not updating</td>
+<td>See <a href="#entities-missing-or-not-updating">Entities missing or not updating</a>.</td>
+</tr>
+<tr>
+<td>The Inim app or the installer software cannot connect locally</td>
+<td>Turn on slow polling mode: see <a href="#the-inim-app-cannot-connect-locally">The Inim app</a>.</td>
+</tr>
+<tr>
+<td>Entities unavailable for a while after the panel's programming was changed</td>
+<td>See <a href="#after-the-panels-programming-was-changed">After the panel's programming was changed</a>.</td>
+</tr>
+<tr>
+<td>Reporting a problem</td>
+<td>Attach a <a href="../system-report/">system report</a> to the GitHub issue, and if you can a <a href="#debug-log">debug log</a>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="when-the-panel-refuses-a-command">When the panel refuses a command<a class="headerlink" href="#when-the-panel-refuses-a-command" title="Permanent link">&para;</a></h2>
+<p>Arming, disarming, bypassing a zone, running a scenario, resetting the alarm memory, switching an output and changing a thermostat fail with a message when they are not carried out. The message says which of three things happened.</p>
+<p><strong>1. The integration did not send the command.</strong></p>
+<ul>
+<li>Before arming or running a scenario, the integration checks the zones (see <a href="../actions-events/#zones-not-ready">Zones not ready</a>). If some are not ready and the option says <em>Refuse</em>, the message lists them and nothing is sent to the panel.</li>
+<li>Your user code may not operate the area, zone or scenario (<em>"User code 2 - Anna may not operate Garage, so nothing was sent."</em>): the panel would refuse the command, so it is not sent. Use a PIN whose user code has that area on the panel, or see <a href="../entities/#items-outside-your-user-code">Items outside your user code</a>.</li>
+<li>While the panel is in programming mode, it ignores commands, so none is sent (<em>"The command for Area 3 was not sent: the panel is in programming mode. Try again when programming has ended."</em>). If the panel enters programming mode while a command is being sent, the message says that the command may not have been carried out: check the area or zone, and try again when programming has ended.</li>
+</ul>
+<p><strong>2. The panel refused it.</strong> The message gives the panel's reason:</p>
+<table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Reason in events</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The panel did not accept the PIN</td>
+<td><code>invalid_code</code></td>
+<td>The user code was changed or deleted on the panel: enter the current PIN when Home Assistant asks for it (see <a href="../setup/#reauthentication">When the PIN is no longer accepted</a>), or with <strong>Reconfigure</strong>.</td>
+</tr>
+<tr>
+<td>The PIN is not enabled for it</td>
+<td><code>code_not_enabled</code></td>
+<td>The user code does not control that area: enable it on the panel or use another code.</td>
+</tr>
+<tr>
+<td>It does not allow arming while zones are not ready</td>
+<td><code>open_zones</code></td>
+<td>Close or bypass the open zones of the area, then arm again.</td>
+</tr>
+<tr>
+<td>The zone cannot be bypassed</td>
+<td><code>cannot_be_bypassed</code></td>
+<td>The zone's programming on the panel does not allow it.</td>
+</tr>
+<tr>
+<td>None of the zone's areas is in the user code</td>
+<td><code>no_areas</code></td>
+<td>The zone belongs to no area, or to none of your user code's areas: add one of them to the code on the panel, or use another code.</td>
+</tr>
+<tr>
+<td>Double zone error</td>
+<td><code>double_zone_error</code></td>
+<td>The zone's programming on the panel does not allow it.</td>
+</tr>
+<tr>
+<td>It is already in the requested state</td>
+<td><code>already_in_state</code></td>
+<td>Nothing to do: the zone or area was already as requested.</td>
+</tr>
+<tr>
+<td>Its terminal is out of range</td>
+<td><code>slot_out_of_range</code></td>
+<td>The zone's or output's terminal has changed on the panel: use <strong>Re-read panel configuration</strong>.</td>
+</tr>
+<tr>
+<td>Its terminal is not connected</td>
+<td><code>slot_not_connected</code></td>
+<td>As above.</td>
+</tr>
+<tr>
+<td>Its terminal is not in use</td>
+<td><code>null_terminal</code></td>
+<td>As above.</td>
+</tr>
+<tr>
+<td>The output is not enabled</td>
+<td><code>output_not_enabled</code></td>
+<td>Your user code may not switch that output: enable it for the code on the panel, or untick the output.</td>
+</tr>
+<tr>
+<td>The output is locked while its areas are armed</td>
+<td><code>areas_armed</code></td>
+<td>The panel does not let the output change while its areas are armed: disarm them first.</td>
+</tr>
+<tr>
+<td>The panel refused the command</td>
+<td><code>refused</code></td>
+<td>The panel gave no reason.</td>
+</tr>
+<tr>
+<td>The panel refused the command (result code N)</td>
+<td><code>unknown</code></td>
+<td>The panel gave a reason the integration does not know yet.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>3. The command could not be completed.</strong> The panel could not be reached, or its answer could not be read. See <a href="#cannot-connect">Cannot connect</a>; try again once the connection is back.</p>
+<p>A failed scenario also shows a notification and fires the <a href="../actions-events/#event-scenario-activation-failed"><code>inim_smartliving_alarm_scenario_activation_failed</code></a> event, with the reason.</p>
+<h2 id="repairs">Repairs<a class="headerlink" href="#repairs" title="Permanent link">&para;</a></h2>
+<p>Some conditions need you to act. Home Assistant lists them in <strong>Settings</strong> → <strong>System</strong> → <strong>Repairs</strong>, each with your panel's name; some can be fixed from there with <strong>Submit</strong>. A PIN that the panel no longer accepts is asked for in its own way: see <a href="../setup/#reauthentication">When the PIN is no longer accepted</a>.</p>
+<h3 id="repair-configuration-changed">The panel's programming has changed<a class="headerlink" href="#repair-configuration-changed" title="Permanent link">&para;</a></h3>
+<p>The panel's programming differs from the configuration Home Assistant read earlier: the repair lists what differs (names, zones, scenarios, areas, outputs, the user code's permissions, enabled devices, general options or firmware). If the PIN no longer matches any user code, Home Assistant asks for the current one instead (see <a href="../setup/#reauthentication">When the PIN is no longer accepted</a>). Until it is read again, names, zones, scenarios and outputs in Home Assistant may be out of date.</p>
+<p>The integration checks this by itself when it starts (unless it has just read the configuration), once a week, after programming mode ends and after the panel did not answer for a while (the panel restarts after a change made with the installer software). The check runs about a minute and a half later, reads the configuration as <strong>Re-read panel configuration</strong> does (about 50 requests, a couple of seconds on SmartLAN/SI) and writes nothing to the panel. While the entry's <strong>Enable polling for updates</strong> system option is off, it does not run when the integration starts or weekly.</p>
+<ul>
+<li><strong>What to do:</strong> open the repair and click <strong>Submit</strong>. Home Assistant reads the configuration again and reloads the integration, as <strong>Re-read panel configuration</strong> does (see <a href="../setup/#re-reading-the-panel-configuration">Re-reading the panel configuration</a>): your options and entity IDs stay as they are, and areas, zones and scenarios added on the panel are listed, unticked, in the options.</li>
+<li><strong>When it goes away:</strong> once the configuration is read again (from the repair, the button or the action, <strong>Reconfigure</strong>, or when Home Assistant asks for the PIN), or when a later check finds no difference. It stays after a restart until then.</li>
+</ul>
+<h3 id="repair-panel-clock">The panel's clock is behind or ahead<a class="headerlink" href="#repair-panel-clock" title="Permanent link">&para;</a></h3>
+<p>The panel stamps its events with its own clock. From the times of the events it logs while Home Assistant reads it, the integration works out how far the panel's clock is from Home Assistant's, without reading anything more from the panel. The repair shows when the clock is at least 5 minutes off on two events in a row.</p>
+<ul>
+<li><strong>Why it matters:</strong> the panel runs its timers, timed scenarios and thermostat programs on its own clock, and its event log shows its times.</li>
+<li><strong>What to do:</strong> set the panel's date and time from a keypad (in the user menu, if your code is allowed to) or ask your installer. A difference of about a whole hour is usually the panel's automatic daylight saving option or Home Assistant's time zone (<strong>Settings</strong> → <strong>System</strong> → <strong>General</strong>): check both. Home Assistant does not set the panel's clock.</li>
+<li><strong>When it goes away:</strong> by itself, once the panel logs an event within 2 minutes of Home Assistant's time; setting the clock logs one. It stays after a restart until then.</li>
+</ul>
+<h3 id="repair-leftover-entities">Entities that are no longer updated<a class="headerlink" href="#repair-leftover-entities" title="Permanent link">&para;</a></h3>
+<p>Versions before 0.4 created zone entities for terminals that are not zones on the panel (unused or output terminals). Scenario buttons and outputs are no longer created once your user code may not use them: a scenario that changes areas, none of them the code's, or an output the code may no longer switch. These entities are no longer updated. Open the repair and click <strong>Submit</strong> to remove them from Home Assistant: the repair lists them first. Automations, scripts and dashboards that use them will no longer find them. Nothing is sent to the panel. You can also delete them yourself in <strong>Settings</strong> → <strong>Devices &amp; services</strong> → <strong>Entities</strong>; the repair goes away when none is left.</p>
+<h3 id="repair-unsupported-panel">Panel not supported<a class="headerlink" href="#repair-unsupported-panel" title="Permanent link">&para;</a></h3>
+<p>A panel without a memory layout of its own (firmware 5.0x, another model) that was set up with an earlier version keeps running with the SmartLiving 1050's layout: see <a href="../limitations/#known-limitations">Known limitations</a>. Please report it on GitHub with the model and firmware.</p>
+<details class="note">
+<summary>Installer access left enabled</summary>
+<p>There is no repair for it: many users keep it enabled so that the installer can service the panel. The <em>Installer enabled</em> sensor shows it, and an automation can remind you, for example after a day:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">triggers</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">trigger</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">state</span>
+<span class="w">    </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">binary_sensor.home_installer_enabled</span>
+<span class="w">    </span><span class="nt">to</span><span class="p">:</span><span class="w"> </span><span class="s">"on"</span>
+<span class="w">    </span><span class="nt">for</span><span class="p">:</span><span class="w"> </span><span class="s">"24:00:00"</span>
+<span class="nt">actions</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">persistent_notification.create</span>
+<span class="w">    </span><span class="nt">data</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">message</span><span class="p">:</span><span class="w"> </span><span class="s">"The</span><span class="nv"> </span><span class="s">installer</span><span class="nv"> </span><span class="s">code</span><span class="nv"> </span><span class="s">is</span><span class="nv"> </span><span class="s">still</span><span class="nv"> </span><span class="s">allowed</span><span class="nv"> </span><span class="s">on</span><span class="nv"> </span><span class="s">the</span><span class="nv"> </span><span class="s">panel."</span>
+</code></pre></div>
+</details>
+<h2 id="common-problems">Common problems<a class="headerlink" href="#common-problems" title="Permanent link">&para;</a></h2>
+<h3 id="cannot-connect">Cannot connect<a class="headerlink" href="#cannot-connect" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Verify the IP address and port of your SmartLAN board.</li>
+<li>Make sure Home Assistant can reach the board's address on that port (check firewalls and network segmentation).</li>
+<li>Make sure the board is powered and connected to the network.</li>
+<li>If the board's address or port has changed, update it with <strong>Reconfigure</strong> (see <a href="../setup/#changing-the-connection-details-reconfigure">Changing the connection details</a>) instead of removing the integration.</li>
+<li>If a SmartLAN/G board's user name or password has changed, Home Assistant asks for the current ones (see <a href="../setup/#reauthentication">When the PIN is no longer accepted</a>); you can also enter them with <strong>Reconfigure</strong> (see <a href="../setup/#changing-the-connection-details-reconfigure">Changing the connection details</a>).</li>
+<li><strong>Panel away for a long time:</strong> Home Assistant shows the entities as unavailable and keeps trying; there is no repair for it, as it usually ends by itself (power, network, another app on the board). If the board got a new address, enter it with <strong>Reconfigure</strong>; <strong>Search the network</strong>, when you add a panel, shows the boards on Home Assistant's subnet with their addresses.</li>
+</ul>
+<h3 id="search-finds-no-board">Search finds no board<a class="headerlink" href="#search-finds-no-board" title="Permanent link">&para;</a></h3>
+<ul>
+<li>The search only reaches boards on the same subnet as Home Assistant (the boards answer only on their own network segment). Enter a board on another subnet or VLAN by hand.</li>
+<li>The search listens on UDP ports 5001 (SmartLAN/SI) and 7001 (SmartLAN/G) of the Home Assistant host; another program using them, or a firewall, prevents it.</li>
+<li>Boards that are already set up are not listed.</li>
+</ul>
+<h3 id="smartlang-the-reply-was-not-in-the-expected-format">SmartLAN/G: the reply was not in the expected format<a class="headerlink" href="#smartlang-the-reply-was-not-in-the-expected-format" title="Permanent link">&para;</a></h3>
+<p>The setup says <em>"The SmartLAN/G board answered, but its reply was not in the expected format"</em>. Check the board's user name and password first. If they are right, your board probably answers in a way this integration does not handle yet. Please open a GitHub issue with your panel model and firmware, the board's version and a <a href="#debug-log">debug log</a> of a setup attempt.</p>
+<h3 id="the-inim-app-cannot-connect-locally">The Inim app cannot connect locally<a class="headerlink" href="#the-inim-app-cannot-connect-locally" title="Permanent link">&para;</a></h3>
+<p>The SmartLAN/SI board accepts only one local connection at a time. While Home Assistant reads the panel at the <a href="../options/#polling">Polling</a> intervals, it keeps its connection to the board open, so the app cannot connect locally meanwhile. Remote access through Inim Cloud is not affected.</p>
+<p>Turn on <strong>Slow polling mode</strong> on the panel's device page (see <a href="../options/#slow-polling-mode">Slow polling mode</a>). Home Assistant then reads the panel every 30 seconds by default (<strong>Reading interval in slow polling mode</strong>, in <a href="../options/#polling">Polling</a>) and closes its connection after each read, so the app, or the installer software, can connect in between. While another app is connected, the entities are unavailable; while the installer software reads the panel's programming, that can last about a minute. If the installer software reports a connection error, try again: Home Assistant's read may have taken the board for a moment. The mode turns itself off after 60 minutes, unless you set it otherwise.</p>
+<h3 id="programming-mode">Programming mode<a class="headerlink" href="#programming-mode" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Someone is programming the panel from a keypad, or the panel is reloading its configuration. Commands work again when programming has ended; the <em>Programming mode</em> sensor shows when.</li>
+<li>Programming from the installer software on a PC does not block commands. To connect the installer software over your network, turn on <a href="../options/#slow-polling-mode">slow polling mode</a> first.</li>
+</ul>
+<h3 id="after-the-panels-programming-was-changed">After the panel's programming was changed<a class="headerlink" href="#after-the-panels-programming-was-changed" title="Permanent link">&para;</a></h3>
+<p>After a change to its programming, made with the installer software or from a keypad, the panel may stop answering for a short while. Home Assistant shows the entities as unavailable meanwhile, and as usual again once the panel answers. When the panel did not answer for a while, the log says for how long.</p>
+<p>The integration then checks whether the panel's programming still matches the configuration it read, and a repair tells what changed (see <a href="#repair-configuration-changed">The panel's programming has changed</a>). To pick up new names, zones or scenarios at once, use <strong>Re-read panel configuration</strong> (see <a href="../setup/#re-reading-the-panel-configuration">Setup</a>).</p>
+<h3 id="commands-not-carried-out">Commands not carried out<a class="headerlink" href="#commands-not-carried-out" title="Permanent link">&para;</a></h3>
+<ul>
+<li>The error message tells why (see <a href="#when-the-panel-refuses-a-command">When the panel refuses a command</a>).</li>
+<li>Check that the PIN is a valid user PIN of the panel, with the areas you want to control. A user code tied to a timer works only while that timer is on: the <code>timer</code> attribute of the <em>User code</em> sensor names it, and the log says so when the panel refuses a command for such a code. Setup and <strong>Reconfigure</strong> refuse a PIN that matches no user code. When the stored PIN no longer matches one, Home Assistant asks for the current PIN (see <a href="../setup/#reauthentication">When the PIN is no longer accepted</a>); you can also change it with <strong>Reconfigure</strong> (see <a href="../setup/#changing-the-connection-details-reconfigure">Changing the connection details</a>).</li>
+<li><strong>Arming is refused because zones are not ready</strong>: close or bypass the zones the message lists, or set <strong>When zones are not ready</strong> to <em>Arm anyway and warn</em> (or use <code>force: true</code> in an action). See <a href="../actions-events/#zones-not-ready">Zones not ready</a>.</li>
+</ul>
+<h3 id="entities-briefly-unavailable">Entities briefly unavailable<a class="headerlink" href="#entities-briefly-unavailable" title="Permanent link">&para;</a></h3>
+<p>Now and then a SmartLAN board reads a request and never answers it, while a new connection is answered at once. The integration waits 3 seconds for the reply to a read, then sends the read once more on a new connection. That read then comes about 3 to 4 seconds late, and the entities stay available; nothing is logged above debug level. In a <a href="#debug-log">debug log</a>, each such read shows as <em>No reply within 3 s; repeating the read on a new connection</em>, and the <a href="../system-report/">system report</a> counts them in its connection statistics (<code>reads_repeated_after_timeout</code>).</p>
+<p>The entities are still shown as unavailable when the repeated read gets no reply either, or when no connection can be opened: the board is then out of reach, and the log says so as usual (see <a href="#cannot-connect">Cannot connect</a>). A command is never sent twice: when its acknowledgement does not come within 5 seconds, it is reported as failed, and the next read shows whether the panel carried it out. The <a href="../system-report/">system report</a> (<strong>Download diagnostics</strong>) shows how often and for how long the entities were unavailable since the integration was loaded, and which read failed: attach it to your report if this happens often.</p>
+<h3 id="entities-missing-or-not-updating">Entities missing or not updating<a class="headerlink" href="#entities-missing-or-not-updating" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Check the Home Assistant logs (<strong>Settings</strong> → <strong>System</strong> → <strong>Logs</strong>) for errors from the <code>inim_smartliving_alarm</code> integration.</li>
+<li>Check the intervals in the <a href="../options/#polling">Polling</a> options. Too short can keep the board busy; too long delays updates. The log says when the panel cannot keep up with them.</li>
+<li>Only ticked items get entities: check the options under <strong>Areas, zones, scenarios, outputs and thermostats</strong>.</li>
+<li>A zone is listed only if its terminal is programmed as a zone on the panel. If you changed the panel's programming, use <strong>Re-read panel configuration</strong> first.</li>
+</ul>
+<details class="note">
+<summary>Rare cases: no switches, no scenario buttons</summary>
+<p>The area, zone and output switches are created only when the panel data stored for the areas has names, and the scenario buttons only when the scenarios have names. If they are all missing, use <strong>Re-read panel configuration</strong>; the log says when the names are missing.</p>
+</details>
+<h3 id="debug-log">Debug log<a class="headerlink" href="#debug-log" title="Permanent link">&para;</a></h3>
+<p>To get a debug log, add this to <code>configuration.yaml</code>, restart Home Assistant and repeat what failed:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">logger</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">logs</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">custom_components.inim_smartliving_alarm</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">debug</span>
+</code></pre></div>
+<p>The log shows the requests and replies; the PIN is masked, and the board's user name and password are never logged. Remove the lines again afterwards.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../actions-events/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Actions and events">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Actions and events
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../system-report/" class="md-footer__link md-footer__link--next" aria-label="Next: System report">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                System report
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://github.com/matteoraf/ha-inim_smartliving_alarm_panel" target="_blank" rel="noopener" title="The integration on GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.top", "navigation.footer", "toc.follow", "search.highlight", "search.suggest", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "^latest$", "provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
