@@ -1,8 +1,38 @@
 # Upgrading { #upgrading }
 
+## From 0.5 { #from-05 }
+
+This version adds a dashboard that builds itself, four alarm cards, a configuration page and *Arm with bypass*. Your configuration entry, entity IDs and options stay as they are. Coming from 0.4, read also [From 0.4](#from-04).
+
+### Before you update { #before-you-update-from-05 }
+
+1.  **Take a Home Assistant backup** (**Settings** → **System** → **Backups**), above all for a preview or a beta (see [Preview versions](installation.md#preview-versions)). To go back to 0.5 you don't need to restore it: the configuration entry keeps the same format (version 2.2). See *Going back to 0.5* in the details below.
+
+### After you update { #after-you-update-from-05 }
+
+1.  **Refresh the page in your browser** once Home Assistant has restarted: the browser gets the dashboard and the alarm cards when it loads Home Assistant.
+2.  **Add the dashboard** if you like (see [Adding the dashboard](dashboard.md#adding-the-dashboard)).
+
+### What changed { #what-changed-from-05 }
+
+| Change | What to do |
+|---|---|
+| A dashboard that builds itself from what you imported: the panel and its scenarios, the areas, zones, outputs and thermostats, and the panel's events | Nothing; add it under **Settings** → **Dashboards** if you like |
+| An **Inim SmartLiving** page in the sidebar, for administrators, shows the panel's programming as the integration read it | Nothing |
+| *Arm area* takes a mode per area (`area_modes`); *Arm area* and *Activate scenario* can bypass the zones not ready first (`bypass_not_ready`), and Home Assistant includes those zones again when one of their areas is disarmed; the `inim_smartliving_alarm_zones_not_ready` event has two new `action` values, `armed_with_bypass` and `reincluded` | Nothing; *check your automations* if they act on any `action` of that event without testing which one |
+| Four alarm cards come with the integration (the panel, an area, zones, the events), and the integration's dashboard is built from them | Nothing; add them to your own dashboards if you like |
+
+??? note "Details"
+
+    *   **A dashboard that builds itself** ([Dashboard](dashboard.md)): a view per panel, laid out from what you imported in the options, which follows the options when you change them. It is not added by itself: add it under **Settings** → **Dashboards** → **Add dashboard**.
+    *   **A configuration page** ([Configuration view](configuration-view.md)): the panel's areas, zones, scenarios, outputs and devices as the integration read them, with what the integration knows about them. It is in the sidebar for administrators, while at least one panel is set up; it only shows, and nothing is read from the panel when you open it.
+    *   **A mode per area, and arming with bypass** ([Arming areas from automations](actions-events.md#arming-areas-from-automations), [Arm with bypass](actions-events.md#arm-with-bypass)): **Arm area** takes `area_modes`, a mode for each area in one command. `bypass_not_ready: true` on **Arm area** or **Activate scenario** bypasses the zones not ready, then arms; Home Assistant remembers those zones, also across a restart, and includes them again as soon as one of their areas is disarmed ([Included again on disarm](actions-events.md#included-again-on-disarm)). The `inim_smartliving_alarm_zones_not_ready` event tells both with two new `action` values, `armed_with_bypass` and `reincluded`: *check your automations* if they act on that event without testing its `action`.
+    *   **Four alarm cards** ([Alarm cards](alarm-cards.md)): the panel with its scenarios, an area, zones and the panel's events. Each command from them asks first; before arming, the question names the zones not ready, with *Arm anyway* and *Arm with bypass*. The dashboard is built from them, and you can add them to your own dashboards.
+    *   **Going back to 0.5**: 0.5 loads the same configuration entry, so you can install it again without restoring the backup. Before you do, disarm the areas armed with *Arm with bypass*, or include their zones yourself: 0.5 does not include them again on disarm, and they stay bypassed. 0.5 has neither the dashboard nor the alarm cards: dashboards that use them show an error until you update again or remove them. The zones still to include are kept in Home Assistant's storage, which 0.5 leaves untouched; if you update again later, a zone found included by then is forgotten, and one still bypassed is included again as soon as one of its areas is seen disarmed, possibly right after the start.
+
 ## From 0.4 { #from-04 }
 
-This version keeps the panel configuration in a new format. Your entity IDs and options stay as they are, and your configuration entry is updated automatically. Coming from 0.4.0b1 or 0.4.0b2, read also [the section below](#from-040b1-or-040b2). Coming from 0.5.0a1, only the panel's event entities are new.
+This version keeps the panel configuration in a new format. Your entity IDs and options stay as they are, and your configuration entry is updated automatically. Coming from 0.4.0b1 or 0.4.0b2, read also [the section below](#from-040b1-or-040b2). Coming from 0.5.0a1, only the panel's event entities are new. Updating to a version after 0.5, read also [From 0.5](#from-05).
 
 ### Before you update { #before-you-update }
 
@@ -33,8 +63,6 @@ This version keeps the panel configuration in a new format. Your entity IDs and 
 | Two buttons: *Stop sirens and reset alarms* and *Clear call queue* | Nothing |
 | Repairs tell when the panel's programming has changed or its clock is off, and remove entities left by an older version; a PIN or SmartLAN/G password the panel no longer accepts is asked for again | Nothing |
 | A read the board leaves without a reply is sent again once, on a new connection, instead of making every entity unavailable for a moment; reads wait 3 seconds for their reply instead of 5 | Nothing |
-| *Arm area* takes a mode per area (`area_modes`); *Arm area* and *Activate scenario* can bypass the zones not ready first (`bypass_not_ready`), and Home Assistant includes those zones again when one of their areas is disarmed; the `inim_smartliving_alarm_zones_not_ready` event has two new `action` values, `armed_with_bypass` and `reincluded` | Nothing; *check your automations* if they act on any `action` of that event without testing which one |
-| Four alarm cards come with the integration (the panel, an area, zones, the events), and the integration's dashboard is built from them | Nothing; add them to your own dashboards if you like |
 | Only what your user code may do is offered: the switches of areas and zones outside it refuse before anything is sent, scenarios that change none of its areas get no button, and *Alarm Reset* leaves the areas outside it as they are, without an error; the panel configuration is read again once | Nothing; remove the old scenario buttons from the repair if you like |
 
 ??? note "Details"

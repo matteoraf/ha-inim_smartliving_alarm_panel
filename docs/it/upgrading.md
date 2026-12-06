@@ -1,8 +1,38 @@
 # Aggiornare la versione { #upgrading }
 
+## Dalla 0.5 { #from-05 }
+
+Questa versione aggiunge una plancia che si costruisce da sola, quattro schede di allarme, una pagina della configurazione e *Inserisci con esclusione*. La tua voce di configurazione, gli ID delle entità e le opzioni restano come sono. Se arrivi dalla 0.4, leggi anche [Dalla 0.4](#from-04).
+
+### Prima di aggiornare { #before-you-update-from-05 }
+
+1.  **Fai un backup di Home Assistant** (**Impostazioni** → **Sistema** → **Backup**), soprattutto per un'anteprima o una beta (vedi [Versioni di anteprima](installation.md#preview-versions)). Per tornare alla 0.5 non serve ripristinarlo: la voce di configurazione mantiene lo stesso formato (versione 2.2). Vedi *Tornare alla 0.5* nei dettagli qui sotto.
+
+### Dopo l'aggiornamento { #after-you-update-from-05 }
+
+1.  **Ricarica la pagina nel browser** dopo il riavvio di Home Assistant: il browser riceve la plancia e le schede di allarme quando carica Home Assistant.
+2.  **Aggiungi la plancia**, se vuoi (vedi [Aggiungere la plancia](dashboard.md#adding-the-dashboard)).
+
+### Cosa è cambiato { #what-changed-from-05 }
+
+| Modifica | Cosa fare |
+|---|---|
+| Una plancia che si costruisce da sola da ciò che hai importato: la centrale e i suoi scenari, le aree, le zone, le uscite e i termostati, e gli eventi della centrale | Nulla; se vuoi, aggiungila in **Impostazioni** → **Plance** |
+| Una pagina **Inim SmartLiving** nella barra laterale, per gli amministratori, mostra la programmazione della centrale come l'integrazione l'ha letta | Nulla |
+| *Inserisci area* accetta una modalità per area (`area_modes`); *Inserisci area* e *Attiva scenario* possono escludere prima le zone non pronte (`bypass_not_ready`), e Home Assistant reinclude quelle zone quando una delle loro aree viene disinserita; l'evento `inim_smartliving_alarm_zones_not_ready` ha due nuovi valori di `action`, `armed_with_bypass` e `reincluded` | Nulla; *controlla le automazioni* se agiscono su qualsiasi `action` di quell'evento senza verificare quale |
+| Quattro schede di allarme sono incluse nell'integrazione (la centrale, un'area, le zone, gli eventi), e la plancia dell'integrazione è fatta con queste schede | Nulla; se vuoi, aggiungile alle tue plance |
+
+??? note "Dettagli"
+
+    *   **Una plancia che si costruisce da sola** ([Plancia](dashboard.md)): una vista per centrale, disposta in base a ciò che hai importato nelle opzioni, che segue le opzioni quando le cambi. Non viene aggiunta da sola: aggiungila in **Impostazioni** → **Plance** → **Aggiungi plancia**.
+    *   **Una pagina della configurazione** ([Vista della configurazione](configuration-view.md)): aree, zone, scenari, uscite e dispositivi della centrale come l'integrazione li ha letti, con ciò che l'integrazione sa di loro. È nella barra laterale per gli amministratori, finché almeno una centrale è configurata; mostra soltanto, e quando la apri non viene letto nulla dalla centrale.
+    *   **Una modalità per area, e l'inserimento con esclusione** ([Inserire aree dalle automazioni](actions-events.md#arming-areas-from-automations), [Inserire con esclusione](actions-events.md#arm-with-bypass)): **Inserisci area** accetta `area_modes`, una modalità per ogni area in un solo comando. `bypass_not_ready: true` in **Inserisci area** o **Attiva scenario** esclude le zone non pronte, poi inserisce; Home Assistant ricorda quelle zone, anche dopo un riavvio, e le reinclude appena una delle loro aree viene disinserita ([Reincluse al disinserimento](actions-events.md#included-again-on-disarm)). L'evento `inim_smartliving_alarm_zones_not_ready` riporta entrambe le cose con due nuovi valori di `action`, `armed_with_bypass` e `reincluded`: *controlla le automazioni* se agiscono su quell'evento senza verificarne l'`action`.
+    *   **Quattro schede di allarme** ([Schede di allarme](alarm-cards.md)): la centrale con i suoi scenari, un'area, le zone e gli eventi della centrale. Ogni comando dalle schede chiede prima conferma; prima di inserire, la domanda indica le zone non pronte, con *Inserisci comunque* e *Inserisci con esclusione*. La plancia è fatta con queste schede, e puoi aggiungerle alle tue plance.
+    *   **Tornare alla 0.5**: la 0.5 carica la stessa voce di configurazione, quindi puoi reinstallarla senza ripristinare il backup. Prima di farlo, disinserisci le aree inserite con *Inserisci con esclusione*, o includi tu le loro zone: la 0.5 non le reinclude al disinserimento, e restano escluse. La 0.5 non ha né la plancia né le schede di allarme: le plance che le usano mostrano un errore finché non aggiorni di nuovo o non le rimuovi. Le zone ancora da reincludere sono conservate nello spazio di archiviazione di Home Assistant, che la 0.5 lascia com'è; se in seguito aggiorni di nuovo, una zona trovata inclusa nel frattempo viene dimenticata, e una ancora esclusa viene reinclusa appena una delle sue aree risulta disinserita, anche subito dopo l'avvio.
+
 ## Dalla 0.4 { #from-04 }
 
-Questa versione conserva la configurazione della centrale in un nuovo formato. I tuoi ID delle entità e le opzioni restano come sono, e la voce di configurazione viene aggiornata automaticamente. Se arrivi dalla 0.4.0b1 o dalla 0.4.0b2, leggi anche [la sezione qui sotto](#from-040b1-or-040b2). Se arrivi dalla 0.5.0a1, sono nuove solo le entità evento della centrale.
+Questa versione conserva la configurazione della centrale in un nuovo formato. I tuoi ID delle entità e le opzioni restano come sono, e la voce di configurazione viene aggiornata automaticamente. Se arrivi dalla 0.4.0b1 o dalla 0.4.0b2, leggi anche [la sezione qui sotto](#from-040b1-or-040b2). Se arrivi dalla 0.5.0a1, sono nuove solo le entità evento della centrale. Se aggiorni a una versione successiva alla 0.5, leggi anche [Dalla 0.5](#from-05).
 
 ### Prima di aggiornare { #before-you-update }
 
@@ -33,8 +63,6 @@ Questa versione conserva la configurazione della centrale in un nuovo formato. I
 | Due pulsanti: *Stop sirene e reset allarmi* e *Cancella coda telefonica* | Nulla |
 | Le riparazioni dicono quando la programmazione della centrale è cambiata o il suo orologio non è giusto, e rimuovono le entità lasciate da una versione precedente; un PIN o una password SmartLAN/G che la centrale non accetta più vengono chiesti di nuovo | Nulla |
 | Una lettura a cui la scheda non risponde viene inviata un'altra volta, su una nuova connessione, invece di rendere non disponibili tutte le entità per un momento; le letture aspettano la risposta 3 secondi invece di 5 | Nulla |
-| *Inserisci area* accetta una modalità per area (`area_modes`); *Inserisci area* e *Attiva scenario* possono escludere prima le zone non pronte (`bypass_not_ready`), e Home Assistant reinclude quelle zone quando una delle loro aree viene disinserita; l'evento `inim_smartliving_alarm_zones_not_ready` ha due nuovi valori di `action`, `armed_with_bypass` e `reincluded` | Nulla; *controlla le automazioni* se agiscono su qualsiasi `action` di quell'evento senza verificare quale |
-| Quattro schede di allarme sono incluse nell'integrazione (la centrale, un'area, le zone, gli eventi), e la plancia dell'integrazione è fatta con queste schede | Nulla; se vuoi, aggiungile alle tue plance |
 | Viene proposto solo quello che il tuo codice utente può fare: gli interruttori delle aree e delle zone fuori dal codice rifiutano il comando prima di inviare qualcosa, gli scenari che non cambiano nessuna delle sue aree non hanno il pulsante, e *Reset allarme* lascia come sono le aree fuori dal codice, senza errori; la configurazione della centrale viene riletta una volta | Nulla; se vuoi, rimuovi i vecchi pulsanti degli scenari dalla riparazione |
 
 ??? note "Dettagli"
