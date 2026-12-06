@@ -721,6 +721,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../alarm-cards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schede di allarme
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../configuration-view/" class="md-nav__link">
         
   
@@ -1102,6 +1129,7 @@
 <h2 id="from-a-dashboard">Da una plancia<a class="headerlink" href="#from-a-dashboard" title="Permanent link">&para;</a></h2>
 <p>La <a href="../dashboard/">plancia</a> dell'integrazione dispone tutto questo per te, e segue le opzioni. Per costruirne una tua:</p>
 <ul>
+<li><strong>Le schede dell'integrazione</strong>: le <a href="../alarm-cards/">schede di allarme</a> mostrano la centrale con i suoi scenari, un'area, le sue zone o gli eventi, e chiedono conferma prima di ogni comando, con <em>Inserisci comunque</em> e <em>Inserisci con esclusione</em> quando ci sono zone non pronte.</li>
 <li><strong>L'intera centrale</strong>: aggiungi l'entità del pannello di allarme alla scheda <em>Pannello degli Allarmi</em> di Home Assistant. I suoi pulsanti attivano gli scenari che hai associato nelle <a href="../options/#initial-options">opzioni</a>.</li>
 <li>
 <p><strong>Un'area</strong>: aggiungi l'interruttore dell'area (acceso inserisce, spento disinserisce) o il suo selettore della modalità di inserimento (scegli la modalità). Una scheda riquadro con la funzione delle opzioni del selettore mostra le modalità come elenco:</p>
@@ -1235,7 +1263,7 @@
 <span class="w">  </span><span class="no">· {{ e.description_local }}{% if e.authorized_by %} · {{ e.authorized_by }}{% endif %}{% if e.affected_areas and e.affected_areas != 'None' %} · {{ e.affected_areas }}{% endif %}</span>
 <span class="w">  </span><span class="no">{% endfor %}</span>
 </code></pre></div>
-<p>La <a href="../dashboard/">plancia</a> dell'integrazione mostra gli eventi come una tabella per giorno, con chi è stato e dove.</p>
+<p>La <a href="../alarm-cards/#events-card">scheda degli eventi</a> mostra gli eventi per giorno, con i filtri e ogni dettaglio di un evento.</p>
 <h2 id="automations-on-the-panels-events">Automazioni sugli eventi della centrale<a class="headerlink" href="#automations-on-the-panels-events" title="Permanent link">&para;</a></h2>
 <p>Le <a href="../entities/#panel-events">entità evento</a> della centrale (<em>Allarmi</em>, <em>Manomissioni</em>, <em>Guasti</em>, <em>Inserimenti</em>, <em>Esclusioni</em>, <em>Accessi</em>) attivano le automazioni quando la centrale registra qualcosa. Nell'editor delle automazioni, aggiungi un attivatore sullo stato dell'entità e, come condizione, il tipo di evento che ti interessa; i dati dell'evento sono gli attributi dell'entità. Negli ID delle entità qui sotto, sostituisci <code>home</code> con il nome della tua centrale.</p>
 <p>Una notifica per ogni allarme di zona, con la zona:</p>

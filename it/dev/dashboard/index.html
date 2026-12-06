@@ -14,7 +14,7 @@
         <link rel="prev" href="../actions-events/">
       
       
-        <link rel="next" href="../configuration-view/">
+        <link rel="next" href="../alarm-cards/">
       
       
         
@@ -560,6 +560,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../alarm-cards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schede di allarme
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../configuration-view/" class="md-nav__link">
         
   
@@ -776,7 +803,7 @@
 
 
 <h1 id="dashboard">Plancia<a class="headerlink" href="#dashboard" title="Permanent link">&para;</a></h1>
-<p>L'integrazione include una plancia che si costruisce da sola: il pannello di allarme, i tuoi scenari, aree, zone, uscite e termostati, e gli eventi della centrale, disposti in base a ciò che hai importato nelle <a href="../options/">opzioni</a>. Segue l'integrazione: importa una zona o uno scenario nelle opzioni e la plancia lo mostra la volta successiva che la apri. Non ci sono ID delle entità da inserire né altro da installare: è l'integrazione stessa a caricare la plancia.</p>
+<p>L'integrazione include una plancia che si costruisce da sola: il pannello di allarme, i tuoi scenari, aree, zone, uscite e termostati, e gli eventi della centrale, disposti in base a ciò che hai importato nelle <a href="../options/">opzioni</a>, con le <a href="../alarm-cards/">schede di allarme</a> dell'integrazione. Segue l'integrazione: importa una zona o uno scenario nelle opzioni e la plancia lo mostra la volta successiva che la apri. Non ci sono ID delle entità da inserire né altro da installare: è l'integrazione stessa a caricare la plancia.</p>
 <p><img alt="La plancia su un computer" src="../images/dashboard-desktop-light.webp#only-light" width="800" />
 <img alt="La plancia su un computer" src="../images/dashboard-desktop-dark.webp#only-dark" width="800" /></p>
 <h2 id="what-it-shows">Cosa mostra<a class="headerlink" href="#what-it-shows" title="Permanent link">&para;</a></h2>
@@ -791,39 +818,31 @@
 <tbody>
 <tr>
 <td>In alto</td>
-<td>lo scenario attivo e la tensione di alimentazione, con i loro nomi; <em>Nessun guasto</em> in verde, oppure <em>Guasto</em> in rosso mentre la centrale segnala un guasto</td>
+<td>la tensione di alimentazione, con il suo nome</td>
 </tr>
 <tr>
 <td>Centrale</td>
-<td>la scheda <em>Pannello degli Allarmi</em>, con un pulsante per ogni modalità che hai associato a uno scenario nelle opzioni; <em>Stop sirene e reset allarmi</em> e <em>Cancella coda telefonica</em>, che chiedono conferma prima dell'invio (vedi <a href="../entities/#sirens-and-calls">Sirene e chiamate</a>)</td>
-</tr>
-<tr>
-<td>Scenari</td>
-<td>un pulsante per ogni scenario importato che ne ha uno, due per riga, acceso mentre lo scenario è quello attivo; chiede conferma prima di attivare lo scenario (vedi <a href="../entities/#scenarios">Scenari</a>)</td>
+<td>la <a href="../alarm-cards/#panel-card">scheda della centrale</a>, su tutta la larghezza: lo stato della centrale, un pulsante per ogni scenario segnato <em>Attivo</em> o <em>Non pronto</em>, le zone non pronte, i guasti, le zone escluse, <em>Stop sirene e reset allarmi</em> e <em>Cancella coda telefonica</em>, e <em>Scenario personalizzato</em></td>
 </tr>
 <tr>
 <td>Aree</td>
-<td>ogni area importata con la sua modalità di inserimento sotto il nome, e un pulsante per ogni modalità; da Home Assistant 2026.10 il pulsante della modalità attuale è evidenziato. I sensori di allarme, manomissione e memoria allarmi dell'area sono accanto al suo nome mentre sono attivi</td>
+<td>una <a href="../alarm-cards/#area-card">scheda dell'area</a> per ogni area importata: il suo stato, allarme, manomissione e memoria allarmi mentre sono attivi, e un pulsante per ogni modo</td>
 </tr>
 <tr>
 <td>Zone</td>
-<td>le zone importate raggruppate per area, ognuna con il suo stato e, accanto, il suo interruttore <em>Inclusa</em>: toccalo per escludere la zona, e di nuovo per includerla</td>
+<td>le zone importate raggruppate per area, in <a href="../alarm-cards/#zones-card">schede delle zone</a>, su due colonne su uno schermo grande: ogni zona con il suo stato, quando è cambiato l'ultima volta, e la sua spunta <em>Inclusa</em>: toglila per escludere la zona, rimettila per includerla di nuovo</td>
 </tr>
 <tr>
 <td>Uscite e clima</td>
 <td>le uscite importate, comandate con un tocco (i dimmer con un cursore della luminosità), e i termostati delle tastiere che hai selezionato, con la loro temperatura</td>
 </tr>
 <tr>
-<td>Guasti</td>
-<td>solo mentre la centrale segnala un guasto: <em>Guasto</em> e ogni guasto attivo</td>
-</tr>
-<tr>
 <td>Eventi della centrale</td>
-<td>il <a href="../entities/#sensors">registro eventi</a> per giorno: ora, evento, dove, chi e come</td>
+<td>la <a href="../alarm-cards/#events-card">scheda degli eventi</a>, su tutta la larghezza: il <a href="../entities/#sensors">registro eventi</a> per giorno, 10 per pagina, con i filtri, e ogni dettaglio di un evento quando lo selezioni</td>
 </tr>
 </tbody>
 </table>
-<p>Le sezioni senza nulla da mostrare vengono omesse. Vengono omesse anche le entità disabilitate, e gli ID delle entità che hai rinominato vengono seguiti. Scenari e aree hanno il nome che hanno sulla centrale; quelli senza nome sono indicati con il numero, per esempio <em>Scenario 3</em> o <em>Area 3</em>. Le altre schede mostrano i nomi delle entità come li mostra Home Assistant altrove, senza il nome della centrale davanti (nelle versioni precedenti alla 2026.4, con il nome), e mantengono i nomi che hai dato alle entità. I titoli e le parole della plancia sono in italiano o in inglese, secondo la lingua del tuo profilo di Home Assistant.</p>
+<p>Ogni inserimento, disinserimento e scenario chiede prima conferma, e dice quali zone non sono pronte; vedi <a href="../alarm-cards/">Schede di allarme</a> per ogni scheda e per <em>Inserisci con esclusione</em>. Le sezioni senza nulla da mostrare vengono omesse. Vengono omesse anche le entità disabilitate, e gli ID delle entità che hai rinominato vengono seguiti. Scenari, aree e zone hanno il nome che hanno sulla centrale; quelli senza nome sono indicati con il numero, per esempio <em>Scenario 3</em> o <em>Area 3</em>. Le schede delle uscite e dei termostati mostrano i nomi delle entità come li mostra Home Assistant altrove, senza il nome della centrale davanti (nelle versioni precedenti alla 2026.4, con il nome), e mantengono i nomi che hai dato alle entità. I titoli e le parole della plancia sono in italiano o in inglese, secondo la lingua del tuo profilo di Home Assistant.</p>
 <p>Su un telefono le sezioni sono mostrate una sotto l'altra:</p>
 <p><img alt="La plancia su un telefono" src="../images/dashboard-phone-light.webp#only-light" width="300" />
 <img alt="La plancia su un telefono" src="../images/dashboard-phone-dark.webp#only-dark" width="300" /></p>
@@ -918,13 +937,13 @@
         
         
           
-          <a href="../configuration-view/" class="md-footer__link md-footer__link--next" aria-label="Successivo: Vista della configurazione">
+          <a href="../alarm-cards/" class="md-footer__link md-footer__link--next" aria-label="Successivo: Schede di allarme">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Successivo
               </span>
               <div class="md-ellipsis">
-                Vista della configurazione
+                Schede di allarme
               </div>
             </div>
             <div class="md-footer__button md-icon">
