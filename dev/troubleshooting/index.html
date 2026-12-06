@@ -612,6 +612,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#repair-zones-still-bypassed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zones still bypassed after disarming
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#repair-unsupported-panel" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -919,6 +930,17 @@
     <span class="md-ellipsis">
       
         Entities that are no longer updated
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#repair-zones-still-bypassed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zones still bypassed after disarming
       
     </span>
   </a>
@@ -1259,6 +1281,12 @@
 </ul>
 <h3 id="repair-leftover-entities">Entities that are no longer updated<a class="headerlink" href="#repair-leftover-entities" title="Permanent link">&para;</a></h3>
 <p>Versions before 0.4 created zone entities for terminals that are not zones on the panel (unused or output terminals). Scenario buttons and outputs are no longer created once your user code may not use them: a scenario that changes areas, none of them the code's, or an output the code may no longer switch. These entities are no longer updated. Open the repair and click <strong>Submit</strong> to remove them from Home Assistant: the repair lists them first. Automations, scripts and dashboards that use them will no longer find them. Nothing is sent to the panel. You can also delete them yourself in <strong>Settings</strong> → <strong>Devices &amp; services</strong> → <strong>Entities</strong>; the repair goes away when none is left.</p>
+<h3 id="repair-zones-still-bypassed">Zones still bypassed after disarming<a class="headerlink" href="#repair-zones-still-bypassed" title="Permanent link">&para;</a></h3>
+<p>Zones bypassed by <a href="../actions-events/#arm-with-bypass"><em>Arm with bypass</em></a> are included again when one of their areas is disarmed. When the panel refuses that (for example because the user code of your PIN has changed), the zones stay bypassed and the repair lists them.</p>
+<ul>
+<li><strong>What to do:</strong> include them with their bypass switches (<em>Zone N included</em>), or from a keypad.</li>
+<li><strong>When it goes away:</strong> once they are included, whoever includes them. Home Assistant also tries again the next time one of their areas is disarmed.</li>
+</ul>
 <h3 id="repair-unsupported-panel">Panel not supported<a class="headerlink" href="#repair-unsupported-panel" title="Permanent link">&para;</a></h3>
 <p>A panel without a memory layout of its own (firmware 5.0x, another model) that was set up with an earlier version keeps running with the SmartLiving 1050's layout: see <a href="../limitations/#known-limitations">Known limitations</a>. Please report it on GitHub with the model and firmware.</p>
 <details class="note">

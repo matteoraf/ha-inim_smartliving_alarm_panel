@@ -1186,6 +1186,10 @@
 <td>Nothing</td>
 </tr>
 <tr>
+<td><em>Arm area</em> takes a mode per area (<code>area_modes</code>); <em>Arm area</em> and <em>Activate scenario</em> can bypass the zones not ready first (<code>bypass_not_ready</code>), and Home Assistant includes those zones again when one of their areas is disarmed; the <code>inim_smartliving_alarm_zones_not_ready</code> event has two new <code>action</code> values, <code>armed_with_bypass</code> and <code>reincluded</code></td>
+<td>Nothing; <em>check your automations</em> if they act on any <code>action</code> of that event without testing which one</td>
+</tr>
+<tr>
 <td>Only what your user code may do is offered: the switches of areas and zones outside it refuse before anything is sent, scenarios that change none of its areas get no button, and <em>Alarm Reset</em> leaves the areas outside it as they are, without an error; the panel configuration is read again once</td>
 <td>Nothing; remove the old scenario buttons from the repair if you like</td>
 </tr>
