@@ -721,6 +721,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../alarm-cards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Alarm cards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../configuration-view/" class="md-nav__link">
         
   
@@ -1102,6 +1129,7 @@
 <h2 id="from-a-dashboard">From a dashboard<a class="headerlink" href="#from-a-dashboard" title="Permanent link">&para;</a></h2>
 <p>The integration's own <a href="../dashboard/">dashboard</a> lays all of this out for you, and follows the options. To build your own:</p>
 <ul>
+<li><strong>The integration's cards</strong>: the <a href="../alarm-cards/">alarm cards</a> show the panel with its scenarios, an area, its zones or the events, and ask before every command, with <em>Arm anyway</em> and <em>Arm with bypass</em> when zones are not ready.</li>
 <li><strong>The whole panel</strong>: add the alarm panel entity to Home Assistant's alarm panel card. Its buttons run the scenarios you mapped in the <a href="../options/#initial-options">options</a>.</li>
 <li>
 <p><strong>One area</strong>: add the area's switch (on arms, off disarms) or its arming mode select (choose the mode). A tile card with the select's options feature shows the modes as a list:</p>
@@ -1235,7 +1263,7 @@
 <span class="w">  </span><span class="no">· {{ e.description_local }}{% if e.authorized_by %} · {{ e.authorized_by }}{% endif %}{% if e.affected_areas and e.affected_areas != 'None' %} · {{ e.affected_areas }}{% endif %}</span>
 <span class="w">  </span><span class="no">{% endfor %}</span>
 </code></pre></div>
-<p>The integration's <a href="../dashboard/">dashboard</a> shows the events as a table by day, with who did it and where.</p>
+<p>The <a href="../alarm-cards/#events-card">events card</a> shows the events by day, with filters and every detail of an event.</p>
 <h2 id="automations-on-the-panels-events">Automations on the panel's events<a class="headerlink" href="#automations-on-the-panels-events" title="Permanent link">&para;</a></h2>
 <p>The panel's <a href="../entities/#panel-events">event entities</a> (<em>Alarms</em>, <em>Tamper</em>, <em>Faults</em>, <em>Arming</em>, <em>Bypass</em>, <em>Access</em>) trigger automations when the panel logs something. In the automation editor, add a trigger on the entity's state and, as a condition, the event type you want; the event's data are the entity's attributes. Replace <code>home</code> with your panel's name in the entity IDs below.</p>
 <p>A notification for each zone alarm, with the zone:</p>

@@ -469,6 +469,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../alarm-cards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Alarm cards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../configuration-view/" class="md-nav__link">
         
   
@@ -1188,6 +1215,10 @@
 <tr>
 <td><em>Arm area</em> takes a mode per area (<code>area_modes</code>); <em>Arm area</em> and <em>Activate scenario</em> can bypass the zones not ready first (<code>bypass_not_ready</code>), and Home Assistant includes those zones again when one of their areas is disarmed; the <code>inim_smartliving_alarm_zones_not_ready</code> event has two new <code>action</code> values, <code>armed_with_bypass</code> and <code>reincluded</code></td>
 <td>Nothing; <em>check your automations</em> if they act on any <code>action</code> of that event without testing which one</td>
+</tr>
+<tr>
+<td>Four alarm cards come with the integration (the panel, an area, zones, the events), and the integration's dashboard is built from them</td>
+<td>Nothing; add them to your own dashboards if you like</td>
 </tr>
 <tr>
 <td>Only what your user code may do is offered: the switches of areas and zones outside it refuse before anything is sent, scenarios that change none of its areas get no button, and <em>Alarm Reset</em> leaves the areas outside it as they are, without an error; the panel configuration is read again once</td>
