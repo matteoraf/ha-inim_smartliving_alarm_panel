@@ -150,6 +150,7 @@ def test_every_issue_has_its_texts(name: str) -> None:
         "panel_clock_behind",
         "panel_clock_ahead",
         "leftover_entities",
+        "zones_still_bypassed",
     }
     assert set(texts) == keys
     fixable = {"configuration_changed", "leftover_entities"}

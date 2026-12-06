@@ -21,7 +21,6 @@ arm_area:
         config_entry:
           integration: inim_smartliving_alarm
     areas:
-      required: true
       example: "[1, 3]"
       selector:
         select:
@@ -30,7 +29,6 @@ arm_area:
           # loaded panels
           options: []
     mode:
-      required: true
       selector:
         select:
           translation_key: arm_area_mode
@@ -39,7 +37,15 @@ arm_area:
             - partial
             - instant
             - disarm
+    area_modes:
+      example: '{"1": "partial", "2": "total", "5": "disarm"}'
+      selector:
+        object:
     force:
+      default: false
+      selector:
+        boolean:
+    bypass_not_ready:
       default: false
       selector:
         boolean:
@@ -60,6 +66,10 @@ activate_scenario:
           # the loaded panels
           options: []
     force:
+      default: false
+      selector:
+        boolean:
+    bypass_not_ready:
       default: false
       selector:
         boolean:

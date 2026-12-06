@@ -833,6 +833,21 @@
       },
       "choice_unnamed_scenario": {
         "message": "Unnamed Scenario {number}"
+      },
+      "bypass_not_possible": {
+        "message": "{target} was not armed: these zones are not ready and can't be bypassed (they can't be bypassed at all, are outside your user code's areas, or have no physical slot): {zones}. Close them, or arm anyway."
+      },
+      "bypass_delayed_instant": {
+        "message": "{target} was not armed: these delayed zones are not ready, and they stop arming in instant mode: {zones}. Close them, arm in another mode, or arm anyway."
+      },
+      "notification_armed_with_bypass_title": {
+        "message": "Inim Alarm - {target} armed after bypassing zones"
+      },
+      "notification_armed_with_bypass_message": {
+        "message": "{target} was armed after bypassing these zones that were not ready:\n{zones}\n\nHome Assistant includes them again when one of their areas is disarmed, wherever it is disarmed."
+      },
+      "notification_armed_with_bypass_delayed": {
+        "message": "These delayed zones were left as they are; close them before the exit time ends:\n{zones}"
       }
     },
     "selector": {
@@ -1353,7 +1368,7 @@
       },
       "arm_area": {
         "name": "Arm area",
-        "description": "Arms or disarms one or more areas of an Inim panel in a single command. Before arming, the panel is asked which zones are not ready; then the integration's \"When zones are not ready\" option applies: the command is refused, or sent with a warning.",
+        "description": "Arms or disarms one or more areas of an Inim panel in a single command: the same mode for every area, or a mode per area. Before arming, the panel is asked which zones are not ready; then the integration's \"When zones are not ready\" option applies: the command is refused, or sent with a warning. With \"Arm with bypass\" the zones not ready are bypassed first.",
         "fields": {
           "config_entry_id": {
             "name": "Panel",
@@ -1361,21 +1376,29 @@
           },
           "areas": {
             "name": "Areas",
-            "description": "The areas imported from the panel, listed by their names. In YAML, the area numbers as on the panel."
+            "description": "The areas imported from the panel, listed by their names. In YAML, the area numbers as on the panel. With Mode; leave both out when you use Mode per area."
           },
           "mode": {
             "name": "Mode",
             "description": "How to arm the areas, or disarm them."
           },
+          "area_modes": {
+            "name": "Mode per area",
+            "description": "A mode for each area, sent as one command: area number and total, partial, instant or disarm, e.g. 1: partial, 2: total, 5: disarm. Instead of Areas and Mode."
+          },
           "force": {
             "name": "Arm anyway",
             "description": "Arm even if zones are not ready, with a warning. The panel can still refuse, if it is set not to allow arming with zones not ready."
+          },
+          "bypass_not_ready": {
+            "name": "Arm with bypass",
+            "description": "Bypass the zones that are not ready, then arm. Delayed, delayed viewable and route zones are left as they are. Nothing is sent if a zone can't be bypassed. Home Assistant includes the bypassed zones again when one of their areas is disarmed, wherever it is disarmed. Not together with Arm anyway."
           }
         }
       },
       "activate_scenario": {
         "name": "Activate scenario",
-        "description": "Activates one scenario of an Inim panel. The panel is asked first which zones are not ready for it; then the integration's \"When zones are not ready\" option applies: the scenario is refused, or activated with a warning.",
+        "description": "Activates one scenario of an Inim panel. The panel is asked first which zones are not ready for it; then the integration's \"When zones are not ready\" option applies: the scenario is refused, or activated with a warning. With \"Activate with bypass\" the zones not ready are bypassed first.",
         "fields": {
           "config_entry_id": {
             "name": "Panel",
@@ -1388,6 +1411,10 @@
           "force": {
             "name": "Activate anyway",
             "description": "Activate even if zones are not ready, with a warning. The panel can still refuse, if it is set not to allow arming with zones not ready."
+          },
+          "bypass_not_ready": {
+            "name": "Activate with bypass",
+            "description": "Bypass the zones that are not ready, then activate. Delayed, delayed viewable and route zones are left as they are. Nothing is sent if a zone can't be bypassed. Home Assistant includes the bypassed zones again when one of their areas is disarmed, wherever it is disarmed. Not together with Activate anyway."
           }
         }
       }
@@ -1438,6 +1465,10 @@
             "nothing_left": "These entities have already been removed."
           }
         }
+      },
+      "zones_still_bypassed": {
+        "title": "{title}: zones still bypassed after disarming",
+        "description": "These zones of {title} were bypassed to arm, and the panel refused to include them again when their area was disarmed: {zones}. Include them with their bypass switches. Home Assistant tries again the next time one of their areas is disarmed. This message goes away once they are included."
       }
     }
-  }
+}

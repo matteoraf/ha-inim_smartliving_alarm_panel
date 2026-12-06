@@ -26,12 +26,14 @@ from .errors import (
     zone_text,
 )
 from .notifications import ENGLISH, Texts, async_texts
+from .protocol.commands import ArmMode
 from .readiness import async_arm
 from .selection import (
     scenario_armed_areas,
 )
 from .stored_config import (
     area_names,
+    scenario_area_modes,
     scenario_label,
     scenario_names,
     stored_zone,
@@ -55,6 +57,7 @@ async def async_activate_scenario(
     *,
     is_disarm_scenario: bool,
     force: bool = False,
+    bypass_not_ready: bool = False,
     action_key: str | None = None,
 ) -> None:
     """Activate a scenario (0-based), checking first that the user code may
@@ -62,7 +65,8 @@ async def async_activate_scenario(
 
     A scenario that changes none of the user code's areas is refused before
     anything is sent. Zones not ready: refused or sent anyway, as the
-    entry's option (or force) says; see readiness. Raises an InimCommandError when the scenario
+    entry's option (or force) says; with bypass_not_ready they are bypassed
+    first; see readiness. Raises an InimCommandError when the scenario
     was not activated; the failure also gets a notification and the
     scenario_activation_failed event.
     """
@@ -77,6 +81,14 @@ async def async_activate_scenario(
             lambda check: panel.activate_scenario(scenario_index, on_not_ready=check),
             label,
             force=force,
+            bypass_not_ready=bypass_not_ready,
+            instant_areas=frozenset(
+                area
+                for area, mode in scenario_area_modes(initial_panel_config or {})
+                .get(scenario_index + 1, {})
+                .items()
+                if mode == ArmMode.INSTANT
+            ),
         )
     except InimCommandError as err:
         await async_handle_scenario_activation_failure(

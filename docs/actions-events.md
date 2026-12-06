@@ -31,6 +31,18 @@ data:
   mode: partial
 ```
 
+To give each area its own mode in the same command, use `area_modes` instead of `areas` and `mode`; areas left out stay as they are:
+
+```yaml
+action: inim_smartliving_alarm.arm_area
+data:
+  config_entry_id: your_config_entry_id
+  area_modes:
+    "1": partial
+    "2": total
+    "5": disarm
+```
+
 To run a scenario from an automation, use **Activate scenario** (see [below](#action-activate-scenario)). You can try any action from **Settings** → **Tools** → **Actions** (on versions before 2026.11, **Developer tools** → **Actions**).
 
 ## Resetting the alarm memory { #resetting-the-alarm-memory }
@@ -76,9 +88,43 @@ Before it arms an area or runs a scenario, the integration asks the panel which 
 ??? note "Which commands are checked, and the panel's own rule"
 
     *   **Checked**: the area switch, the arming mode select and **Arm area** (arming an area), and the scenario button, the alarm panel and **Activate scenario** (running a scenario).
+    *   **Several areas at once** (**Arm area** with more than one area, or `area_modes`): the panel is asked area by area, and a zone of two of those areas is added from the integration's own reckoning, from the zone programming and the last reading, since neither area's answer lists it while the other is still disarmed.
     *   Zones the panel bypasses by itself when arming (autobypassable zones) are not listed: each comes as a [*Bypass* event](#automations-on-the-panels-events) once the panel has logged it.
     *   The installer can also set the panel itself not to allow arming with zones not ready. The integration reads that setting with the panel configuration and shows it in the *Refuses arming with zones not ready* sensor (and as `panel_refuses_not_ready` in the event). When it is on, the panel refuses such a command even when you arm anyway or use `force`: the integration still sends it, the message says the panel refused it, and the event's `action` is `refused_by_panel`.
     *   The panel's own rule depends on each zone's programming (for example, delayed zones do not stop total arming, and zones with `no_arming_if_not_ready` stop every mode), so it may let through zones the integration lists. When the setting is off, the panel arms whatever the zones' programming says.
+
+## Arm with bypass { #arm-with-bypass }
+
+`bypass_not_ready: true` on **Arm area** or **Activate scenario** bypasses the zones that are not ready, then arms, in the same command session:
+
+```yaml
+action: inim_smartliving_alarm.arm_area
+data:
+  config_entry_id: your_config_entry_id
+  areas: [1]
+  mode: total
+  bypass_not_ready: true
+```
+
+*   **Delayed zones are left as they are**: zones of type delayed, delayed viewable and route. Such a zone is usually open because you are walking out; close it before the exit time ends.
+*   **Nothing is sent** when a zone to bypass can't be: it is programmed as unbypassable, none of its areas is your user code's, or its terminal is in no physical slot. Nothing is sent either when a delayed zone that is not ready is in an area armed in **instant** mode: instant mode has no exit time, so that zone would stop the arming. The message lists the zones.
+*   If the panel refuses a bypass, or the arming fails, the zones bypassed until then are included again, and the action fails with the panel's reason.
+*   It can't be used together with `force`.
+
+The [`inim_smartliving_alarm_zones_not_ready`](#event-zones-not-ready) event fires with `action: armed_with_bypass` and the `bypassed` zones, and a notification lists them.
+
+### Included again on disarm { #included-again-on-disarm }
+
+Home Assistant remembers the zones it bypassed this way, also across a restart, and **includes them again as soon as one of their areas is disarmed**, wherever it is disarmed: a keypad, the Inim app, the cloud or Home Assistant. A partial disarm includes only the zones of the areas disarmed.
+
+*   The inclusion is read again just before: a zone already included (by the panel's own programming, or by you) is only forgotten.
+*   If the panel can't be reached or is in programming mode, Home Assistant tries again on the next update.
+*   If the panel refuses, the zone stays bypassed and a repair lists the zones still bypassed. Include them with their bypass switches; Home Assistant tries again the next time one of their areas is disarmed.
+*   Each time zones are included again, the [`inim_smartliving_alarm_zones_not_ready`](#event-zones-not-ready) event fires with `action: reincluded`.
+
+??? note "If an area is disarmed and armed again within a moment"
+
+    Home Assistant sees a disarm when it reads the areas, every 2 seconds by default (see [Polling](options.md#polling)), or once per reading interval in [slow polling mode](options.md#slow-polling-mode). If an area is disarmed and armed again between two reads, the disarm is not seen. A zone is never included while all its areas are armed (an open zone included into armed areas could set off an alarm), so it stays bypassed and is included at the next disarm Home Assistant sees.
 
 ## The event log on a dashboard { #the-event-log-on-a-dashboard }
 
@@ -153,9 +199,11 @@ None of the actions returns a response. If a command is not carried out, the act
 | Field | Required | Type and values | Default | Example |
 |---|---|---|---|---|
 | `config_entry_id` | yes | the panel (a list of your panels in the editor) | – | `01J…` |
-| `areas` | yes | a list of area numbers, as on the panel; the editor lists the imported areas by name | – | `[1, 3]` |
-| `mode` | yes | `total`, `partial`, `instant`, `disarm` | – | `partial` |
+| `areas` | no | a list of area numbers, as on the panel; the editor lists the imported areas by name; required with `mode`, unless you give `area_modes` | – | `[1, 3]` |
+| `mode` | no | `total`, `partial`, `instant`, `disarm`; required with `areas` | – | `partial` |
+| `area_modes` | no | instead of `areas` and `mode`: a mode per area number, `total`, `partial`, `instant` or `disarm`; areas left out stay as they are | – | `{"1": "partial", "2": "total"}` |
 | `force` | no | `true` arms even if zones are not ready | `false` | `true` |
+| `bypass_not_ready` | no | `true` bypasses the zones not ready first (see [Arm with bypass](#arm-with-bypass)); not with `force` | `false` | `true` |
 
 ??? note "When it fails"
 
@@ -173,6 +221,7 @@ None of the actions returns a response. If a command is not carried out, the act
 | `config_entry_id` | yes | the panel | – | `01J…` |
 | `scenario` | yes | the scenario number, as on the panel (from 1); the editor lists the imported scenarios by name | – | `2` |
 | `force` | no | `true` runs it even if zones are not ready | `false` | `true` |
+| `bypass_not_ready` | no | `true` bypasses the zones not ready first (see [Arm with bypass](#arm-with-bypass)); not with `force` | `false` | `true` |
 
 ```yaml
 action: inim_smartliving_alarm.activate_scenario
@@ -215,14 +264,15 @@ Automations can react to these events with an event trigger. They come from the 
 
 ### Zones not ready { #event-zones-not-ready }
 
-`inim_smartliving_alarm_zones_not_ready` fires each time an area is armed or a scenario is run with zones not ready, whether the command was refused or sent anyway.
+`inim_smartliving_alarm_zones_not_ready` fires each time an area is armed or a scenario is run with zones not ready, whether the command was refused, sent anyway or sent after bypassing them, and each time zones bypassed that way are [included again on disarm](#included-again-on-disarm).
 
 | Field | Values |
 |---|---|
 | `config_entry_id` | the panel's configuration entry |
-| `target` | the area's name, several area names separated by commas (from **Arm area**), or the scenario's name |
-| `action` | `refused` (not sent), `armed_anyway` (sent with a warning), `refused_by_panel` (sent, and the panel refused it) |
-| `zones` | the zones not ready, each with `zone_id` (the number) and `zone_name` (the zone's name on the panel, for example `Kitchen window`, or `Zone 12` when it has none) |
+| `target` | the area's name, several area names separated by commas (from **Arm area**), or the scenario's name; for `reincluded`, the areas disarmed |
+| `action` | `refused` (not sent), `armed_anyway` (sent with a warning), `refused_by_panel` (sent, and the panel refused it), `armed_with_bypass` (sent after bypassing zones), `reincluded` (zones bypassed to arm were included again on disarm) |
+| `zones` | the zones not ready (for `reincluded`, the zones included again), each with `zone_id` (the number) and `zone_name` (the zone's name on the panel, for example `Kitchen window`, or `Zone 12` when it has none) |
+| `bypassed` | the zones bypassed, as in `zones`, with `armed_with_bypass` (the delayed zones left as they are are in `zones` only); empty otherwise |
 | `panel_refuses_not_ready` | `true` or `false`: whether the panel itself refuses arming with zones not ready; `null` before the configuration was read again by this version |
 
 ```yaml

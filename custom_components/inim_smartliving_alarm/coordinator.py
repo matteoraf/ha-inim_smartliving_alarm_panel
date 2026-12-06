@@ -69,6 +69,14 @@ from .transport.base import ConnectError
 
 _LOGGER = logging.getLogger(__name__)
 
+# The groups of the status a full read reads
+_STATUS_GROUPS = (
+    PollGroup.ZONES,
+    PollGroup.AREAS,
+    PollGroup.INCLUSION,
+    PollGroup.FAULTS,
+)
+
 # A refresh asked for (after a command) runs at once; another one asked for
 # within this time runs once at its end
 REFRESH_COOLDOWN = 1.0  # seconds
@@ -142,6 +150,10 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
         # Whether an unexpected error was logged with its traceback (once,
         # until a read goes through)
         self._unexpected_logged = False
+        # When the read whose result the data holds started, per group (the
+        # polling clock): a reading that started before a command was sent
+        # may not show its effect
+        self.read_started: dict[PollGroup, float] = {}
         # One read at a time: a group read and a full read never overlap
         self._reading = asyncio.Lock()
         self._unsub_tick: CALLBACK_TYPE | None = None
@@ -243,6 +255,7 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
                     f"Error communicating with API for {self.panel_host_port}: {err}"
                 ) from err
             self.schedule.read_all(started)
+            self.read_started.update(dict.fromkeys(_STATUS_GROUPS, started))
             self.link.read_ok(FULL_READ)
             self._note_success()
             await self._after_read(status)
@@ -287,6 +300,10 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
         the coordinator shutting down."""
         return not self._polling or self.hass.is_stopping or self._shutdown_requested
 
+    def polling_time(self) -> float:
+        """Now, on the clock of read_started."""
+        return _now()
+
     def _schedule_tick(self) -> None:
         if self._stopping:
             return
@@ -315,12 +332,14 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
                 self._check_pace(group, now)
         _LOGGER.debug("Polling Inim panel (%s): %s", self.name, ", ".join(due))
         status = self.data.status
+        read: list[PollGroup] = []
         try:
             for group in due:  # on an error, group is the one that failed
                 if self._stopping:
                     return
                 if group is not PollGroup.EVENTS:
                     status = (await self._read_group(group)).apply(status)
+                    read.append(group)
                     self.link.read_ok(group)
                 elif await self._read_new_events(group):
                     self.link.read_ok(group)
@@ -346,6 +365,7 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
             )
             return
         self._note_success()
+        self.read_started.update(dict.fromkeys(read, now))
         await self._after_read(status)
         self._publish(self._panel_data(status))
 

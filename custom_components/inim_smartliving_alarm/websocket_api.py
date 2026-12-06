@@ -8,6 +8,16 @@ disabled entities are left out, and from the stored configuration and the
 selection in the options. It holds no PIN and no other secret: any logged-in
 user may call it, as dashboards are for every user.
 
+`inim_smartliving_alarm/readiness/subscribe` pushes, for one loaded panel,
+the zones predicted not ready per scenario and per area (see
+card_readiness: no panel reads) and the zones bypassed to arm that are to
+be included again on disarm, each time they change.
+`inim_smartliving_alarm/readiness/predict` gives the prediction for a mode
+per area chosen on a dashboard (no panel reads), and
+`inim_smartliving_alarm/readiness/check` the panel's own answer for a mode
+per area or a scenario, before a command is confirmed. Any logged-in user
+may call them: the replies hold zone numbers only.
+
 `inim_smartliving_alarm/configuration` gives, for each loaded panel (or the
 one asked for by its entry), the programming stored at the last
 configuration read (see configuration_page.py) and what the integration
@@ -16,7 +26,7 @@ clock's offset, the polling intervals and the open repairs. Only admins
 may call it. Nothing is read from the panel.
 """
 
-from collections.abc import Mapping
+from collections.abc import Awaitable, Mapping
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components import websocket_api
@@ -25,13 +35,18 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 import voluptuous as vol
 
+from .api import PANEL_ERRORS, SmartLivingPanel
+from .attribute_values import ARM_MODE_TEXT
+from .card_readiness import PanelChecks, predict, shared_not_ready, snapshot
 from .configuration_page import RegisteredEntity, configuration_page
 from .const import (
     BOARD_SMARTLAN_SI,
     CONF_AREAS,
     CONF_BOARD,
     CONF_PANEL_NAME,
+    CONF_SCENARIOS,
     CONF_ZONES,
+    DATA_BYPASS_MEMORY,
     DATA_COORDINATOR,
     DATA_PANEL,
     DOMAIN,
@@ -61,6 +76,18 @@ if TYPE_CHECKING:
 
 WS_TYPE_DASHBOARD = f"{DOMAIN}/dashboard"
 WS_TYPE_CONFIGURATION = f"{DOMAIN}/configuration"
+WS_TYPE_READINESS_SUBSCRIBE = f"{DOMAIN}/readiness/subscribe"
+WS_TYPE_READINESS_PREDICT = f"{DOMAIN}/readiness/predict"
+WS_TYPE_READINESS_CHECK = f"{DOMAIN}/readiness/check"
+# Where the entries' panel checks are kept (hass.data)
+_PANEL_CHECKS = f"{DOMAIN}_readiness_checks"
+
+# The modes a dashboard may ask about, by their action words
+_TARGET_MODES = {text: mode for mode, text in ARM_MODE_TEXT.items()}
+_AREA_MODES = vol.All(
+    {vol.All(vol.Coerce(int), vol.Range(min=1)): vol.In(list(_TARGET_MODES))},
+    vol.Length(min=1),
+)
 
 # The panel commands with a button, in the order the dashboard shows them
 _PANEL_COMMANDS = ("stop_sirens", "clear_call_queue")
@@ -71,6 +98,9 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     """Register the integration's websocket commands."""
     websocket_api.async_register_command(hass, ws_dashboard)
     websocket_api.async_register_command(hass, ws_configuration)
+    websocket_api.async_register_command(hass, ws_readiness_subscribe)
+    websocket_api.async_register_command(hass, ws_readiness_predict)
+    websocket_api.async_register_command(hass, ws_readiness_check)
 
 
 @websocket_api.websocket_command(
@@ -407,3 +437,188 @@ def _integration(
         },
     }
     return found
+
+
+# ------------------------------------------------------------------ readiness
+
+
+def _loaded(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> ConfigEntry | None:
+    """The loaded entry asked for; None (after an error reply) otherwise."""
+    entry = hass.config_entries.async_get_entry(msg["entry_id"])
+    if (
+        entry is None
+        or entry.domain != DOMAIN
+        or entry.state is not ConfigEntryState.LOADED
+        or entry.entry_id not in hass.data.get(DOMAIN, {})
+    ):
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Panel not found")
+        return None
+    return entry
+
+
+def _readiness(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any] | None:
+    """The predictions and the zones to include again on disarm; None
+    before the first poll."""
+    data = hass.data.get(DOMAIN, {}).get(entry.entry_id)
+    if data is None or data[DATA_COORDINATOR].data is None:
+        return None
+    status = data[DATA_COORDINATOR].data.status
+    memory = data[DATA_BYPASS_MEMORY]
+    return {
+        **snapshot(entry.options, panel_config(entry.data), status),
+        "reinclude": [
+            {"zone": record.zone, "refused": record.refused} for record in memory.zones
+        ],
+    }
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): WS_TYPE_READINESS_SUBSCRIBE, vol.Required("entry_id"): str}
+)
+@callback
+def ws_readiness_subscribe(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Push the predictions and the zones to include again, when they change."""
+    entry = _loaded(hass, connection, msg)
+    if entry is None:
+        return
+    data = hass.data[DOMAIN][entry.entry_id]
+    last: dict[str, Any] | None = None
+
+    @callback
+    def push() -> None:
+        nonlocal last
+        value = _readiness(hass, entry)
+        if value is None or value == last:
+            return
+        last = value
+        connection.send_message(websocket_api.event_message(msg["id"], value))
+
+    unsubscribe = (
+        data[DATA_COORDINATOR].async_add_listener(push),
+        data[DATA_BYPASS_MEMORY].async_add_listener(push),
+    )
+
+    @callback
+    def stop() -> None:
+        for undo in unsubscribe:
+            undo()
+
+    connection.subscriptions[msg["id"]] = stop
+    connection.send_result(msg["id"])
+    push()
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): WS_TYPE_READINESS_PREDICT,
+        vol.Required("entry_id"): str,
+        vol.Required("area_modes"): _AREA_MODES,
+    }
+)
+@callback
+def ws_readiness_predict(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """The zones predicted not ready for a mode per area (no panel reads)."""
+    entry = _loaded(hass, connection, msg)
+    if entry is None:
+        return
+    coordinator = hass.data[DOMAIN][entry.entry_id][DATA_COORDINATOR]
+    if coordinator.data is None:
+        connection.send_result(msg["id"], {"zones": []})
+        return
+    target = {area: _TARGET_MODES[text] for area, text in msg["area_modes"].items()}
+    zones = predict(panel_config(entry.data), coordinator.data.status, target)
+    connection.send_result(msg["id"], {"zones": zones})
+
+
+def _panel_checks(hass: HomeAssistant, entry: ConfigEntry) -> PanelChecks:
+    """The entry's panel checks; dropped when the entry is unloaded."""
+    kept: dict[str, PanelChecks] = hass.data.setdefault(_PANEL_CHECKS, {})
+    checks = kept.get(entry.entry_id)
+    if checks is None:
+        checks = kept[entry.entry_id] = PanelChecks()
+
+        @callback
+        def drop() -> None:
+            kept.pop(entry.entry_id, None)
+
+        entry.async_on_unload(drop)
+    return checks
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): WS_TYPE_READINESS_CHECK,
+        vol.Required("entry_id"): str,
+        vol.Exclusive("area_modes", "target"): _AREA_MODES,
+        vol.Exclusive("scenario", "target"): vol.All(vol.Coerce(int), vol.Range(min=1)),
+    }
+)
+@websocket_api.async_response
+async def ws_readiness_check(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """The panel's own list of zones not ready for a target."""
+    entry = _loaded(hass, connection, msg)
+    if entry is None:
+        return
+    config = panel_config(entry.data)
+    panel: SmartLivingPanel = hass.data[DOMAIN][entry.entry_id][DATA_PANEL]
+    checks = _panel_checks(hass, entry)
+    if "scenario" in msg:
+        number = msg["scenario"]
+        if number not in selected(entry.options, config, CONF_SCENARIOS):
+            connection.send_error(
+                msg["id"], websocket_api.ERR_NOT_FOUND, "Scenario not imported"
+            )
+            return
+        key: Any = ("scenario", number)
+
+        def read() -> Awaitable[frozenset[int]]:
+            return panel.not_ready_zones(number - 1)
+
+    elif "area_modes" in msg:
+        modes = {area: _TARGET_MODES[text] for area, text in msg["area_modes"].items()}
+        imported = selected(entry.options, config, CONF_AREAS)
+        if any(area not in imported for area in modes):
+            connection.send_error(
+                msg["id"], websocket_api.ERR_NOT_FOUND, "Area not imported"
+            )
+            return
+        key = ("areas", tuple(sorted(modes.items())))
+        coordinator = hass.data[DOMAIN][entry.entry_id][DATA_COORDINATOR]
+        shared = shared_not_ready(
+            config,
+            coordinator.data.status if coordinator.data is not None else None,
+            modes,
+        )
+
+        async def read() -> frozenset[int]:
+            # As the command checks: each area's read, and the zones of
+            # areas armed together
+            return await panel.not_ready_for_areas(modes) | shared
+
+    else:
+        connection.send_error(
+            msg["id"], websocket_api.ERR_INVALID_FORMAT, "Give area_modes or scenario"
+        )
+        return
+    try:
+        zones = await checks.check(key, read)
+    except PANEL_ERRORS as err:
+        connection.send_error(
+            msg["id"], "unavailable", f"The panel did not answer: {err}"
+        )
+        return
+    connection.send_result(msg["id"], {"zones": sorted(zone + 1 for zone in zones)})

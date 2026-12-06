@@ -105,6 +105,8 @@ DATA_PANEL = "panel"  # the entry's SmartLivingPanel
 DATA_COORDINATOR = "coordinator"
 DATA_ALARM_PANEL = "alarm_panel"  # the entry's alarm panel entity
 DATA_SETUP_OPTIONS = "setup_options"  # the options the entry was set up with
+# The zones bypassed to arm, to include again on disarm (bypass_memory)
+DATA_BYPASS_MEMORY = "bypass_memory"
 # entry.data key: the panel configuration read at setup or Re-read, as
 # stored by stored_config
 DATA_INITIAL_PANEL_CONFIG = "initial_panel_config"
@@ -142,6 +144,9 @@ ATTR_AREAS = "areas"
 ATTR_MODE = "mode"
 ATTR_SCENARIO = "scenario"
 ATTR_FORCE_ARM = "force"  # arm even when zones are not ready
+# Bypass the zones not ready (not delayed ones), then arm
+ATTR_BYPASS_NOT_READY = "bypass_not_ready"
+ATTR_AREA_MODES = "area_modes"  # a mode per area: {"1": "partial"}
 # Option: the mode every area switch arms in (total/partial/instant)
 CONF_AREA_SWITCHES_DEFAULT_ARM_MODE = "area_switches_default_arm_mode"
 # attribute_values.ARM_MODE_TEXT[ArmMode.AWAY] (a test checks it)

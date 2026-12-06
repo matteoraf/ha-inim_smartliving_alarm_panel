@@ -33,6 +33,7 @@ This version keeps the panel configuration in a new format. Your entity IDs and 
 | Two buttons: *Stop sirens and reset alarms* and *Clear call queue* | Nothing |
 | Repairs tell when the panel's programming has changed or its clock is off, and remove entities left by an older version; a PIN or SmartLAN/G password the panel no longer accepts is asked for again | Nothing |
 | A read the board leaves without a reply is sent again once, on a new connection, instead of making every entity unavailable for a moment; reads wait 3 seconds for their reply instead of 5 | Nothing |
+| *Arm area* takes a mode per area (`area_modes`); *Arm area* and *Activate scenario* can bypass the zones not ready first (`bypass_not_ready`), and Home Assistant includes those zones again when one of their areas is disarmed; the `inim_smartliving_alarm_zones_not_ready` event has two new `action` values, `armed_with_bypass` and `reincluded` | Nothing; *check your automations* if they act on any `action` of that event without testing which one |
 | Only what your user code may do is offered: the switches of areas and zones outside it refuse before anything is sent, scenarios that change none of its areas get no button, and *Alarm Reset* leaves the areas outside it as they are, without an error; the panel configuration is read again once | Nothing; remove the old scenario buttons from the repair if you like |
 
 ??? note "Details"

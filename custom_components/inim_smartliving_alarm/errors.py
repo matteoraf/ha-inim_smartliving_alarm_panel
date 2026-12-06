@@ -5,6 +5,8 @@ These cases are kept apart:
   own check found zones that are not ready;
 - NotInUserCodeError: the integration did not send the command, because the
   PIN's user code may not operate what it acts on;
+- BypassNotPossibleError: the integration did not send the command, because
+  zones it was asked to bypass first can't be bypassed;
 - PanelProgrammingError: the panel is in programming mode, so the command was
   not sent, or the panel entered it while the command was sent and may have
   ignored it;
@@ -68,6 +70,36 @@ class ZonesNotReadyError(InimCommandError):
         super().__init__(
             translation_domain=DOMAIN,
             translation_key="zones_not_ready",
+            translation_placeholders={
+                "target": target,
+                "zones": ", ".join(zone_text(zone, zone_names) for zone in zones),
+            },
+        )
+        self.zones = tuple(zones)
+
+
+class BypassNotPossibleError(InimCommandError):
+    """Not sent: "Arm with bypass" can't bypass zones that are not ready.
+
+    The zones can't be bypassed (unbypassable, outside the user code's
+    areas, no physical slot) or, with delayed_instant, are delayed zones that
+    stop arming in instant mode.
+    """
+
+    def __init__(
+        self,
+        target: str,
+        zones: Sequence[int],
+        zone_names: Sequence[str],
+        *,
+        delayed_instant: bool = False,
+    ) -> None:
+        """Name the target and the zones (1-based)."""
+        super().__init__(
+            translation_domain=DOMAIN,
+            translation_key="bypass_delayed_instant"
+            if delayed_instant
+            else "bypass_not_possible",
             translation_placeholders={
                 "target": target,
                 "zones": ", ".join(zone_text(zone, zone_names) for zone in zones),

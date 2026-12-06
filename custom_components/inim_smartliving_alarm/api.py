@@ -155,9 +155,45 @@ COMMAND_SETTLE = 0.5
 _LABEL_POINTERS_LENGTH = reg.LABELS_SCENARIOS + 2 - reg.LABELS_AREAS
 
 
+@dataclass(frozen=True, slots=True)
+class BypassZone:
+    """A zone (0-based) and the physical slot of its terminal."""
+
+    zone: int
+    slot: int
+    second_zone: bool = False  # the second zone of a double terminal
+
+
+@dataclass(frozen=True, slots=True)
+class BypassFirst:
+    """Bypass these zones, then send the command, in the same session.
+
+    bypassed is called with each zone (0-based) the panel bypassed, as soon
+    as it acknowledged it; included with each zone included again after a
+    failure. If a bypass is refused or the command fails, the zones already
+    bypassed are included again (as far as the panel accepts) and the
+    failure stands.
+    """
+
+    zones: tuple[BypassZone, ...]
+    bypassed: Callable[[int], None] = lambda _zone: None
+    included: Callable[[int], None] = lambda _zone: None
+
+
 # Decides what happens when zones are not ready: given the zones (0-based),
-# True sends the command anyway, False refuses it with NotReadyError
-NotReadyPolicy = Callable[[frozenset[int]], bool]
+# True sends the command anyway, False refuses it with NotReadyError,
+# BypassFirst bypasses zones first. It may also raise to refuse.
+NotReadyPolicy = Callable[[frozenset[int]], bool | BypassFirst]
+
+
+@dataclass(frozen=True, slots=True)
+class ReincludeResult:
+    """What including zones again did: zones (0-based) found included
+    already, included now, and refused by the panel with its result."""
+
+    already_included: frozenset[int]
+    included: frozenset[int]
+    refused: Mapping[int, CommandResult]
 
 
 class NotReadyError(Exception):
@@ -991,6 +1027,12 @@ class SmartLivingPanel:
                 zones |= decode_not_ready_zones(data, model)
         return frozenset(zones)
 
+    async def not_ready_for_areas(self, modes: Mapping[int, ArmMode]) -> frozenset[int]:
+        """Zones (0-based) that would prevent arming areas (1-based) in these
+        modes, as the panel lists them."""
+        async with self.transport.session() as session:
+            return await self._not_ready_for_areas(session, modes)
+
     async def not_ready_zones(self, scenario: int) -> frozenset[int]:
         """Zones (0-based) that would prevent activating a scenario (0-based)."""
         async with self.transport.session() as session:
@@ -1367,21 +1409,28 @@ class SmartLivingPanel:
         modes: Mapping[int, ArmMode],
         *,
         on_not_ready: NotReadyPolicy | None = None,
+        also_not_ready: frozenset[int] = frozenset(),
     ) -> CommandResult:
         """Arm or disarm areas (1-based); areas not given are kept.
 
         With on_not_ready, the zones that are not ready for the areas armed
-        are read first in the same session; if there are any, on_not_ready
-        decides whether to send the command or raise NotReadyError.
+        are read first in the same session, one area at a time, and the
+        zones (0-based) of also_not_ready added; if there are any,
+        on_not_ready decides whether to send the command or raise
+        NotReadyError.
         """
         async with self.transport.session(Priority.COMMAND) as session:
             model = await self._identify(session)
             command = arm_areas(self._pin, modes, model)
+            decision: bool | BypassFirst = True
             if on_not_ready is not None:
                 zones = await self._not_ready_for_areas(session, modes)
-                if zones and not on_not_ready(zones):
-                    raise NotReadyError(zones, areas=frozenset(modes))
-            return await self._send(session, command)
+                zones |= also_not_ready
+                if zones:
+                    decision = on_not_ready(zones)
+                    if decision is False:
+                        raise NotReadyError(zones, areas=frozenset(modes))
+            return await self._send_after(session, model, command, decision)
 
     async def reset_alarm_memory(self, areas: frozenset[int]) -> CommandResult:
         """Reset the alarm memory of areas (1-based)."""
@@ -1461,11 +1510,119 @@ class SmartLivingPanel:
         async with self.transport.session(Priority.COMMAND) as session:
             model = await self._identify(session)
             command = activate_scenario(self._pin, scenario, model)
+            decision: bool | BypassFirst = True
             if check_ready:
                 zones = await self._not_ready_zones(session, scenario)
-                if zones and (on_not_ready is None or not on_not_ready(zones)):
-                    raise NotReadyError(zones, scenario=scenario)
+                if zones:
+                    decision = on_not_ready(zones) if on_not_ready else False
+                    if decision is False:
+                        raise NotReadyError(zones, scenario=scenario)
+            return await self._send_after(session, model, command, decision)
+
+    async def reinclude_zones(self, zones: Iterable[BypassZone]) -> ReincludeResult:
+        """Include zones again that are still bypassed, in one command session.
+
+        The inclusion is read first: a zone included already is left alone.
+        Raises ProgrammingModeError, or a transport or protocol error, when
+        the zones could not be dealt with (the ones included before stay
+        included).
+        """
+        wanted = list(zones)
+        async with self.transport.session(Priority.COMMAND) as session:
+            model = await self._identify(session)
+            raw = await self._read_registers(session, model, (reg.ZONE_INCLUSION,))
+            included_now = decode_zone_inclusion(
+                raw[reg.ZONE_INCLUSION], model
+            ).included
+            already = frozenset(
+                item.zone
+                for item in wanted
+                if item.zone < len(included_now) and included_now[item.zone]
+            )
+            done: set[int] = set()
+            refused: dict[int, CommandResult] = {}
+            for item in wanted:
+                if item.zone in already:
+                    continue
+                result = await self._send(
+                    session,
+                    self._bypass_command(model, item, bypass=False),
+                    settle=False,
+                )
+                if result.ok:
+                    done.add(item.zone)
+                else:
+                    refused[item.zone] = result
+            if done and self.command_settle > 0:
+                await asyncio.sleep(self.command_settle)  # still holding the session
+        return ReincludeResult(already, frozenset(done), refused)
+
+    def _bypass_command(
+        self, model: PanelModel, item: BypassZone, *, bypass: bool
+    ) -> Command:
+        return bypass_zone(
+            self._pin, item.slot, model, bypass=bypass, second_zone=item.second_zone
+        )
+
+    async def _send_after(
+        self,
+        session: Session,
+        model: PanelModel,
+        command: Command,
+        decision: bool | BypassFirst,
+    ) -> CommandResult:
+        """Send a command, bypassing zones first if the decision says so.
+
+        A bypass refused or a failure (a refusal, an error) includes again
+        the zones bypassed until then, then the failure stands.
+        """
+        if not isinstance(decision, BypassFirst):
             return await self._send(session, command)
+        bypassed: list[BypassZone] = []
+        try:
+            for item in decision.zones:
+                result = await self._send(
+                    session,
+                    self._bypass_command(model, item, bypass=True),
+                    settle=False,
+                )
+                if not result.ok:
+                    await self._include_again(session, model, bypassed, decision)
+                    return result
+                bypassed.append(item)
+                decision.bypassed(item.zone)
+            result = await self._send(session, command)
+        except Exception:
+            await self._include_again(session, model, bypassed, decision)
+            raise
+        if not result.ok:
+            await self._include_again(session, model, bypassed, decision)
+        return result
+
+    async def _include_again(
+        self,
+        session: Session,
+        model: PanelModel,
+        bypassed: list[BypassZone],
+        decision: BypassFirst,
+    ) -> None:
+        """Best effort: include zones again after a failed command."""
+        for item in reversed(bypassed):
+            try:
+                result = await self._send(
+                    session,
+                    self._bypass_command(model, item, bypass=False),
+                    settle=False,
+                )
+            except (*PANEL_ERRORS, ProgrammingModeError) as err:
+                _LOGGER.warning("Zone %s not included again: %s", item.zone + 1, err)
+                continue
+            if result.ok:
+                decision.included(item.zone)
+            else:
+                _LOGGER.warning(
+                    "Zone %s not included again: %s", item.zone + 1, result.reason
+                )
 
     async def _command(self, build) -> CommandResult:
         async with self.transport.session(Priority.COMMAND) as session:
@@ -1473,12 +1630,15 @@ class SmartLivingPanel:
             command: Command = build(model)
             return await self._send(session, command)
 
-    async def _send(self, session: Session, command: Command) -> CommandResult:
+    async def _send(
+        self, session: Session, command: Command, *, settle: bool = True
+    ) -> CommandResult:
         """Send a command unless the panel is in programming mode.
 
         The state flags are read again after the command: if programming
         began meanwhile, the panel may have ignored it, and its result
-        cannot be trusted.
+        cannot be trusted. Without settle, no pause follows an accepted
+        command (one followed by another in the same session).
         """
         await self._check_not_programming(session)
         result = await session.command(command)
@@ -1488,7 +1648,7 @@ class SmartLivingPanel:
             self.pin_refused = True
             self.pin_refusals += 1
         await self._check_not_programming(session, sent=True)
-        if result.ok and self.command_settle > 0:
+        if result.ok and settle and self.command_settle > 0:
             await asyncio.sleep(self.command_settle)  # still holding the session
         return result
 

@@ -434,29 +434,113 @@ class PanelState:
         )
 
     def not_ready_zones(self, selector: int, length: int) -> bytes:
-        """Reply of RAM 0x1FF9: zones that would stop a scenario or an area arming."""
+        """Reply of RAM 0x1FF9: zones that would stop a scenario or an area arming.
+
+        Bit 7 set: the scenario of bits 0-4 in its programmed modes; clear:
+        the 0-based area of bits 0-4 in the mode of bits 5-6 (total, partial,
+        instant). Each zone is judged as the panel does (see _zone_blocks);
+        extra_not_ready adds zones of an area being armed, forced_ready
+        leaves zones out, whatever their state.
+        """
+        index = selector & 0x1F
         if selector & 0x80:
-            record = self.scenario_records[selector & 0x7F]
-            areas = [
-                area
-                for area, action in self._scenario_actions(record).items()
-                if action in (c.MODE_AWAY, c.MODE_STAY, c.MODE_INSTANT)
-            ]
-        else:  # one area, 0-based, in the mode of bits 5-6 (not used here)
-            areas = [(selector & 0x1F) + 1]
+            target = self._scenario_actions(self.scenario_records[index])
+        else:
+            target = {index + 1: ((selector >> 5) & 3) + 1}
+        armed = {
+            area
+            for area, mode in target.items()
+            if mode in (c.MODE_AWAY, c.MODE_STAY, c.MODE_INSTANT)
+        }
         bits = [
             zone not in self.forced_ready
-            and any(
-                self._zone_open_in_area(zone, area)
+            and (
+                self._zone_blocks(zone, target)
                 or (
                     zone in self.extra_not_ready
-                    and bool(self.zone_areas[zone] >> (area - 1) & 1)
+                    and any(self.zone_areas[zone] >> (area - 1) & 1 for area in armed)
                 )
-                for area in areas
             )
             for zone in range(self.layout.zones)
         ]
         return _bitmap(bits, length)
+
+    def _zone_record(self, zone: int) -> bytes:
+        """A zone's record as the EEPROM holds it (see eeprom_image)."""
+        options = self.zone_options.get(zone, (0, 0))
+        built = self.zone_areas[zone].to_bytes(2, "little") + bytes((0, *options))
+        return self.zone_records.get(zone, built)
+
+    def _is_zone(self, zone: int) -> bool:
+        """A zone of an input, input/output or double terminal; the second
+        zone of a terminal only for a double one."""
+        terminals = self.layout.terminals
+        if zone >= terminals:
+            return self.terminal_types[zone - terminals] == c.TERMINAL_DOUBLE
+        return self.terminal_types[zone] in (
+            c.TERMINAL_INPUT,
+            c.TERMINAL_IN_OUT,
+            c.TERMINAL_DOUBLE,
+        )
+
+    def _zone_blocks(self, zone: int, target: dict[int, int]) -> bool:
+        """Whether the not-ready reply lists a zone for target (area -> mode).
+
+        In steps: the zone must count at all (a type that can stop arming,
+        not at rest, included, not in test, a zone terminal, not
+        autobypass); then the areas the target changes; then its kind.
+        """
+        record = self._zone_record(zone)
+        mask = int.from_bytes(record[0:2], "little")
+        zone_type, options, options2 = record[2], record[3], record[4]
+        no_arming_if_not_ready = bool(options2 & 0x02)
+        interior = bool(options & 0x01)
+        if not mask or options & 0x02:  # no areas, or autobypass
+            return False
+        if zone_type >= 6 or (zone_type in (4, 5) and not no_arming_if_not_ready):
+            return False
+        if (
+            self.zone_states[zone] == c.ZONE_REST
+            or not self.zone_included[zone]
+            or options & 0x10  # test
+            or not self._is_zone(zone)
+        ):
+            return False
+        viewable = False
+        if no_arming_if_not_ready:
+            kind = "always"
+        elif zone_type in (1, 3):  # delayed, route
+            kind = "entry_exit"
+        else:
+            viewable = zone_type == 2
+            kind = "interior" if interior else "always"
+        arming_modes = (c.MODE_AWAY, c.MODE_STAY, c.MODE_INSTANT)
+        changing = {
+            area: mode
+            for area, mode in target.items()
+            if mode and mode != self.area_modes[area - 1]
+        }
+        zone_areas = [a for a in range(1, self.layout.areas + 1) if mask >> (a - 1) & 1]
+        if any(changing.get(area) == c.MODE_DISARMED for area in zone_areas):
+            return False
+        if not any(changing.get(area) in arming_modes for area in zone_areas):
+            return False
+        if not all(
+            changing.get(area) in arming_modes
+            or self.area_modes[area - 1] in arming_modes
+            for area in zone_areas
+        ):
+            return False
+        partial = any(
+            mode in (c.MODE_STAY, c.MODE_INSTANT) for mode in changing.values()
+        )
+        if kind == "interior" and partial:
+            return False
+        if kind != "entry_exit" and not viewable:
+            return True
+        if any(changing.get(area) == c.MODE_INSTANT for area in zone_areas):
+            return not (zone_type == 3 and interior)
+        return viewable
 
     def active_scenario_for(self, area_mask: int) -> int:
         """Reply of RAM 0x1FFB: scenario matching the current state of the areas."""

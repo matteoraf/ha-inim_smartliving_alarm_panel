@@ -76,6 +76,13 @@ The panel stamps its events with its own clock. From the times of the events it 
 
 Versions before 0.4 created zone entities for terminals that are not zones on the panel (unused or output terminals). Scenario buttons and outputs are no longer created once your user code may not use them: a scenario that changes areas, none of them the code's, or an output the code may no longer switch. These entities are no longer updated. Open the repair and click **Submit** to remove them from Home Assistant: the repair lists them first. Automations, scripts and dashboards that use them will no longer find them. Nothing is sent to the panel. You can also delete them yourself in **Settings** → **Devices & services** → **Entities**; the repair goes away when none is left.
 
+### Zones still bypassed after disarming { #repair-zones-still-bypassed }
+
+Zones bypassed by [*Arm with bypass*](actions-events.md#arm-with-bypass) are included again when one of their areas is disarmed. When the panel refuses that (for example because the user code of your PIN has changed), the zones stay bypassed and the repair lists them.
+
+*   **What to do:** include them with their bypass switches (*Zone N included*), or from a keypad.
+*   **When it goes away:** once they are included, whoever includes them. Home Assistant also tries again the next time one of their areas is disarmed.
+
 ### Panel not supported { #repair-unsupported-panel }
 
 A panel without a memory layout of its own (firmware 5.0x, another model) that was set up with an earlier version keeps running with the SmartLiving 1050's layout: see [Known limitations](limitations.md#known-limitations). Please report it on GitHub with the model and firmware.

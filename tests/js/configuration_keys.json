@@ -143,7 +143,8 @@
   "unsupported_panel",
   "configuration_changed",
   "panel_clock",
-  "leftover_entities"
+  "leftover_entities",
+  "zones_still_bypassed"
  ],
  "deviceClass": [
   "battery",
