@@ -8,9 +8,9 @@ Home Assistant Integration for Inim SmartLiving Alarm Systems
 
 This custom integration allows you to connect Home Assistant with Inim SmartLiving series alarm control panels that are equipped with a SmartLAN/SI or SmartLAN/G network interface. It enables monitoring and control of your alarm system directly from Home Assistant.
 
-**Documentation: <https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/>**
+**Documentation: <https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/0.5/>**
 
-**Documentazione in italiano: <https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/it/dev/>**
+**Documentazione in italiano: <https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/it/0.5/>**
 
 At a glance
 -----------
@@ -31,7 +31,7 @@ At a glance
 
 *   Local connection through a SmartLAN/SI board, or a SmartLAN/G board.
 
-*   Supported panels: SmartLiving 1050, 10100, 515 and 505; see [Installation](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/installation/#requirements) for which are tested and the firmware needed.
+*   Supported panels: SmartLiving 1050, 10100, 515 and 505; see [Installation](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/0.5/installation/#requirements) for which are tested and the firmware needed.
 
 Installation
 ------------
@@ -68,48 +68,48 @@ The button opens this repository in your Home Assistant: in the Marketplace on 2
     
 <!-- ha-marketplace:exclude-end -->
 
-Previews and betas are published as GitHub pre-releases: see [Preview versions](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/installation/#preview-versions).
+Previews and betas are published as GitHub pre-releases: see [Preview versions](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/0.5/installation/#preview-versions).
 
 Documentation
 -------------
 
-*   [Installation](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/installation/): requirements, supported panels, installing, preview versions.
+*   [Installation](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/0.5/installation/): requirements, supported panels, installing, preview versions.
 
-*   [Setup](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/setup/): adding a panel, changing its connection details, re-reading its configuration.
+*   [Setup](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/0.5/setup/): adding a panel, changing its connection details, re-reading its configuration.
 
-*   [Options](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/options/)
+*   [Options](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/0.5/options/)
 
-*   [Entities](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/entities/)
+*   [Entities](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/0.5/entities/)
 
-*   [Actions and events](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/actions-events/)
+*   [Actions and events](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/0.5/actions-events/)
 
-*   [Troubleshooting](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/troubleshooting/)
+*   [Troubleshooting](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/0.5/troubleshooting/)
 
-*   [System report](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/system-report/)
+*   [System report](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/0.5/system-report/)
 
-*   [Upgrading](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/upgrading/)
+*   [Upgrading](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/0.5/upgrading/)
 
-*   [Known limitations](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/limitations/)
+*   [Known limitations](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/0.5/limitations/)
 
 Upgrading from 0.4
 ------------------
 
-Take a Home Assistant backup before you update: to go back to 0.4, you restore it. Then see [Upgrading](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/upgrading/#from-04).
+Take a Home Assistant backup before you update: to go back to 0.4, you restore it. Then see [Upgrading](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/0.5/upgrading/#from-04).
 
 Upgrading from 0.3.x
 --------------------
 
-See [Upgrading](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/upgrading/#from-03x).
+See [Upgrading](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/0.5/upgrading/#from-03x).
 
 Sharing a system report
 -----------------------
 
-See [System report](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/system-report/).
+See [System report](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/0.5/system-report/).
 
 Troubleshooting
 ---------------
 
-See [Troubleshooting](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/troubleshooting/).
+See [Troubleshooting](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/0.5/troubleshooting/).
 
 Contributing
 ------------
