@@ -45,10 +45,10 @@ type: custom:inim-smartliving-zones-card
 area: 1
 ```
 
-Le zone di un'area (o quelle che elenchi con `zones`), ognuna con il suo stato e quando è cambiato l'ultima volta, e una spunta *Inclusa*: toglila per escludere la zona, rimettila per includerla di nuovo. Le zone aperte sono nel colore di avviso, quelle in manomissione o con una memoria allarmi nel colore di errore. La spunta è grigia per una zona che la centrale non può escludere, e per una che non è in nessuna delle aree del tuo codice utente.
+Le zone di un'area (o quelle che elenchi con `zones`), ognuna con il suo stato e quando è cambiato l'ultima volta, e una spunta *Inclusa*: toglila per escludere la zona, rimettila per includerla di nuovo. Le zone aperte sono nel colore di avviso, quelle in manomissione o con una memoria allarmi nel colore di errore. La spunta è grigia per una zona che la centrale non può escludere, e per una che non è in nessuna delle aree del tuo codice utente. Quando la scheda è abbastanza larga, le zone sono su due colonne, dall'alto in basso e poi nella seconda colonna; su un telefono o in una sezione stretta, su una.
 
-![La scheda delle zone](images/cards-zones-light.webp#only-light){ width="400" }
-![La scheda delle zone](images/cards-zones-dark.webp#only-dark){ width="400" }
+![La scheda delle zone](images/cards-zones-light.webp#only-light){ width="800" }
+![La scheda delle zone](images/cards-zones-dark.webp#only-dark){ width="800" }
 
 ## La scheda degli eventi { #events-card }
 

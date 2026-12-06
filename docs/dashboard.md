@@ -14,7 +14,7 @@ Each panel has its own view, in sections:
 | At the top | the supply voltage, with its name |
 | Panel | the [panel card](alarm-cards.md#panel-card), across the whole width: the panel's state, a button for each scenario marked *Active* or *Not ready*, the zones not ready, the faults, the bypassed zones, *Stop sirens and reset alarms* and *Clear call queue*, and *Custom scenario* |
 | Areas | an [area card](alarm-cards.md#area-card) for each imported area: its state, its alarm, tamper and alarm memory while they are on, and a button for each mode |
-| Zones | the imported zones grouped by area, in [zones cards](alarm-cards.md#zones-card): each zone with its state, when it last changed, and its *Included* tick: untick it to bypass the zone, tick it to include it again |
+| Zones | the imported zones grouped by area, in [zones cards](alarm-cards.md#zones-card), two columns wide on a large screen: each zone with its state, when it last changed, and its *Included* tick: untick it to bypass the zone, tick it to include it again |
 | Outputs and climate | the imported outputs, switched with a tap (dimmers with a brightness slider), and the thermostats of the keypads you selected, with their temperature |
 | Panel events | the [events card](alarm-cards.md#events-card), across the whole width: the [event log](entities.md#sensors) by day, 10 to a page, with filters, and every detail of an event when you select it |
 

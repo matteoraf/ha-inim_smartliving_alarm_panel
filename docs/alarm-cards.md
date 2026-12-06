@@ -45,10 +45,10 @@ type: custom:inim-smartliving-zones-card
 area: 1
 ```
 
-The zones of an area (or those you list with `zones`), each with its state and when it last changed, and an *Included* tick: untick it to bypass the zone, tick it to include it again. Open zones are in the warning colour, zones in tamper or with an alarm memory in the error colour. The tick is greyed out for a zone the panel may not bypass, and for one in none of your user code's areas.
+The zones of an area (or those you list with `zones`), each with its state and when it last changed, and an *Included* tick: untick it to bypass the zone, tick it to include it again. Open zones are in the warning colour, zones in tamper or with an alarm memory in the error colour. The tick is greyed out for a zone the panel may not bypass, and for one in none of your user code's areas. When the card is wide enough, the zones are in two columns, top to bottom and then on in the second column; on a phone or in a narrow section, in one.
 
-![The zones card](images/cards-zones-light.webp#only-light){ width="400" }
-![The zones card](images/cards-zones-dark.webp#only-dark){ width="400" }
+![The zones card](images/cards-zones-light.webp#only-light){ width="800" }
+![The zones card](images/cards-zones-dark.webp#only-dark){ width="800" }
 
 ## The events card { #events-card }
 

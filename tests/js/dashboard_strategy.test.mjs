@@ -194,23 +194,29 @@ test("areas: an area card per area", async () => {
   ]);
 });
 
-test("zones: a zones card per group, named after its area", async () => {
+test("zones: a zones card per group, named after its area, two columns wide", async () => {
   const [view] = (await generateDashboard({}, fakeHass({ panels: [homePanel()] }))).views;
-  const cards = sectionByHeading(view, "Zones").cards.slice(1);
+  const section = sectionByHeading(view, "Zones");
+  // Two columns of the view, so that a card shows its zones in two columns;
+  // a narrower section after it fills the gap before it
+  assert.equal(section.column_span, 2);
+  assert.equal(view.dense_section_placement, true);
+  assert.equal(sectionByHeading(view, "Areas").column_span, undefined);
+  const cards = section.cards.slice(1);
   assert.deepEqual(cards, [
     {
       type: ZONES_CARD,
       entry_id: "entry1",
       zones: [1, 2],
       title: "Ground floor",
-      grid_options: { columns: 12 },
+      grid_options: { columns: "full" },
     },
     {
       type: ZONES_CARD,
       entry_id: "entry1",
       zones: [9],
       title: "Other zones",
-      grid_options: { columns: 12 },
+      grid_options: { columns: "full" },
     },
   ]);
 });

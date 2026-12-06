@@ -137,23 +137,28 @@ function areasSection(panel, t) {
   ];
 }
 
-// One zones card per group of zones, named after its area
+// One zones card per group of zones, named after its area; two columns of
+// the view wide, so that the cards show their zones in two columns
 function zonesSection(panel, t) {
   const groups = panel.zone_groups || [];
   if (!groups.length) return null;
-  return [
-    heading(t.zones, "mdi:motion-sensor"),
-    ...groups.map((group) => ({
-      type: CARD.zones,
-      entry_id: panel.entry_id,
-      zones: group.zones.map((zone) => zone.number),
-      title:
-        group.area === null || group.area === undefined
-          ? t.otherZones
-          : areaName({ number: group.area, label: group.label }, t),
-      grid_options: { columns: 12 },
-    })),
-  ];
+  return {
+    column_span: 2,
+    cards: [
+      heading(t.zones, "mdi:motion-sensor"),
+      ...groups.map((group) => ({
+        type: CARD.zones,
+        entry_id: panel.entry_id,
+        zones: group.zones.map((zone) => zone.number),
+        title:
+          group.area === null || group.area === undefined
+            ? t.otherZones
+            : areaName({ number: group.area, label: group.label }, t),
+        // The whole width of the section, both of its columns
+        grid_options: { columns: "full" },
+      })),
+    ],
+  };
 }
 
 function outputsSection(panel, t, named) {
@@ -238,6 +243,9 @@ export function panelView(panel, hass, t, path) {
     path,
     type: "sections",
     max_columns: 4,
+    // A narrower section after a wider one fills the gap before it (the
+    // outputs next to the areas when the zones take a row of their own)
+    dense_section_placement: true,
     sections,
   };
   const viewBadges = badges(panel, named);

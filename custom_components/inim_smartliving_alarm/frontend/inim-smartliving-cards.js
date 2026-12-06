@@ -768,6 +768,17 @@ export function zonesOfCard(panel, config) {
   );
 }
 
+// The width from which the zones card shows its zones in two columns: two
+// rows of about 290 px side by side
+export const TWO_COLUMNS_FROM = 600;
+
+/** How many rows the first of two columns of zones takes: the zones are
+ * listed top to bottom, then on in the second column, so a group keeps its
+ * order (5 zones: 3 in the first column, 2 in the second). */
+export function zoneColumnRows(count) {
+  return Math.max(1, Math.ceil(count / 2));
+}
+
 /** How a zone is now: tone ("", "warn", "bad"), state text and whether
  * it is open or bypassed. formatState(stateObj) gives Home Assistant's
  * text of a state. */
@@ -1223,6 +1234,17 @@ const PANEL_STYLE = `
   .primary { border: 0; border-radius: 10px; padding: 0 16px; min-height: 40px; font-size: 14px; font-weight: 500;
     cursor: pointer; background: var(--primary-color); color: var(--text-primary-color, #fff); }
   .primary:disabled { opacity: .45; cursor: default; }
+`;
+
+// One column; two from the card's own width on (not the window's): top to
+// bottom, then the second column
+const ZONES_STYLE = `
+  .zwrap { container: zones / inline-size; }
+  .zones { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 24px; }
+  @container zones (min-width: ${TWO_COLUMNS_FROM}px) {
+    .zones { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), auto);
+      grid-auto-flow: column; }
+  }
 `;
 
 const EVENTS_STYLE = `
@@ -1963,6 +1985,7 @@ function defineElements() {
 
   class InimSmartLivingZonesCard extends BaseCard {
     static kind = "zones";
+    static style = ZONES_STYLE;
 
     static getConfigElement() {
       return editorFor("zones");
@@ -2024,7 +2047,9 @@ function defineElements() {
       const count = [zones.length === 1 ? t.oneZone : fill(t.zoneCount, { count: zones.length })]
         .concat(open ? [fill(t.openCount, { count: open })] : [])
         .join(" · ");
-      return `<div class="row sub"><span class="grow name">${escape(title)}</span><span>${escape(count)}</span></div>${rows}`;
+      return `<div class="row sub"><span class="grow name">${escape(title)}</span><span>${escape(
+        count
+      )}</span></div><div class="zwrap"><div class="zones" style="--rows: ${zoneColumnRows(zones.length)}">${rows}</div></div>`;
     }
   }
 

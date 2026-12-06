@@ -28,6 +28,8 @@ import {
   serviceCall,
   texts,
   timeOptions,
+  TWO_COLUMNS_FROM,
+  zoneColumnRows,
   zoneLastChanged,
   zoneStatus,
   zonesOfCard,
@@ -358,6 +360,14 @@ test("a zones card's zones: by number, or every listed zone of an area", () => {
   assert.deepEqual(zonesOfCard(panel, { area: 1 }).map((zone) => zone.number), [1, 3, 12, 20]);
   assert.deepEqual(zonesOfCard(panel, { area: 2 }).map((zone) => zone.number), [7, 20]);
   assert.deepEqual(zonesOfCard(panel, { zones: [7, 99, 1] }).map((zone) => zone.number), [7, 1]);
+});
+
+test("two columns of zones: top to bottom, then the second column", () => {
+  // The first column takes the extra zone of an odd count
+  assert.deepEqual([1, 2, 3, 5, 6, 13].map(zoneColumnRows), [1, 1, 2, 3, 3, 7]);
+  assert.equal(zoneColumnRows(0), 1);
+  // Two rows of zones need about 600 px of the card's own width
+  assert.equal(TWO_COLUMNS_FROM, 600);
 });
 
 test("a zone's state: open in the warning colour, tamper and alarm memory in the error colour", () => {

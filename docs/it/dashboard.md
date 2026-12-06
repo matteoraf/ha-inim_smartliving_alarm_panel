@@ -14,7 +14,7 @@ Ogni centrale ha una sua vista, divisa in sezioni:
 | In alto | la tensione di alimentazione, con il suo nome |
 | Centrale | la [scheda della centrale](alarm-cards.md#panel-card), su tutta la larghezza: lo stato della centrale, un pulsante per ogni scenario segnato *Attivo* o *Non pronto*, le zone non pronte, i guasti, le zone escluse, *Stop sirene e reset allarmi* e *Cancella coda telefonica*, e *Scenario personalizzato* |
 | Aree | una [scheda dell'area](alarm-cards.md#area-card) per ogni area importata: il suo stato, allarme, manomissione e memoria allarmi mentre sono attivi, e un pulsante per ogni modo |
-| Zone | le zone importate raggruppate per area, in [schede delle zone](alarm-cards.md#zones-card): ogni zona con il suo stato, quando è cambiato l'ultima volta, e la sua spunta *Inclusa*: toglila per escludere la zona, rimettila per includerla di nuovo |
+| Zone | le zone importate raggruppate per area, in [schede delle zone](alarm-cards.md#zones-card), su due colonne su uno schermo grande: ogni zona con il suo stato, quando è cambiato l'ultima volta, e la sua spunta *Inclusa*: toglila per escludere la zona, rimettila per includerla di nuovo |
 | Uscite e clima | le uscite importate, comandate con un tocco (i dimmer con un cursore della luminosità), e i termostati delle tastiere che hai selezionato, con la loro temperatura |
 | Eventi della centrale | la [scheda degli eventi](alarm-cards.md#events-card), su tutta la larghezza: il [registro eventi](entities.md#sensors) per giorno, 10 per pagina, con i filtri, e ogni dettaglio di un evento quando lo selezioni |
 
