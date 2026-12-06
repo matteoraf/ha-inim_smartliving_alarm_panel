@@ -706,6 +706,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-dashboard-did-not-load" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        La plancia non si è caricata
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#after-the-panels-programming-was-changed" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1031,6 +1042,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-dashboard-did-not-load" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        La plancia non si è caricata
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#after-the-panels-programming-was-changed" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1164,6 +1186,10 @@
 <tr>
 <td>Entità non disponibili per un po' dopo una modifica alla programmazione della centrale</td>
 <td>Vedi <a href="#after-the-panels-programming-was-changed">Dopo una modifica alla programmazione della centrale</a>.</td>
+</tr>
+<tr>
+<td>La plancia dice <em>Timeout waiting for strategy element … to be registered</em></td>
+<td>Ricarica la pagina: vedi <a href="#the-dashboard-did-not-load">La plancia non si è caricata</a>.</td>
 </tr>
 <tr>
 <td>Segnalare un problema</td>
@@ -1329,6 +1355,8 @@
 <li>Qualcuno sta programmando la centrale da una tastiera, oppure la centrale sta ricaricando la sua configurazione. I comandi funzionano di nuovo al termine della programmazione; il sensore <em>Modalità programmazione</em> mostra quando.</li>
 <li>La programmazione dal software dell'installatore su un PC non blocca i comandi. Per collegare il software dell'installatore attraverso la tua rete, attiva prima la <a href="../options/#slow-polling-mode">modalità aggiornamento lento</a>.</li>
 </ul>
+<h3 id="the-dashboard-did-not-load">La plancia non si è caricata<a class="headerlink" href="#the-dashboard-did-not-load" title="Permanent link">&para;</a></h3>
+<p>La plancia mostra <em>Error loading the dashboard strategy: Error: Timeout waiting for strategy element ll-strategy-dashboard-inim-smartliving to be registered</em> (Home Assistant mostra questo messaggio in inglese). La pagina è stata aperta mentre Home Assistant si stava ancora avviando, prima che l'integrazione fosse pronta, quindi il browser non ha ricevuto la plancia. Ricarica la pagina quando Home Assistant ha finito di avviarsi. Un tablet a parete o l'app per smartphone possono ricaricare la pagina da soli durante un riavvio e mostrare questo messaggio: ricaricala di nuovo dopo il riavvio.</p>
 <h3 id="after-the-panels-programming-was-changed">Dopo una modifica alla programmazione della centrale<a class="headerlink" href="#after-the-panels-programming-was-changed" title="Permanent link">&para;</a></h3>
 <p>Dopo una modifica alla sua programmazione, fatta con il software dell'installatore o da una tastiera, la centrale può smettere di rispondere per un breve periodo. Nel frattempo Home Assistant mostra le entità come non disponibili, e di nuovo come al solito quando la centrale risponde. Quando la centrale non ha risposto per un po', il log dice per quanto tempo.</p>
 <p>L'integrazione controlla poi se la programmazione della centrale corrisponde ancora alla configurazione letta, e una riparazione dice cosa è cambiato (vedi <a href="#repair-configuration-changed">La programmazione della centrale è cambiata</a>). Per prendere subito nuovi nomi, zone o scenari, usa <strong>Rileggi la configurazione della centrale</strong> (vedi <a href="../setup/#re-reading-the-panel-configuration">Configurazione</a>).</p>
