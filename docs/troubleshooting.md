@@ -16,6 +16,7 @@ Start with the table: find your problem, then follow the link for the details.
 | Entities are missing, too many, or not updating | See [Entities missing or not updating](#entities-missing-or-not-updating). |
 | The Inim app or the installer software cannot connect locally | Turn on slow polling mode: see [The Inim app](#the-inim-app-cannot-connect-locally). |
 | Entities unavailable for a while after the panel's programming was changed | See [After the panel's programming was changed](#after-the-panels-programming-was-changed). |
+| The dashboard says *Timeout waiting for strategy element … to be registered* | Reload the page: see [The dashboard did not load](#the-dashboard-did-not-load). |
 | Reporting a problem | Attach a [system report](system-report.md) to the GitHub issue, and if you can a [debug log](#debug-log). |
 
 ## When the panel refuses a command { #when-the-panel-refuses-a-command }
@@ -134,6 +135,10 @@ Turn on **Slow polling mode** on the panel's device page (see [Slow polling mode
 
 *   Someone is programming the panel from a keypad, or the panel is reloading its configuration. Commands work again when programming has ended; the *Programming mode* sensor shows when.
 *   Programming from the installer software on a PC does not block commands. To connect the installer software over your network, turn on [slow polling mode](options.md#slow-polling-mode) first.
+
+### The dashboard did not load { #the-dashboard-did-not-load }
+
+The dashboard shows *Error loading the dashboard strategy: Error: Timeout waiting for strategy element ll-strategy-dashboard-inim-smartliving to be registered*. The page was opened while Home Assistant was still starting, before the integration was set up, so the browser did not get the dashboard. Reload the page once Home Assistant has started. A wall tablet or the companion app can reload the page by itself during a restart and then show this message: reload it again after the restart.
 
 ### After the panel's programming was changed { #after-the-panels-programming-was-changed }
 

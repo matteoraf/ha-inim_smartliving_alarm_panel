@@ -16,6 +16,7 @@ Parti dalla tabella: trova il tuo problema, poi segui il collegamento per i dett
 | Entità mancanti, in eccesso o non aggiornate | Vedi [Entità mancanti o non aggiornate](#entities-missing-or-not-updating). |
 | L'app Inim o il software dell'installatore non riescono a collegarsi in locale | Attiva la modalità aggiornamento lento: vedi [L'app Inim](#the-inim-app-cannot-connect-locally). |
 | Entità non disponibili per un po' dopo una modifica alla programmazione della centrale | Vedi [Dopo una modifica alla programmazione della centrale](#after-the-panels-programming-was-changed). |
+| La plancia dice *Timeout waiting for strategy element … to be registered* | Ricarica la pagina: vedi [La plancia non si è caricata](#the-dashboard-did-not-load). |
 | Segnalare un problema | Allega un [report di sistema](system-report.md) alla issue su GitHub e, se puoi, un [log di debug](#debug-log). |
 
 ## Quando la centrale rifiuta un comando { #when-the-panel-refuses-a-command }
@@ -134,6 +135,10 @@ Attiva **Modalità aggiornamento lento** nella pagina del dispositivo della cent
 
 *   Qualcuno sta programmando la centrale da una tastiera, oppure la centrale sta ricaricando la sua configurazione. I comandi funzionano di nuovo al termine della programmazione; il sensore *Modalità programmazione* mostra quando.
 *   La programmazione dal software dell'installatore su un PC non blocca i comandi. Per collegare il software dell'installatore attraverso la tua rete, attiva prima la [modalità aggiornamento lento](options.md#slow-polling-mode).
+
+### La plancia non si è caricata { #the-dashboard-did-not-load }
+
+La plancia mostra *Error loading the dashboard strategy: Error: Timeout waiting for strategy element ll-strategy-dashboard-inim-smartliving to be registered* (Home Assistant mostra questo messaggio in inglese). La pagina è stata aperta mentre Home Assistant si stava ancora avviando, prima che l'integrazione fosse pronta, quindi il browser non ha ricevuto la plancia. Ricarica la pagina quando Home Assistant ha finito di avviarsi. Un tablet a parete o l'app per smartphone possono ricaricare la pagina da soli durante un riavvio e mostrare questo messaggio: ricaricala di nuovo dopo il riavvio.
 
 ### Dopo una modifica alla programmazione della centrale { #after-the-panels-programming-was-changed }
 
