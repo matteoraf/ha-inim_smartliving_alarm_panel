@@ -637,6 +637,56 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#from-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dalla 0.5
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Dalla 0.5">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#before-you-update-from-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prima di aggiornare
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#after-you-update-from-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dopo l'aggiornamento
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-changed-from-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cosa è cambiato
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#from-04" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -903,6 +953,56 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#from-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dalla 0.5
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Dalla 0.5">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#before-you-update-from-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prima di aggiornare
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#after-you-update-from-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dopo l'aggiornamento
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-changed-from-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cosa è cambiato
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#from-04" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1125,8 +1225,56 @@
 
 
 <h1 id="upgrading">Aggiornare la versione<a class="headerlink" href="#upgrading" title="Permanent link">&para;</a></h1>
+<h2 id="from-05">Dalla 0.5<a class="headerlink" href="#from-05" title="Permanent link">&para;</a></h2>
+<p>Questa versione aggiunge una plancia che si costruisce da sola, quattro schede di allarme, una pagina della configurazione e <em>Inserisci con esclusione</em>. La tua voce di configurazione, gli ID delle entità e le opzioni restano come sono. Se arrivi dalla 0.4, leggi anche <a href="#from-04">Dalla 0.4</a>.</p>
+<h3 id="before-you-update-from-05">Prima di aggiornare<a class="headerlink" href="#before-you-update-from-05" title="Permanent link">&para;</a></h3>
+<ol>
+<li><strong>Fai un backup di Home Assistant</strong> (<strong>Impostazioni</strong> → <strong>Sistema</strong> → <strong>Backup</strong>), soprattutto per un'anteprima o una beta (vedi <a href="../installation/#preview-versions">Versioni di anteprima</a>). Per tornare alla 0.5 non serve ripristinarlo: la voce di configurazione mantiene lo stesso formato (versione 2.2). Vedi <em>Tornare alla 0.5</em> nei dettagli qui sotto.</li>
+</ol>
+<h3 id="after-you-update-from-05">Dopo l'aggiornamento<a class="headerlink" href="#after-you-update-from-05" title="Permanent link">&para;</a></h3>
+<ol>
+<li><strong>Ricarica la pagina nel browser</strong> dopo il riavvio di Home Assistant: il browser riceve la plancia e le schede di allarme quando carica Home Assistant.</li>
+<li><strong>Aggiungi la plancia</strong>, se vuoi (vedi <a href="../dashboard/#adding-the-dashboard">Aggiungere la plancia</a>).</li>
+</ol>
+<h3 id="what-changed-from-05">Cosa è cambiato<a class="headerlink" href="#what-changed-from-05" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Modifica</th>
+<th>Cosa fare</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Una plancia che si costruisce da sola da ciò che hai importato: la centrale e i suoi scenari, le aree, le zone, le uscite e i termostati, e gli eventi della centrale</td>
+<td>Nulla; se vuoi, aggiungila in <strong>Impostazioni</strong> → <strong>Plance</strong></td>
+</tr>
+<tr>
+<td>Una pagina <strong>Inim SmartLiving</strong> nella barra laterale, per gli amministratori, mostra la programmazione della centrale come l'integrazione l'ha letta</td>
+<td>Nulla</td>
+</tr>
+<tr>
+<td><em>Inserisci area</em> accetta una modalità per area (<code>area_modes</code>); <em>Inserisci area</em> e <em>Attiva scenario</em> possono escludere prima le zone non pronte (<code>bypass_not_ready</code>), e Home Assistant reinclude quelle zone quando una delle loro aree viene disinserita; l'evento <code>inim_smartliving_alarm_zones_not_ready</code> ha due nuovi valori di <code>action</code>, <code>armed_with_bypass</code> e <code>reincluded</code></td>
+<td>Nulla; <em>controlla le automazioni</em> se agiscono su qualsiasi <code>action</code> di quell'evento senza verificare quale</td>
+</tr>
+<tr>
+<td>Quattro schede di allarme sono incluse nell'integrazione (la centrale, un'area, le zone, gli eventi), e la plancia dell'integrazione è fatta con queste schede</td>
+<td>Nulla; se vuoi, aggiungile alle tue plance</td>
+</tr>
+</tbody>
+</table>
+<details class="note">
+<summary>Dettagli</summary>
+<ul>
+<li><strong>Una plancia che si costruisce da sola</strong> (<a href="../dashboard/">Plancia</a>): una vista per centrale, disposta in base a ciò che hai importato nelle opzioni, che segue le opzioni quando le cambi. Non viene aggiunta da sola: aggiungila in <strong>Impostazioni</strong> → <strong>Plance</strong> → <strong>Aggiungi plancia</strong>.</li>
+<li><strong>Una pagina della configurazione</strong> (<a href="../configuration-view/">Vista della configurazione</a>): aree, zone, scenari, uscite e dispositivi della centrale come l'integrazione li ha letti, con ciò che l'integrazione sa di loro. È nella barra laterale per gli amministratori, finché almeno una centrale è configurata; mostra soltanto, e quando la apri non viene letto nulla dalla centrale.</li>
+<li><strong>Una modalità per area, e l'inserimento con esclusione</strong> (<a href="../actions-events/#arming-areas-from-automations">Inserire aree dalle automazioni</a>, <a href="../actions-events/#arm-with-bypass">Inserire con esclusione</a>): <strong>Inserisci area</strong> accetta <code>area_modes</code>, una modalità per ogni area in un solo comando. <code>bypass_not_ready: true</code> in <strong>Inserisci area</strong> o <strong>Attiva scenario</strong> esclude le zone non pronte, poi inserisce; Home Assistant ricorda quelle zone, anche dopo un riavvio, e le reinclude appena una delle loro aree viene disinserita (<a href="../actions-events/#included-again-on-disarm">Reincluse al disinserimento</a>). L'evento <code>inim_smartliving_alarm_zones_not_ready</code> riporta entrambe le cose con due nuovi valori di <code>action</code>, <code>armed_with_bypass</code> e <code>reincluded</code>: <em>controlla le automazioni</em> se agiscono su quell'evento senza verificarne l'<code>action</code>.</li>
+<li><strong>Quattro schede di allarme</strong> (<a href="../alarm-cards/">Schede di allarme</a>): la centrale con i suoi scenari, un'area, le zone e gli eventi della centrale. Ogni comando dalle schede chiede prima conferma; prima di inserire, la domanda indica le zone non pronte, con <em>Inserisci comunque</em> e <em>Inserisci con esclusione</em>. La plancia è fatta con queste schede, e puoi aggiungerle alle tue plance.</li>
+<li><strong>Tornare alla 0.5</strong>: la 0.5 carica la stessa voce di configurazione, quindi puoi reinstallarla senza ripristinare il backup. Prima di farlo, disinserisci le aree inserite con <em>Inserisci con esclusione</em>, o includi tu le loro zone: la 0.5 non le reinclude al disinserimento, e restano escluse. La 0.5 non ha né la plancia né le schede di allarme: le plance che le usano mostrano un errore finché non aggiorni di nuovo o non le rimuovi. Le zone ancora da reincludere sono conservate nello spazio di archiviazione di Home Assistant, che la 0.5 lascia com'è; se in seguito aggiorni di nuovo, una zona trovata inclusa nel frattempo viene dimenticata, e una ancora esclusa viene reinclusa appena una delle sue aree risulta disinserita, anche subito dopo l'avvio.</li>
+</ul>
+</details>
 <h2 id="from-04">Dalla 0.4<a class="headerlink" href="#from-04" title="Permanent link">&para;</a></h2>
-<p>Questa versione conserva la configurazione della centrale in un nuovo formato. I tuoi ID delle entità e le opzioni restano come sono, e la voce di configurazione viene aggiornata automaticamente. Se arrivi dalla 0.4.0b1 o dalla 0.4.0b2, leggi anche <a href="#from-040b1-or-040b2">la sezione qui sotto</a>. Se arrivi dalla 0.5.0a1, sono nuove solo le entità evento della centrale.</p>
+<p>Questa versione conserva la configurazione della centrale in un nuovo formato. I tuoi ID delle entità e le opzioni restano come sono, e la voce di configurazione viene aggiornata automaticamente. Se arrivi dalla 0.4.0b1 o dalla 0.4.0b2, leggi anche <a href="#from-040b1-or-040b2">la sezione qui sotto</a>. Se arrivi dalla 0.5.0a1, sono nuove solo le entità evento della centrale. Se aggiorni a una versione successiva alla 0.5, leggi anche <a href="#from-05">Dalla 0.5</a>.</p>
 <h3 id="before-you-update">Prima di aggiornare<a class="headerlink" href="#before-you-update" title="Permanent link">&para;</a></h3>
 <ol>
 <li><strong>Fai un backup di Home Assistant</strong> (<strong>Impostazioni</strong> → <strong>Sistema</strong> → <strong>Backup</strong>). <strong>Per tornare alla 0.4, ripristina quel backup</strong>: la 0.4 non carica una voce di configurazione nel nuovo formato.</li>
@@ -1211,14 +1359,6 @@
 <tr>
 <td>Una lettura a cui la scheda non risponde viene inviata un'altra volta, su una nuova connessione, invece di rendere non disponibili tutte le entità per un momento; le letture aspettano la risposta 3 secondi invece di 5</td>
 <td>Nulla</td>
-</tr>
-<tr>
-<td><em>Inserisci area</em> accetta una modalità per area (<code>area_modes</code>); <em>Inserisci area</em> e <em>Attiva scenario</em> possono escludere prima le zone non pronte (<code>bypass_not_ready</code>), e Home Assistant reinclude quelle zone quando una delle loro aree viene disinserita; l'evento <code>inim_smartliving_alarm_zones_not_ready</code> ha due nuovi valori di <code>action</code>, <code>armed_with_bypass</code> e <code>reincluded</code></td>
-<td>Nulla; <em>controlla le automazioni</em> se agiscono su qualsiasi <code>action</code> di quell'evento senza verificare quale</td>
-</tr>
-<tr>
-<td>Quattro schede di allarme sono incluse nell'integrazione (la centrale, un'area, le zone, gli eventi), e la plancia dell'integrazione è fatta con queste schede</td>
-<td>Nulla; se vuoi, aggiungile alle tue plance</td>
 </tr>
 <tr>
 <td>Viene proposto solo quello che il tuo codice utente può fare: gli interruttori delle aree e delle zone fuori dal codice rifiutano il comando prima di inviare qualcosa, gli scenari che non cambiano nessuna delle sue aree non hanno il pulsante, e <em>Reset allarme</em> lascia come sono le aree fuori dal codice, senza errori; la configurazione della centrale viene riletta una volta</td>
@@ -1661,7 +1801,7 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.top", "navigation.footer", "toc.follow", "search.highlight", "search.suggest", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiato", "clipboard.copy": "Copia", "search.result.more.one": "1 altro in questa pagina", "search.result.more.other": "# altri in questa pagina", "search.result.none": "Nessun documento trovato", "search.result.one": "1 documento trovato", "search.result.other": "# documenti trovati", "search.result.placeholder": "Scrivi per iniziare a cercare", "search.result.term.missing": "Non presente", "select.version": "Seleziona la versione"}, "version": {"default": "^dev$", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.top", "navigation.footer", "toc.follow", "search.highlight", "search.suggest", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiato", "clipboard.copy": "Copia", "search.result.more.one": "1 altro in questa pagina", "search.result.more.other": "# altri in questa pagina", "search.result.none": "Nessun documento trovato", "search.result.one": "1 documento trovato", "search.result.other": "# documenti trovati", "search.result.placeholder": "Scrivi per iniziare a cercare", "search.result.term.missing": "Non presente", "select.version": "Seleziona la versione"}, "version": {"default": "^latest$", "provider": "mike"}}</script>
     
     
       <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
