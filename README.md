@@ -91,10 +91,15 @@ Documentation
 
 *   [Known limitations](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/limitations/)
 
+Upgrading from 0.5
+------------------
+
+Take a Home Assistant backup before you update. Then see [Upgrading](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/upgrading/#from-05).
+
 Upgrading from 0.4
 ------------------
 
-Take a Home Assistant backup before you update: to go back to 0.4, you restore it. Then see [Upgrading](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/upgrading/#from-04).
+Take a Home Assistant backup before you update: to go back to 0.4, you restore it. Then see [Upgrading](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/upgrading/#from-04), and [From 0.5](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/upgrading/#from-05) too.
 
 Upgrading from 0.3.x
 --------------------
