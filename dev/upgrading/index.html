@@ -637,6 +637,56 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#from-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        From 0.5
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="From 0.5">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#before-you-update-from-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Before you update
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#after-you-update-from-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        After you update
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-changed-from-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#from-04" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -903,6 +953,56 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#from-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        From 0.5
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="From 0.5">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#before-you-update-from-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Before you update
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#after-you-update-from-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        After you update
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-changed-from-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#from-04" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1125,8 +1225,56 @@
 
 
 <h1 id="upgrading">Upgrading<a class="headerlink" href="#upgrading" title="Permanent link">&para;</a></h1>
+<h2 id="from-05">From 0.5<a class="headerlink" href="#from-05" title="Permanent link">&para;</a></h2>
+<p>This version adds a dashboard that builds itself, four alarm cards, a configuration page and <em>Arm with bypass</em>. Your configuration entry, entity IDs and options stay as they are. Coming from 0.4, read also <a href="#from-04">From 0.4</a>.</p>
+<h3 id="before-you-update-from-05">Before you update<a class="headerlink" href="#before-you-update-from-05" title="Permanent link">&para;</a></h3>
+<ol>
+<li><strong>Take a Home Assistant backup</strong> (<strong>Settings</strong> → <strong>System</strong> → <strong>Backups</strong>), above all for a preview or a beta (see <a href="../installation/#preview-versions">Preview versions</a>). To go back to 0.5 you don't need to restore it: the configuration entry keeps the same format (version 2.2). See <em>Going back to 0.5</em> in the details below.</li>
+</ol>
+<h3 id="after-you-update-from-05">After you update<a class="headerlink" href="#after-you-update-from-05" title="Permanent link">&para;</a></h3>
+<ol>
+<li><strong>Refresh the page in your browser</strong> once Home Assistant has restarted: the browser gets the dashboard and the alarm cards when it loads Home Assistant.</li>
+<li><strong>Add the dashboard</strong> if you like (see <a href="../dashboard/#adding-the-dashboard">Adding the dashboard</a>).</li>
+</ol>
+<h3 id="what-changed-from-05">What changed<a class="headerlink" href="#what-changed-from-05" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Change</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A dashboard that builds itself from what you imported: the panel and its scenarios, the areas, zones, outputs and thermostats, and the panel's events</td>
+<td>Nothing; add it under <strong>Settings</strong> → <strong>Dashboards</strong> if you like</td>
+</tr>
+<tr>
+<td>An <strong>Inim SmartLiving</strong> page in the sidebar, for administrators, shows the panel's programming as the integration read it</td>
+<td>Nothing</td>
+</tr>
+<tr>
+<td><em>Arm area</em> takes a mode per area (<code>area_modes</code>); <em>Arm area</em> and <em>Activate scenario</em> can bypass the zones not ready first (<code>bypass_not_ready</code>), and Home Assistant includes those zones again when one of their areas is disarmed; the <code>inim_smartliving_alarm_zones_not_ready</code> event has two new <code>action</code> values, <code>armed_with_bypass</code> and <code>reincluded</code></td>
+<td>Nothing; <em>check your automations</em> if they act on any <code>action</code> of that event without testing which one</td>
+</tr>
+<tr>
+<td>Four alarm cards come with the integration (the panel, an area, zones, the events), and the integration's dashboard is built from them</td>
+<td>Nothing; add them to your own dashboards if you like</td>
+</tr>
+</tbody>
+</table>
+<details class="note">
+<summary>Details</summary>
+<ul>
+<li><strong>A dashboard that builds itself</strong> (<a href="../dashboard/">Dashboard</a>): a view per panel, laid out from what you imported in the options, which follows the options when you change them. It is not added by itself: add it under <strong>Settings</strong> → <strong>Dashboards</strong> → <strong>Add dashboard</strong>.</li>
+<li><strong>A configuration page</strong> (<a href="../configuration-view/">Configuration view</a>): the panel's areas, zones, scenarios, outputs and devices as the integration read them, with what the integration knows about them. It is in the sidebar for administrators, while at least one panel is set up; it only shows, and nothing is read from the panel when you open it.</li>
+<li><strong>A mode per area, and arming with bypass</strong> (<a href="../actions-events/#arming-areas-from-automations">Arming areas from automations</a>, <a href="../actions-events/#arm-with-bypass">Arm with bypass</a>): <strong>Arm area</strong> takes <code>area_modes</code>, a mode for each area in one command. <code>bypass_not_ready: true</code> on <strong>Arm area</strong> or <strong>Activate scenario</strong> bypasses the zones not ready, then arms; Home Assistant remembers those zones, also across a restart, and includes them again as soon as one of their areas is disarmed (<a href="../actions-events/#included-again-on-disarm">Included again on disarm</a>). The <code>inim_smartliving_alarm_zones_not_ready</code> event tells both with two new <code>action</code> values, <code>armed_with_bypass</code> and <code>reincluded</code>: <em>check your automations</em> if they act on that event without testing its <code>action</code>.</li>
+<li><strong>Four alarm cards</strong> (<a href="../alarm-cards/">Alarm cards</a>): the panel with its scenarios, an area, zones and the panel's events. Each command from them asks first; before arming, the question names the zones not ready, with <em>Arm anyway</em> and <em>Arm with bypass</em>. The dashboard is built from them, and you can add them to your own dashboards.</li>
+<li><strong>Going back to 0.5</strong>: 0.5 loads the same configuration entry, so you can install it again without restoring the backup. Before you do, disarm the areas armed with <em>Arm with bypass</em>, or include their zones yourself: 0.5 does not include them again on disarm, and they stay bypassed. 0.5 has neither the dashboard nor the alarm cards: dashboards that use them show an error until you update again or remove them. The zones still to include are kept in Home Assistant's storage, which 0.5 leaves untouched; if you update again later, a zone found included by then is forgotten, and one still bypassed is included again as soon as one of its areas is seen disarmed, possibly right after the start.</li>
+</ul>
+</details>
 <h2 id="from-04">From 0.4<a class="headerlink" href="#from-04" title="Permanent link">&para;</a></h2>
-<p>This version keeps the panel configuration in a new format. Your entity IDs and options stay as they are, and your configuration entry is updated automatically. Coming from 0.4.0b1 or 0.4.0b2, read also <a href="#from-040b1-or-040b2">the section below</a>. Coming from 0.5.0a1, only the panel's event entities are new.</p>
+<p>This version keeps the panel configuration in a new format. Your entity IDs and options stay as they are, and your configuration entry is updated automatically. Coming from 0.4.0b1 or 0.4.0b2, read also <a href="#from-040b1-or-040b2">the section below</a>. Coming from 0.5.0a1, only the panel's event entities are new. Updating to a version after 0.5, read also <a href="#from-05">From 0.5</a>.</p>
 <h3 id="before-you-update">Before you update<a class="headerlink" href="#before-you-update" title="Permanent link">&para;</a></h3>
 <ol>
 <li><strong>Take a Home Assistant backup</strong> (<strong>Settings</strong> → <strong>System</strong> → <strong>Backups</strong>). <strong>To go back to 0.4, restore that backup</strong>: 0.4 does not load a configuration entry in the new format.</li>
@@ -1211,14 +1359,6 @@
 <tr>
 <td>A read the board leaves without a reply is sent again once, on a new connection, instead of making every entity unavailable for a moment; reads wait 3 seconds for their reply instead of 5</td>
 <td>Nothing</td>
-</tr>
-<tr>
-<td><em>Arm area</em> takes a mode per area (<code>area_modes</code>); <em>Arm area</em> and <em>Activate scenario</em> can bypass the zones not ready first (<code>bypass_not_ready</code>), and Home Assistant includes those zones again when one of their areas is disarmed; the <code>inim_smartliving_alarm_zones_not_ready</code> event has two new <code>action</code> values, <code>armed_with_bypass</code> and <code>reincluded</code></td>
-<td>Nothing; <em>check your automations</em> if they act on any <code>action</code> of that event without testing which one</td>
-</tr>
-<tr>
-<td>Four alarm cards come with the integration (the panel, an area, zones, the events), and the integration's dashboard is built from them</td>
-<td>Nothing; add them to your own dashboards if you like</td>
 </tr>
 <tr>
 <td>Only what your user code may do is offered: the switches of areas and zones outside it refuse before anything is sent, scenarios that change none of its areas get no button, and <em>Alarm Reset</em> leaves the areas outside it as they are, without an error; the panel configuration is read again once</td>
