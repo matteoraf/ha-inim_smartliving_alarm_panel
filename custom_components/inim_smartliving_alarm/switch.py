@@ -35,6 +35,7 @@ from .const import (
 )
 from .entity import InimCoordinatorEntity, name_item, panel_device_info
 from .errors import async_send_command, check_operable
+from .ha_code import Guard, refuse_if_restricted, zone_in_armed_area
 from .outputs import InimOutputEntity
 from .protocol.commands import ArmMode
 from .readiness import async_arm
@@ -201,6 +202,9 @@ class InimAreaSwitch(InimCoordinatorEntity, SwitchEntity):
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the switch on (arm the area in the configured mode)."""
         _LOGGER.info("Arming Area %s (%s)", self._area_id_1_based, self._area_name)
+        refuse_if_restricted(
+            self.config_entry, self._context, {Guard.ARM}, target=self._area_name
+        )
         self._check_operable()
 
         options = self.config_entry.options
@@ -227,6 +231,9 @@ class InimAreaSwitch(InimCoordinatorEntity, SwitchEntity):
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn the switch off (disarm the area)."""
         _LOGGER.info("Disarming Area %s (%s)", self._area_id_1_based, self._area_name)
+        refuse_if_restricted(
+            self.config_entry, self._context, {Guard.DISARM}, target=self._area_name
+        )
         self._check_operable()
 
         await async_send_command(
@@ -339,6 +346,14 @@ class InimZoneEnabledSwitch(InimCoordinatorEntity, SwitchEntity):
             self._zone_id_1_based,
             self._zone_internal_index,
         )
+        if zone_in_armed_area(
+            self.config_entry.data.get(DATA_INITIAL_PANEL_CONFIG, {}),
+            self.status,
+            self._zone_id_1_based,
+        ):
+            refuse_if_restricted(
+                self.config_entry, self._context, {Guard.BYPASS}, target=self._zone_name
+            )
         self._check_operable()
         await async_send_command(
             self.panel.bypass_zone(

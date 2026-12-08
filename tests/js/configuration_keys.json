@@ -144,7 +144,8 @@
   "configuration_changed",
   "panel_clock",
   "leftover_entities",
-  "zones_still_bypassed"
+  "zones_still_bypassed",
+  "restricted_user_removed"
  ],
  "deviceClass": [
   "battery",

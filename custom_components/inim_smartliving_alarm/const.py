@@ -160,3 +160,24 @@ CONF_ZONES_NOT_READY = "zones_not_ready"
 ZONES_NOT_READY_REFUSE = "refuse"
 ZONES_NOT_READY_WARN = "warn"
 DEFAULT_ZONES_NOT_READY = ZONES_NOT_READY_REFUSE
+
+# Restricted users (ha_code): the Home Assistant users who disarm, and
+# optionally arm, only from the alarm cards with a code checked in Home
+# Assistant (never sent to the panel)
+CONF_CODE_REQUIRED = "code_required"  # option: off / disarm / arm_disarm
+CODE_REQUIRED_OFF = "off"
+CODE_REQUIRED_DISARM = "disarm"  # before disarming
+CODE_REQUIRED_ARM_DISARM = "arm_disarm"  # before disarming and arming
+DEFAULT_CODE_REQUIRED = CODE_REQUIRED_OFF
+CONF_RESTRICTED_USERS = "restricted_users"  # option: Home Assistant user IDs
+# entry.data key: the code's salted hash (never the code itself)
+CONF_CODE_HASH = "code_hash"
+CODE_MIN_LENGTH = 4
+CODE_MAX_LENGTH = 16
+# Wrong codes in a row from one user before that user waits
+WRONG_CODES_BEFORE_WAIT = 5
+WRONG_CODE_WAIT = 60  # seconds
+DATA_WRONG_CODES = "wrong_codes"  # hass.data: the entry's ha_code.WrongCodes
+ATTR_CODE = "code"
+# Fired for each wrong code
+EVENT_WRONG_CODE = f"{DOMAIN}_wrong_code"

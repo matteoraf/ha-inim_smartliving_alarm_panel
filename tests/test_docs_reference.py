@@ -285,6 +285,7 @@ def test_every_option_is_documented(language: str) -> None:
         *texts["config"]["step"]["initial_options"]["data"].values(),
         *texts["options"]["step"]["general"]["data"].values(),
         *texts["options"]["step"]["polling"]["data"].values(),
+        *texts["options"]["step"]["restricted"]["data"].values(),
         texts["options"]["step"]["area_switches"]["title"],
     }
     documented = {re.sub(r"\*\*(.*)\*\*", r"\1", row[0]) for row in rows}

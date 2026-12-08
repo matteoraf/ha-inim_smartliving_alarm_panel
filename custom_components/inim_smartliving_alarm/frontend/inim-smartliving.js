@@ -31,6 +31,7 @@ export const TEXTS = {
     zones: "Zones",
     otherZones: "Other zones",
     outputs: "Outputs and climate",
+    climate: "Climate",
     area: "Area",
     noPanels:
       "No Inim SmartLiving panel is loaded. Add the integration, or check that it is set up, then open this dashboard again.",
@@ -50,6 +51,7 @@ export const TEXTS = {
     zones: "Zone",
     otherZones: "Altre zone",
     outputs: "Uscite e clima",
+    climate: "Clima",
     area: "Area",
     noPanels:
       "Nessuna centrale Inim SmartLiving è caricata. Aggiungi l'integrazione, o controlla che sia configurata, poi apri di nuovo questa plancia.",
@@ -161,12 +163,16 @@ function zonesSection(panel, t) {
   };
 }
 
+// Headed by what it holds: a restricted user gets no outputs from the
+// dashboard command, so their section holds the thermostats only
 function outputsSection(panel, t, named) {
   const outputs = panel.outputs || [];
   const thermostats = panel.thermostats || [];
   if (!outputs.length && !thermostats.length) return null;
   return [
-    heading(t.outputs, "mdi:toggle-switch-outline"),
+    outputs.length
+      ? heading(t.outputs, "mdi:toggle-switch-outline")
+      : heading(t.climate, "mdi:thermostat"),
     ...outputs.map((output) => ({
       type: "tile",
       entity: output.entity,

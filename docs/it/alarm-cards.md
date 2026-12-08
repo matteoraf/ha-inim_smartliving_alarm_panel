@@ -87,6 +87,18 @@ Prima di inviare un comando la scheda chiede conferma, e chiede alla centrale qu
 
 Il comando controlla di nuovo le zone quando viene inviato. Se la centrale rifiuta, la scheda mostra il motivo dato dalla centrale e lascia aperta la domanda.
 
+## Utenti con restrizioni { #restricted-users }
+
+Un utente scelto in [Utenti con restrizioni](options.md#restricted-users) nelle opzioni, per esempio quello di un tablet a parete, digita un codice nella domanda prima di disinserire, di *Stop sirene e reset allarmi*, di uno scenario che attiva un'uscita e, se lo hai scelto, prima di inserire. Un codice di cifre ha un tastierino; qualsiasi altro, un campo password. I pulsanti aspettano finché non viene digitato qualcosa.
+
+*   **Escludere una zona** la cui area è inserita chiede anche questo (*Escludere Porta d'ingresso?*), con il codice. Includere una zona, escluderne una in un'area disinserita e *Cancella coda telefonica* non chiedono altro.
+*   **Codice errato**: la domanda resta aperta e lo dice. Dopo cinque codici errati di seguito, quell'utente aspetta un minuto.
+*   Il codice viene inviato a Home Assistant con il comando, non viene conservato dalla scheda, e non è nei dati di un'azione.
+
+Gli altri utenti vedono le schede come prima.
+
+Per una tua plancia che vede un utente con restrizioni, lascia fuori interruttori delle aree, selettori della modalità di inserimento, pulsanti degli scenari e uscite: per quell'utente rifiutano (le uscite in entrambi i versi, perché a volte le sirene sono collegate a delle uscite). Crea una plancia a parte per l'utente del tablet, oppure mostra quelle schede solo agli altri utenti con la condizione di visibilità sull'utente di Home Assistant. La [plancia dell'integrazione](dashboard.md#restricted-users) lo fa da sola.
+
 ## Non pronto: una previsione { #not-ready-a-prediction }
 
 I segni *Non pronto*, le zone non pronte nelle schede della centrale e dell'area e l'elenco di *Scenario personalizzato* sono calcolati da Home Assistant dagli stati che legge già: non costano letture alla centrale, e seguono le zone mentre si aprono e si chiudono. Sono una previsione della risposta della centrale. La domanda prima di un comando lo chiede alla centrale stessa; dove le due differiscono, la domanda mostra la risposta della centrale.

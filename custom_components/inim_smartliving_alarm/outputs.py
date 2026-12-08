@@ -17,6 +17,7 @@ from .attribute_values import output_attributes
 from .coordinator import PanelData
 from .entity import InimCoordinatorEntity, panel_device_info
 from .errors import CommandRefusedError, async_send_command
+from .ha_code import Guard, refuse_if_restricted
 from .selection import OutputItem
 
 _LOGGER = logging.getLogger(__name__)
@@ -50,6 +51,7 @@ class InimOutputEntity(InimCoordinatorEntity):
         """
         super().__init__(coordinator)
         self.panel = panel
+        self._entry = config_entry
         self._item = item
         self._attr_unique_id = f"{config_entry.entry_id}_{item.unique_suffix}"
         if item.name:
@@ -96,7 +98,13 @@ class InimOutputEntity(InimCoordinatorEntity):
         super()._handle_coordinator_update()
 
     async def _async_switch(self, value: int) -> None:
-        """Send the output command; "already in that state" is no error."""
+        """Send the output command; "already in that state" is no error.
+
+        Refused for a restricted user, in both directions.
+        """
+        refuse_if_restricted(
+            self._entry, self._context, {Guard.OUTPUT}, target=self._target, output=True
+        )
         address = self._item.address
         assert address is not None  # outputs without an address are not offered
         _LOGGER.info("Switching %s to %s", self._target, value)

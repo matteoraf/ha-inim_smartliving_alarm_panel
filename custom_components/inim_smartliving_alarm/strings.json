@@ -175,7 +175,8 @@
             "items": "Areas, zones, scenarios, outputs and thermostats",
             "area_switches": "Area switches arm mode per area",
             "general": "General settings",
-            "polling": "Polling"
+            "polling": "Polling",
+            "restricted": "Restricted users"
           }
         },
         "items": {
@@ -266,6 +267,22 @@
             "slow_polling_interval": "While slow polling mode is on, Home Assistant reads the whole panel at this interval and closes its connection after each read, so other apps can connect to the board in between.",
             "slow_polling_duration": "Slow polling mode turns itself off after this many minutes. 0 keeps it on until you turn it off."
           }
+        },
+        "restricted": {
+          "title": "Restricted users",
+          "description": "Restricted users disarm, and optionally arm, only from the alarm cards after typing a code, and cannot switch outputs. Everything else they could use (area switches, arming mode selects, scenario and Stop sirens buttons, the alarm panel without a code, outputs) refuses for them. Other users, automations and bridges such as HomeKit never need the code. Pick non-admin users only: an admin could turn this off. The code is checked in Home Assistant and never sent to the panel.",
+          "data": {
+            "code_required": "Ask restricted users for the code",
+            "restricted_users": "Restricted users",
+            "new_code": "New code",
+            "new_code_repeat": "Repeat the new code"
+          },
+          "data_description": {
+            "code_required": "Off: no one is restricted. Outputs are refused to restricted users whichever is chosen.",
+            "restricted_users": "Active users that are not administrators, for example the user a wall tablet is logged in as.",
+            "new_code": "4 to 16 characters; digits only show a keypad. Leave empty to keep the current code.",
+            "new_code_repeat": "The same code again."
+          }
         }
       },
       "error": {
@@ -281,7 +298,12 @@
         "unsupported_firmware": "The panel's firmware is not supported: firmware 5.1 or newer is needed.",
         "unsupported_model": "This SmartLiving model is not supported yet. Please report it on GitHub with the model and firmware shown on the panel.",
         "panel_programming": "The panel is in programming mode, so its configuration cannot be read now. Try again when programming has ended.",
-        "mapped_scenario_not_imported": "These scenarios are used by alarm panel modes: {scenarios}. Change those modes in the general settings first."
+        "mapped_scenario_not_imported": "These scenarios are used by alarm panel modes: {scenarios}. Change those modes in the general settings first.",
+        "code_missing": "Set a code to turn this on.",
+        "no_restricted_users": "Pick at least one user to turn this on.",
+        "code_too_short": "The code needs at least 4 characters.",
+        "code_too_long": "The code may have at most 16 characters.",
+        "code_mismatch": "The two codes differ."
       }
     },
     "exceptions": {
@@ -848,6 +870,30 @@
       },
       "notification_armed_with_bypass_delayed": {
         "message": "These delayed zones were left as they are; close them before the exit time ends:\n{zones}"
+      },
+      "code_required": {
+        "message": "{target}: enter the code."
+      },
+      "wrong_code": {
+        "message": "{target}: wrong code."
+      },
+      "too_many_wrong_codes": {
+        "message": "Too many wrong codes: try again in {seconds} s."
+      },
+      "restricted_user": {
+        "message": "{target}: not allowed for restricted users: use the alarm cards."
+      },
+      "restricted_user_output": {
+        "message": "{target}: outputs are not available to restricted users."
+      },
+      "zone_not_imported": {
+        "message": "Zone {zone} has no Included switch in {title}. Import it in the integration options, under Areas, zones, scenarios, outputs and thermostats."
+      },
+      "notification_wrong_codes_title": {
+        "message": "{title}: too many wrong codes"
+      },
+      "notification_wrong_codes_message": {
+        "message": "{user} entered a wrong code {count} times in a row on {title}. Their codes are refused for {seconds} seconds."
       }
     },
     "selector": {
@@ -878,6 +924,13 @@
           "partial": "Armed partial",
           "instant": "Armed instant",
           "disarm": "Disarmed"
+        }
+      },
+      "code_required": {
+        "options": {
+          "off": "Off",
+          "disarm": "Before disarming",
+          "arm_disarm": "Before disarming and arming"
         }
       }
     },
@@ -1354,7 +1407,13 @@
     "services": {
       "alarm_reset": {
         "name": "Alarm Reset",
-        "description": "Resets every area of the Inim panel that has an alarm or tamper memory."
+        "description": "Resets every area of the Inim panel that has an alarm or tamper memory.",
+        "fields": {
+          "code": {
+            "name": "Code",
+            "description": "Needed only when a restricted user runs it, for example from a script started on the wall tablet. The code set under Restricted users in the integration options."
+          }
+        }
       },
       "reread_panel_configuration": {
         "name": "Re-read panel configuration",
@@ -1393,6 +1452,10 @@
           "bypass_not_ready": {
             "name": "Arm with bypass",
             "description": "Bypass the zones that are not ready, then arm. Delayed, delayed viewable and route zones are left as they are. Nothing is sent if a zone can't be bypassed. Home Assistant includes the bypassed zones again when one of their areas is disarmed, wherever it is disarmed. Not together with Arm anyway."
+          },
+          "code": {
+            "name": "Code",
+            "description": "Needed only when a restricted user runs it, for example from a script started on the wall tablet. The code set under Restricted users in the integration options."
           }
         }
       },
@@ -1415,6 +1478,10 @@
           "bypass_not_ready": {
             "name": "Activate with bypass",
             "description": "Bypass the zones that are not ready, then activate. Delayed, delayed viewable and route zones are left as they are. Nothing is sent if a zone can't be bypassed. Home Assistant includes the bypassed zones again when one of their areas is disarmed, wherever it is disarmed. Not together with Activate anyway."
+          },
+          "code": {
+            "name": "Code",
+            "description": "Needed only when a restricted user runs it, for example from a script started on the wall tablet. The code set under Restricted users in the integration options."
           }
         }
       }
@@ -1469,6 +1536,10 @@
       "zones_still_bypassed": {
         "title": "{title}: zones still bypassed after disarming",
         "description": "These zones of {title} were bypassed to arm, and the panel refused to include them again when their area was disarmed: {zones}. Include them with their bypass switches. Home Assistant tries again the next time one of their areas is disarmed. This message goes away once they are included."
+      },
+      "restricted_user_removed": {
+        "title": "{title}: a restricted user was removed",
+        "description": "{count} of the restricted users of {title} no longer exist. A user removed and created again is a new user and is no longer restricted. Open the integration options, pick the users again under Restricted users and save: this message then goes away."
       }
     }
 }

@@ -20,6 +20,14 @@ per area chosen on a dashboard (no panel reads), and
 per area or a scenario, before a command is confirmed. Any logged-in user
 may call them: the replies hold zone numbers only.
 
+`inim_smartliving_alarm/command` arms or disarms areas, activates a
+scenario, stops the sirens or bypasses a zone, as the actions and the
+buttons and switches do, with the connection's user: the alarm cards send a
+restricted user's commands this way, with the code, so that the code is
+never in an action call. The dashboard reply says, per panel, whether the
+viewing user is restricted (its code field) and leaves the outputs out for
+a restricted user.
+
 `inim_smartliving_alarm/configuration` gives, for each loaded panel (or the
 one asked for by its entry), the programming stored at the last
 configuration read (see configuration_page.py) and what the integration
@@ -42,6 +50,9 @@ from .attribute_values import ARM_MODE_TEXT
 from .card_readiness import PanelChecks, predict, shared_not_ready, snapshot
 from .configuration_page import RegisteredEntity, configuration_page
 from .const import (
+    ATTR_BYPASS_NOT_READY,
+    ATTR_CODE,
+    ATTR_FORCE_ARM,
     BOARD_SMARTLAN_SI,
     CONF_AREAS,
     CONF_BOARD,
@@ -53,6 +64,7 @@ from .const import (
     DATA_PANEL,
     DOMAIN,
 )
+from .ha_code import guards_for_scenario, is_restricted, viewer_code
 from .issues import active_issues
 from .polling import SLOW_POLLING_INTERVAL, option_value
 from .protocol.event_types import EVENT_GROUPS
@@ -64,6 +76,13 @@ from .selection import (
     scenario_actions,
     scenarios_with_button,
     selected,
+)
+from .services import (
+    ARM_AREA_MODES,
+    async_activate_imported_scenario,
+    async_arm_areas,
+    async_bypass_zone,
+    async_stop_sirens,
 )
 from .stored_config import (
     area_label,
@@ -85,6 +104,9 @@ WS_TYPE_CONFIGURATION = f"{DOMAIN}/configuration"
 WS_TYPE_READINESS_SUBSCRIBE = f"{DOMAIN}/readiness/subscribe"
 WS_TYPE_READINESS_PREDICT = f"{DOMAIN}/readiness/predict"
 WS_TYPE_READINESS_CHECK = f"{DOMAIN}/readiness/check"
+WS_TYPE_COMMAND = f"{DOMAIN}/command"
+# Where a command came from, as the wrong code log line and event name it
+SOURCE_CARDS = "alarm_cards"
 # Where the entries' panel checks are kept (hass.data)
 _PANEL_CHECKS = f"{DOMAIN}_readiness_checks"
 
@@ -107,6 +129,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_readiness_subscribe)
     websocket_api.async_register_command(hass, ws_readiness_predict)
     websocket_api.async_register_command(hass, ws_readiness_check)
+    websocket_api.async_register_command(hass, ws_command)
 
 
 @websocket_api.websocket_command(
@@ -144,7 +167,7 @@ def ws_dashboard(
         msg["id"],
         {
             "panels": [
-                panel_entities(hass, entry)
+                panel_entities(hass, entry, connection.user.id)
                 for entry in entries
                 if entry.state is ConfigEntryState.LOADED
             ]
@@ -152,12 +175,16 @@ def ws_dashboard(
     )
 
 
-def panel_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
-    """One panel's entities, grouped for a dashboard.
+def panel_entities(
+    hass: HomeAssistant, entry: ConfigEntry, user_id: str | None = None
+) -> dict[str, Any]:
+    """One panel's entities, grouped for a dashboard, for a user.
 
     Items are listed in the panel's order; an item none of whose entities
     is in the registry and enabled is left out. A label is the panel's
     name of the item, empty when it has none or only the default one.
+    code is None unless the user is restricted (see ha_code.viewer_code);
+    a restricted user gets no outputs.
     """
     config = panel_config(entry.data)
     options = entry.options
@@ -190,6 +217,7 @@ def panel_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
         "entry_id": entry.entry_id,
         "device_id": panel_device_id(hass, entry),
         "title": entry.data.get(CONF_PANEL_NAME) or entry.title,
+        "code": viewer_code(entry, user_id),
         "alarm_panel": entity("alarm_control_panel"),
         "active_scenario": entity("active_scenario_name"),
         "supply_voltage": entity("supply_voltage"),
@@ -213,6 +241,9 @@ def panel_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
                 # Lit while the scenario is the active one
                 "active": entity(f"scenario_{number - 1}_active_bs"),
                 "actions": scenario_actions(config, number),
+                # What it does that may need a restricted user's code:
+                # disarm, arm, output (see ha_code)
+                "guards": sorted(guards_for_scenario(config, number)),
             }
             for number in scenarios_with_button(options, config)
             if (button := entity(f"scenario_button_{number - 1}")) is not None
@@ -231,6 +262,7 @@ def panel_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
             }
             for item in imported_outputs(options, config)
             if (output := entity(item.unique_suffix)) is not None
+            and not is_restricted(entry, user_id)
         ],
         "thermostats": _thermostats(config, options, entity_ids),
         "zones": _zone_facts(config, code),
@@ -679,3 +711,84 @@ async def ws_readiness_check(
         )
         return
     connection.send_result(msg["id"], {"zones": sorted(zone + 1 for zone in zones)})
+
+
+# ------------------------------------------------------------------ commands
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): WS_TYPE_COMMAND,
+        vol.Required("entry_id"): str,
+        vol.Optional(ATTR_CODE): str,
+        vol.Exclusive("area_modes", "command"): vol.All(
+            {vol.All(vol.Coerce(int), vol.Range(min=1)): vol.In(list(ARM_AREA_MODES))},
+            vol.Length(min=1),
+        ),
+        vol.Exclusive("scenario", "command"): vol.All(
+            vol.Coerce(int), vol.Range(min=1)
+        ),
+        vol.Exclusive("stop_sirens", "command"): True,
+        vol.Exclusive("bypass_zone", "command"): vol.All(
+            vol.Coerce(int), vol.Range(min=1)
+        ),
+        vol.Optional(ATTR_FORCE_ARM, default=False): bool,
+        vol.Optional(ATTR_BYPASS_NOT_READY, default=False): bool,
+    }
+)
+@websocket_api.async_response
+async def ws_command(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """One command from the alarm cards, with the connection's user.
+
+    The same checks as the actions, the buttons and the switches; errors
+    are sent with their translation keys.
+    """
+    entry = _loaded(hass, connection, msg)
+    if entry is None:
+        return
+    if msg[ATTR_FORCE_ARM] and msg[ATTR_BYPASS_NOT_READY]:
+        connection.send_error(
+            msg["id"],
+            websocket_api.ERR_INVALID_FORMAT,
+            "Give force or bypass_not_ready, not both",
+        )
+        return
+    common: dict[str, Any] = {
+        "context": connection.context(msg),
+        "code": msg.get(ATTR_CODE),
+        "source": SOURCE_CARDS,
+    }
+    if "area_modes" in msg:
+        await async_arm_areas(
+            hass,
+            entry,
+            {area: ARM_AREA_MODES[text] for area, text in msg["area_modes"].items()},
+            force=msg[ATTR_FORCE_ARM],
+            bypass_not_ready=msg[ATTR_BYPASS_NOT_READY],
+            **common,
+        )
+    elif "scenario" in msg:
+        await async_activate_imported_scenario(
+            hass,
+            entry,
+            msg["scenario"],
+            force=msg[ATTR_FORCE_ARM],
+            bypass_not_ready=msg[ATTR_BYPASS_NOT_READY],
+            **common,
+        )
+    elif "stop_sirens" in msg:
+        await async_stop_sirens(hass, entry, **common)
+    elif "bypass_zone" in msg:
+        await async_bypass_zone(hass, entry, msg["bypass_zone"], **common)
+    else:
+        connection.send_error(
+            msg["id"],
+            websocket_api.ERR_INVALID_FORMAT,
+            "Give area_modes, scenario, stop_sirens or bypass_zone",
+        )
+        return
+    connection.send_result(msg["id"])

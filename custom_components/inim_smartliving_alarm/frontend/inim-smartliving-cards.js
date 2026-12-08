@@ -33,6 +33,7 @@ const WS_DASHBOARD = `${DOMAIN}/dashboard`;
 const WS_SUBSCRIBE = `${DOMAIN}/readiness/subscribe`;
 const WS_PREDICT = `${DOMAIN}/readiness/predict`;
 const WS_CHECK = `${DOMAIN}/readiness/check`;
+const WS_COMMAND = `${DOMAIN}/command`;
 const DIALOG_TAG = "inim-smartliving-dialog";
 const EDITOR_TAG = "inim-smartliving-card-editor";
 // The Alarm cards page of the documentation version the manifest links to
@@ -162,6 +163,15 @@ export const TEXTS = {
     stop: "Stop sirens",
     clear: "Clear",
     sent: "Sent",
+    bypassTitle: "Bypass {zone}?",
+    bypassLead: "One of its areas is armed.",
+    bypass: "Bypass",
+    code: "Code",
+    enterCode: "Enter the code",
+    deleteDigit: "Delete",
+    clearCode: "Clear",
+    wrongCode: "Wrong code",
+    tooManyWrongCodes: "Too many wrong codes, try again in {seconds} s",
     // The events
     events: "Panel events",
     eventsHint: "Newest first · select a row for every detail",
@@ -324,6 +334,15 @@ export const TEXTS = {
     stop: "Ferma sirene",
     clear: "Cancella",
     sent: "Inviato",
+    bypassTitle: "Escludere {zone}?",
+    bypassLead: "Una delle sue aree è inserita.",
+    bypass: "Escludi",
+    code: "Codice",
+    enterCode: "Inserisci il codice",
+    deleteDigit: "Elimina",
+    clearCode: "Azzera",
+    wrongCode: "Codice errato",
+    tooManyWrongCodes: "Troppi codici errati, riprova tra {seconds} s",
     events: "Eventi della centrale",
     eventsHint: "Dal più recente · seleziona una riga per ogni dettaglio",
     all: "Tutti",
@@ -512,7 +531,43 @@ function onlyDisarms(modes) {
  *   { kind: "areas", modes: {3: "total"}, now: {3: "disarm"} }
  *   { kind: "scenario", scenario: {...} }
  *   { kind: "sirens", entity } / { kind: "calls", entity }
+ *   { kind: "bypass", zone: 3, entity } (a restricted user, armed area)
  */
+
+/** Whether one of a zone's areas is armed, or its mode is not known. */
+export function zoneInArmedArea(panel, number, states) {
+  const facts = zoneFacts(panel, number);
+  return (facts?.areas || []).some((number) => {
+    const area = (panel?.areas || []).find((item) => item.number === number);
+    const mode = area ? areaMode(area, states) : null;
+    return mode === null || mode !== "disarm";
+  });
+}
+
+/** Whether the viewing user is restricted (the dashboard reply's code). */
+export function isRestricted(panel) {
+  return Boolean(panel?.code);
+}
+
+/** Whether a restricted viewer types the code for a request: disarming,
+ * stopping the sirens, bypassing, a scenario that switches an output;
+ * arming too when the options say so. Never for anyone else. */
+export function needsCode(request, panel) {
+  const code = panel?.code;
+  if (!code) return false;
+  if (request.kind === "sirens" || request.kind === "bypass") return true;
+  if (request.kind === "calls") return false;
+  let does;
+  if (request.kind === "scenario") {
+    does = new Set(request.scenario.guards || ["disarm", "arm", "output"]);
+  } else {
+    const modes = Object.values(requestModes(request));
+    does = new Set();
+    if (modes.includes("disarm")) does.add("disarm");
+    if (modes.some((mode) => ARMING.has(mode))) does.add("arm");
+  }
+  return does.has("disarm") || does.has("output") || (does.has("arm") && Boolean(code.arm));
+}
 
 /** The readiness/check message for a request; null when nothing is
  * checked (disarming only, sirens and calls). */
@@ -571,10 +626,18 @@ export function confirmation(request, panel, t, { zones, error, zoneState } = {}
     error: "",
   };
   const cancel = { id: "cancel", label: t.cancel };
+  // The code a restricted viewer types: its keypad
+  model.code = needsCode(request, panel) ? panel.code.format : "";
   if (request.kind === "sirens" || request.kind === "calls") {
     const sirens = request.kind === "sirens";
     model.title = sirens ? t.confirmStopSirens : t.confirmClearCalls;
     model.buttons = [cancel, { id: "ok", label: sirens ? t.stop : t.clear, primary: true }];
+    return model;
+  }
+  if (request.kind === "bypass") {
+    model.title = fill(t.bypassTitle, { zone: zoneName(panel, request.zone, t) });
+    model.lead = t.bypassLead;
+    model.buttons = [cancel, { id: "ok", label: t.bypass, primary: true }];
     return model;
   }
   const disarming = onlyDisarms(modes);
@@ -695,6 +758,38 @@ export function serviceCall(request, choice, entryId) {
     service: "arm_area",
     data: { config_entry_id: entryId, area_modes: stringKeys(request.modes), ...extra },
   };
+}
+
+/** The command message a restricted viewer's confirmed request sends,
+ * with the code typed (if any): the code never goes in an action call. */
+export function commandMessage(request, choice, entryId, code) {
+  const message = { type: WS_COMMAND, entry_id: entryId };
+  if (code) message.code = code;
+  if (choice === "force") message.force = true;
+  if (choice === "bypass") message.bypass_not_ready = true;
+  if (request.kind === "scenario") message.scenario = request.scenario.number;
+  else if (request.kind === "areas") message.area_modes = stringKeys(request.modes);
+  else if (request.kind === "sirens") message.stop_sirens = true;
+  else if (request.kind === "bypass") message.bypass_zone = Number(request.zone);
+  else return null;
+  return message;
+}
+
+/** Whether a confirmed request goes through the command message: a
+ * restricted viewer's, except the call queue (open to everyone). */
+export function sendsCommand(request, panel) {
+  return isRestricted(panel) && request.kind !== "calls";
+}
+
+/** An error's text: the code errors in the card's language. */
+export function errorText(err, t) {
+  const key = err?.translation_key;
+  if (key === "wrong_code") return t.wrongCode;
+  if (key === "code_required") return t.enterCode;
+  if (key === "too_many_wrong_codes") {
+    return fill(t.tooManyWrongCodes, { seconds: err.translation_placeholders?.seconds ?? "" });
+  }
+  return err?.message || String(err);
 }
 
 // ------------------------------------------------------------ readiness
@@ -1320,6 +1415,13 @@ const DIALOG_STYLE = `
   button:disabled { opacity: .45; cursor: default; }
   button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
   button.x { border: 0; min-height: 40px; width: 40px; padding: 0; color: var(--secondary-text-color); }
+  .codef { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--secondary-text-color); }
+  input.code { font: inherit; font-size: 20px; letter-spacing: 4px; text-align: center; min-height: 44px; border-radius: 10px;
+    border: 1px solid var(--divider-color); padding: 0 12px; color: var(--primary-text-color); background: transparent; }
+  input.code:focus { outline: 2px solid var(--primary-color); outline-offset: 1px; }
+  .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .keypad button { min-height: 48px; font-size: 18px; color: var(--primary-text-color); }
+  .keypad button.small { font-size: 13px; color: var(--primary-color); }
   @media (max-width: 600px) {
     :host { padding: 0; align-items: stretch; }
     .dlg { max-width: none; max-height: none; border-radius: 0; display: flex; flex-direction: column; }
@@ -1380,6 +1482,16 @@ function defineElements() {
         const target = ev.target.closest("[data-id]");
         if (target && !target.disabled) this._onClick?.(target.dataset.id);
       });
+      // The code field: what is typed, and Enter for the primary button
+      this.shadowRoot.addEventListener("input", (ev) => {
+        if (ev.target.matches?.("input.code")) this.oncode?.(ev.target.value);
+      });
+      this.shadowRoot.addEventListener("keydown", (ev) => {
+        if (ev.key !== "Enter" || !ev.target.matches?.("input.code")) return;
+        ev.preventDefault();
+        const primary = this.shadowRoot.querySelector(".foot button.primary:not([disabled])");
+        if (primary) this._onClick?.(primary.dataset.id);
+      });
       this._onKey = (ev) => {
         if (ev.key === "Escape") this.close();
       };
@@ -1397,7 +1509,10 @@ function defineElements() {
       this.shadowRoot.innerHTML = `<style>${DIALOG_STYLE}</style>${html}`;
       this._onClick = onClick;
       if (!this.isConnected) document.body.appendChild(this);
-      const focus = this.shadowRoot.querySelector("button.primary:not([disabled])") || this.shadowRoot.querySelector("button");
+      const focus =
+        this.shadowRoot.querySelector("input.code") ||
+        this.shadowRoot.querySelector("button.primary:not([disabled])") ||
+        this.shadowRoot.querySelector("button");
       focus?.focus();
     }
 
@@ -1522,6 +1637,18 @@ function defineElements() {
     _change(ev) {
       const target = ev.target.closest("input[data-switch]");
       if (!target) return;
+      // A restricted viewer bypasses a zone of an armed area with the code
+      const zone = Number(target.dataset.zone);
+      if (
+        !target.checked &&
+        zone &&
+        isRestricted(this._panel) &&
+        zoneInArmedArea(this._panel, zone, this._hass.states)
+      ) {
+        target.checked = true;
+        this._confirm({ kind: "bypass", zone, entity: target.dataset.switch });
+        return;
+      }
       this._hass.callService("switch", target.checked ? "turn_on" : "turn_off", {
         entity_id: target.dataset.switch,
       });
@@ -1547,39 +1674,76 @@ function defineElements() {
       );
     }
 
-    // Ask, then send: the confirmation of every command
+    // Ask, then send: the confirmation of every command. A restricted
+    // viewer's goes through the command message, with the code typed when
+    // one is needed; the code lives only here, until the answer or the close.
     _confirm(request) {
       const t = this._t;
       const panel = this._panel;
       const dialog = document.createElement(DIALOG_TAG);
-      const state = { zones: undefined, error: "", sending: false, failed: "" };
+      const state = { zones: undefined, error: "", sending: false, failed: "", code: "" };
       const check = checkMessage(request, panel.entry_id);
       if (!check) state.zones = null;
+      let model;
+      // The buttons wait for a code, without drawing the field again
+      const updateButtons = () => {
+        for (const button of model.buttons) {
+          const element = dialog.shadowRoot.querySelector(`.foot button[data-id="${button.id}"]`);
+          if (element) element.disabled = buttonDisabled(button, model, state);
+        }
+      };
+      const setCode = (value) => {
+        state.code = value;
+        const input = dialog.shadowRoot.querySelector("input.code");
+        if (input && input.value !== value) input.value = value;
+        updateButtons();
+      };
+      dialog.oncode = (value) => setCode(value);
+      dialog.onclose = () => {
+        state.code = "";
+      };
+      const send = async (id) => {
+        const code = model.code ? state.code : "";
+        state.sending = true;
+        state.failed = "";
+        show();
+        try {
+          if (sendsCommand(request, panel)) {
+            await this._hass.callWS(commandMessage(request, id, panel.entry_id, code));
+          } else {
+            const call = serviceCall(request, id, panel.entry_id);
+            await this._hass.callService(call.domain, call.service, call.data);
+          }
+          state.code = "";
+          dialog.close();
+          this._toast(t.sent);
+        } catch (err) {
+          state.sending = false;
+          state.code = "";
+          state.failed = errorText(err, t);
+          show();
+        }
+      };
       const show = () => {
-        const model = confirmation(request, panel, t, {
+        model = confirmation(request, panel, t, {
           zones: state.zones,
           error: state.error,
           zoneState: (number) => this._zoneState(number),
         });
-        dialog.show(confirmationHtml(model, state), async (id) => {
+        dialog.show(confirmationHtml(model, state, t), (id) => {
           if (id === "cancel") {
             dialog.close();
-            return;
-          }
-          const call = serviceCall(request, id, panel.entry_id);
-          state.sending = true;
-          state.failed = "";
-          show();
-          try {
-            await this._hass.callService(call.domain, call.service, call.data);
-            dialog.close();
-            this._toast(t.sent);
-          } catch (err) {
-            state.sending = false;
-            state.failed = err?.message || String(err);
-            show();
+          } else if (id.startsWith("key:")) {
+            if (state.code.length < 16) setCode(state.code + id.slice(4));
+          } else if (id === "del") {
+            setCode(state.code.slice(0, -1));
+          } else if (id === "clr") {
+            setCode("");
+          } else {
+            send(id);
           }
         });
+        setCode(state.code);
       };
       show();
       if (check) {
@@ -1599,7 +1763,27 @@ function defineElements() {
     }
   }
 
-  function confirmationHtml(model, state) {
+  function buttonDisabled(button, model, state) {
+    if (button.id === "cancel") return false;
+    return Boolean(button.disabled || state.sending || (model.code && !state.code));
+  }
+
+  // The code field; a keypad for a code of digits
+  function codeHtml(model, t) {
+    if (!model.code) return "";
+    const number = model.code === "number";
+    const keys = number
+      ? `<div class="keypad">${["1", "2", "3", "4", "5", "6", "7", "8", "9"]
+          .map((key) => `<button data-id="key:${key}">${key}</button>`)
+          .join("")}<button class="small" data-id="clr">${escape(t.clearCode)}</button><button data-id="key:0">0</button><button class="small" data-id="del" aria-label="${escape(t.deleteDigit)}">${icon("mdi:backspace-outline")}</button></div>`
+      : "";
+    return `<label class="codef">${escape(t.enterCode)}<input class="code" type="password" autocomplete="off"
+      autocapitalize="off" spellcheck="false" maxlength="16" aria-label="${escape(t.code)}"${
+        number ? ' inputmode="numeric"' : ""
+      }></label>${keys}`;
+  }
+
+  function confirmationHtml(model, state, t) {
     const zones = model.zones.length
       ? `<div class="zt">${escape(model.zonesTitle || "")}</div>${model.zones
           .map(
@@ -1612,6 +1796,7 @@ function defineElements() {
     const body = [
       zones,
       model.note ? `<div class="note">${escape(model.note)}</div>` : "",
+      codeHtml(model, t),
       model.error ? `<div class="error">${escape(model.error)}</div>` : "",
       state.failed ? `<div class="error" role="alert">${escape(state.failed)}</div>` : "",
     ].join("");
@@ -1619,7 +1804,7 @@ function defineElements() {
       .map(
         (button) =>
           `<button data-id="${button.id}" class="${button.primary ? "primary" : ""}" ${
-            button.disabled || (state.sending && button.id !== "cancel") ? "disabled" : ""
+            buttonDisabled(button, model, state) ? "disabled" : ""
           }>${escape(button.label)}</button>`
       )
       .join("");
@@ -1819,7 +2004,7 @@ function defineElements() {
                       .join(" · ")
                   )}</div></div>${
                     zone?.included
-                      ? `<label class="tick"><input type="checkbox" data-switch="${escape(zone.included)}" ${
+                      ? `<label class="tick"><input type="checkbox" data-switch="${escape(zone.included)}" data-zone="${zone.number}" ${
                           included === "on" ? "checked" : ""
                         } ${locked ? "disabled" : ""}>${escape(t.included)}</label>`
                       : ""
@@ -2035,7 +2220,7 @@ function defineElements() {
               changed ? `<div class="small">${escape(changed)}</div>` : ""
             }</div>${
               zone.included
-                ? `<label class="tick"><input type="checkbox" data-switch="${escape(zone.included)}"
+                ? `<label class="tick"><input type="checkbox" data-switch="${escape(zone.included)}" data-zone="${zone.number}"
                     ${included === "on" ? "checked" : ""} ${locked || !included || included === "unavailable" ? "disabled" : ""}>${escape(t.included)}</label>`
                 : ""
             }</div>`;

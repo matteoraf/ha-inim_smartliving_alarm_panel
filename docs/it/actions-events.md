@@ -193,6 +193,21 @@ Lascia `not_from: unavailable` nell'attivatore: quando Home Assistant si avvia o
 
 Nessuna delle azioni restituisce una risposta. Se un comando non viene eseguito, l'azione non riesce, con un messaggio che dice perché (vedi [Quando la centrale rifiuta un comando](troubleshooting.md#when-the-panel-refuses-a-command)).
 
+### Utenti con restrizioni nelle azioni { #restricted-users-in-actions }
+
+*Inserisci area*, *Attiva scenario* e *Reset allarme* hanno un campo `code`, necessario solo quando le esegue un [utente con restrizioni](options.md#restricted-users), per esempio da uno script avviato dal tablet a parete: per disinserire, per un reset allarme, per uno scenario che attiva un'uscita, e per inserire se lo hai scelto. Le azioni del pannello di allarme ricevono il codice allo stesso modo (`code`). Senza codice l'azione non riesce con *inserisci il codice*; con uno errato, con *codice errato*.
+
+Un'automazione viene eseguita senza utente, quindi non ha mai bisogno del codice, anche quando un utente con restrizioni ha cambiato ciò che l'ha attivata. Uno script avviato da un utente viene eseguito come quell'utente.
+
+Il registro (recorder) di Home Assistant conserva i dati di ogni chiamata di azione, campo `code` compreso, nei suoi eventi `call_service`. Le schede di allarme non ce lo mettono mai. Per tenere fuori dal database il codice di uno script, escludi quell'evento nella configurazione del recorder:
+
+```yaml
+recorder:
+  exclude:
+    event_types:
+      - call_service
+```
+
 ### Inserisci area { #action-arm-area }
 
 `inim_smartliving_alarm.arm_area`: inserisce o disinserisce una o più aree di una centrale con un solo comando. Prima dell'inserimento, controlla le zone (vedi [Zone non pronte](#zones-not-ready)).
@@ -205,6 +220,7 @@ Nessuna delle azioni restituisce una risposta. Se un comando non viene eseguito,
 | `area_modes` | no | al posto di `areas` e `mode`: una modalità per numero di area, `total`, `partial`, `instant` o `disarm`; le aree non elencate restano come sono | – | `{"1": "partial", "2": "total"}` |
 | `force` | no | `true` inserisce anche se ci sono zone non pronte | `false` | `true` |
 | `bypass_not_ready` | no | `true` esclude prima le zone non pronte (vedi [Inserire con esclusione](#arm-with-bypass)); non insieme a `force` | `false` | `true` |
+| `code` | no | il codice degli [utenti con restrizioni](#restricted-users-in-actions); serve solo a loro | – | `"4826"` |
 
 ??? note "Quando non riesce"
 
@@ -223,6 +239,7 @@ Nessuna delle azioni restituisce una risposta. Se un comando non viene eseguito,
 | `scenario` | sì | il numero dello scenario, come sulla centrale (da 1); l'editor elenca gli scenari importati per nome | – | `2` |
 | `force` | no | `true` lo attiva anche se ci sono zone non pronte | `false` | `true` |
 | `bypass_not_ready` | no | `true` esclude prima le zone non pronte (vedi [Inserire con esclusione](#arm-with-bypass)); non insieme a `force` | `false` | `true` |
+| `code` | no | il codice degli [utenti con restrizioni](#restricted-users-in-actions); serve solo a loro | – | `"4826"` |
 
 ```yaml
 action: inim_smartliving_alarm.activate_scenario
@@ -240,6 +257,7 @@ Uno scenario che non è importato da quella centrale viene rifiutato con un mess
 | Campo | Obbligatorio | Tipo e valori | Predefinito | Esempio |
 |---|---|---|---|---|
 | target `entity_id` | sì | l'entità del pannello di allarme della centrale | – | `alarm_control_panel.home` |
+| `code` | no | il codice degli [utenti con restrizioni](#restricted-users-in-actions); serve solo a loro | – | `"4826"` |
 
 Le entità di altre integrazioni nel target vengono ignorate. Se l'integrazione della centrale non è caricata, l'azione non riesce, con un messaggio.
 
@@ -299,6 +317,18 @@ triggers:
 | `message` | una descrizione, sempre in inglese, qualunque sia la lingua di Home Assistant |
 
 I motivi della centrale sono `invalid_code`, `open_zones`, `code_not_enabled`, `already_in_state`, `slot_out_of_range`, `slot_not_connected`, `null_terminal`, `cannot_be_bypassed`, `no_areas`, `double_zone_error`, `output_not_enabled`, `areas_armed` e `refused`; cosa significa ognuno è in [Risoluzione dei problemi](troubleshooting.md#when-the-panel-refuses-a-command).
+
+### Codice errato { #event-wrong-code }
+
+`inim_smartliving_alarm_wrong_code` scatta per ogni codice errato che un [utente con restrizioni](options.md#restricted-users) digita o passa. Il codice non è mai nell'evento né nel log.
+
+| Campo | Valori |
+|---|---|
+| `entry_id` | la voce di configurazione della centrale |
+| `target` | a cosa era destinato il comando: aree, uno scenario, la centrale |
+| `source` | `alarm_cards`, `action` o `alarm_panel` |
+| `user_id` | l'ID dell'utente |
+| `waiting` | `true` quando era il quinto codice errato di seguito: i codici di quell'utente sono rifiutati per 60 secondi, e una notifica lo dice |
 
 ## Comandare le uscite { #switching-outputs }
 

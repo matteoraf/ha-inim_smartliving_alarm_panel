@@ -33,7 +33,7 @@ For example, the tile cards of an area: its arming mode, its switch and its alar
 |---|---|---|
 | `alarm_control_panel.…` | the panel's name | armed home, armed away, armed night, armed vacation, armed custom bypass, disarmed, triggered |
 
-The alarm panel arms and disarms with the scenarios you mapped in the [options](options.md#initial-options). Use it with Home Assistant's alarm panel card. No code is asked.
+The alarm panel arms and disarms with the scenarios you mapped in the [options](options.md#initial-options). Use it with Home Assistant's alarm panel card. No code is asked, except from [restricted users](#restricted-users).
 
 ??? note "How the state is worked out"
 
@@ -178,6 +178,17 @@ Commands are sent with the user code of your PIN, and the panel carries out only
 *   **A user code tied to a timer** works only while that timer is on: the `timer` attribute of the *User code* sensor names it.
 
 The code's remote access option and its type do not change what Home Assistant offers.
+
+## Restricted users { #restricted-users }
+
+Users you pick under [Restricted users](options.md#restricted-users) in the options, for example a wall tablet's, disarm, and if you choose, arm, only from the [alarm cards](alarm-cards.md#restricted-users), with a code. For them:
+
+*   **The alarm panel** shows no keypad; disarming (and arming, if chosen) without a code is refused with *Not allowed for restricted users: use the alarm cards*.
+*   **Area switches, arming mode selects, scenario buttons and Stop sirens and reset alarms** refuse what needs the code with the same error. So does turning off a zone's *Included* switch while one of the zone's areas is armed; including a zone, and *Clear call queue*, stay open.
+*   **Outputs** (switches and dimmer lights) refuse in both directions, with *Outputs are not available to restricted users*. Home Assistant cannot hide an entity from one user: they still see its state.
+*   **Thermostats** stay open.
+
+Other users, automations and bridges are not restricted. A bridge such as HomeKit acts without a user, so an output exposed there can be switched by anyone who reaches that bridge.
 
 ## Sensors { #sensors }
 
@@ -377,6 +388,7 @@ These are shown in the *Diagnostic* and *Configuration* sections of the device p
 *   **On/off and monostable outputs** are switches. A monostable output switches itself off after its time; the switch shows it off at the next poll.
 *   **Dimmers** are lights with brightness. On firmware 6 the level is read from the panel with the zone bypass (every 30 seconds by default, see [Polling](options.md#polling)) and after each change; on firmware 5.1 the panel does not report it, so the brightness is the last one set from Home Assistant.
 *   Outputs without a name on the panel are called *Output n*, or *O1* to *O3* for the fixed outputs.
+*   Outputs are not available to [restricted users](#restricted-users).
 
 ??? note "Which outputs are offered and ticked"
 

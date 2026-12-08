@@ -10,7 +10,7 @@ from homeassistant.components.alarm_control_panel import (
 )
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import ATTR_CONFIG_ENTRY_ID
-from homeassistant.core import HomeAssistant, ServiceCall, callback
+from homeassistant.core import Context, HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 import homeassistant.helpers.config_validation as cv
@@ -28,11 +28,13 @@ from .const import (
     ATTR_AREA_MODES,
     ATTR_AREAS,
     ATTR_BYPASS_NOT_READY,
+    ATTR_CODE,
     ATTR_FORCE_ARM,
     ATTR_MODE,
     ATTR_SCENARIO,
     CONF_AREAS,
     CONF_SCENARIOS,
+    CONF_ZONES,
     DATA_ALARM_PANEL,
     DATA_COORDINATOR,
     DATA_PANEL,
@@ -42,7 +44,14 @@ from .const import (
     SERVICE_ARM_AREA,
     SERVICE_REREAD_PANEL_CONFIGURATION,
 )
-from .errors import InimCommandError, check_operable
+from .errors import CodeError, InimCommandError, async_send_command, check_operable
+from .ha_code import (
+    Guard,
+    async_check,
+    guards_for_modes,
+    guards_for_scenario,
+    zone_in_armed_area,
+)
 from .panel_config import async_reread_panel_configuration
 from .protocol.commands import ArmMode
 from .readiness import async_arm
@@ -53,13 +62,16 @@ from .selection import (
     panel_config,
     selected,
 )
-from .stored_config import area_label, scenario_label
+from .stored_config import area_label, scenario_label, zone_label, zones_to_create
 from .utils import async_activate_scenario
 
 _LOGGER = logging.getLogger(__name__)
 
 # Where the action descriptions from services.yaml are kept (hass.data)
 ACTION_DESCRIPTIONS = f"{DOMAIN}_action_descriptions"
+
+# Where a command came from, as the wrong code log line and event name it
+SOURCE_ACTION = "action"
 
 REREAD_PANEL_CONFIGURATION_SCHEMA = vol.Schema(
     {vol.Required(ATTR_CONFIG_ENTRY_ID): cv.string}
@@ -104,6 +116,8 @@ ARM_AREA_SCHEMA = vol.All(
             ),
             vol.Optional(ATTR_FORCE_ARM, default=False): cv.boolean,
             vol.Optional(ATTR_BYPASS_NOT_READY, default=False): cv.boolean,
+            # Needed only from a restricted user (see ha_code)
+            vol.Optional(ATTR_CODE): cv.string,
         }
     ),
     _one_way_to_arm,
@@ -116,10 +130,13 @@ ACTIVATE_SCENARIO_SCHEMA = vol.All(
             vol.Required(ATTR_SCENARIO): vol.All(vol.Coerce(int), vol.Range(min=1)),
             vol.Optional(ATTR_FORCE_ARM, default=False): cv.boolean,
             vol.Optional(ATTR_BYPASS_NOT_READY, default=False): cv.boolean,
+            vol.Optional(ATTR_CODE): cv.string,
         }
     ),
     _force_or_bypass,
 )
+
+ALARM_RESET_SCHEMA = cv.make_entity_service_schema({vol.Optional(ATTR_CODE): cv.string})
 
 
 def _loaded_entry(
@@ -156,7 +173,6 @@ def async_register_services(hass: HomeAssistant) -> None:
         entry = _loaded_entry(
             hass, call.data[ATTR_CONFIG_ENTRY_ID], "entry_not_loaded_command"
         )
-        panel: SmartLivingPanel = hass.data[DOMAIN][entry.entry_id][DATA_PANEL]
         if ATTR_AREA_MODES in call.data:
             modes = {
                 area: ARM_AREA_MODES[text]
@@ -166,89 +182,31 @@ def async_register_services(hass: HomeAssistant) -> None:
             modes = dict.fromkeys(
                 call.data[ATTR_AREAS], ARM_AREA_MODES[call.data[ATTR_MODE]]
             )
-        areas = sorted(modes)
-        config = panel_config(entry.data)
-        imported = selected(entry.options, config, CONF_AREAS)
-        if missing := [area for area in areas if area not in imported]:
-            raise ServiceValidationError(
-                translation_domain=DOMAIN,
-                translation_key="area_not_imported",
-                translation_placeholders={
-                    "areas": ", ".join(str(area) for area in missing),
-                    "title": entry.title,
-                },
-            )
-        code = panel.user_code
-        if outside := [
-            area for area in areas if code is not None and not code.may_operate(area)
-        ]:
-            check_operable(
-                panel,
-                config,
-                ", ".join(area_label(config, area) for area in outside),
-                areas=outside,
-            )
-        target = ", ".join(area_label(config, area) for area in areas)
-        _LOGGER.info(
-            "arm_area: %s",
-            ", ".join(f"{area} -> {ARM_MODE_TEXT[modes[area]]}" for area in areas),
-        )
-        # Arming checks the zones first; disarming is never checked
-        # Zones of two or more areas armed together: no single area's read
-        # lists them
-        coordinator = hass.data[DOMAIN][entry.entry_id][DATA_COORDINATOR]
-        shared = shared_not_ready(
-            config,
-            coordinator.data.status if coordinator.data is not None else None,
-            modes,
-        )
-        await async_arm(
+        await async_arm_areas(
             hass,
             entry,
-            lambda check: panel.arm_areas(
-                modes, on_not_ready=check, also_not_ready=shared
-            ),
-            target,
+            modes,
             force=call.data[ATTR_FORCE_ARM],
             bypass_not_ready=call.data[ATTR_BYPASS_NOT_READY],
-            instant_areas=frozenset(
-                area for area, mode in modes.items() if mode == ArmMode.INSTANT
-            ),
+            context=call.context,
+            code=call.data.get(ATTR_CODE),
+            source=SOURCE_ACTION,
         )
-        await coordinator.async_request_refresh()
 
     async def async_activate_scenario_service(call: ServiceCall) -> None:
         """Activate one imported scenario of one panel."""
         entry = _loaded_entry(
             hass, call.data[ATTR_CONFIG_ENTRY_ID], "entry_not_loaded_command"
         )
-        number = call.data[ATTR_SCENARIO]
-        config = panel_config(entry.data)
-        if number not in selected(entry.options, config, CONF_SCENARIOS):
-            raise ServiceValidationError(
-                translation_domain=DOMAIN,
-                translation_key="scenario_not_imported",
-                translation_placeholders={
-                    "scenario": str(number),
-                    "title": entry.title,
-                },
-            )
-        label = scenario_label(config, number)
-        data = hass.data[DOMAIN][entry.entry_id]
-        await async_activate_scenario(
+        await async_activate_imported_scenario(
             hass,
             entry,
-            data[DATA_COORDINATOR],
-            data[DATA_PANEL],
-            config,
-            f"{entry.entry_id}_activate_scenario_action",
-            entry.title,
-            number - 1,
-            f"activate scenario '{label}'",
-            is_disarm_scenario=is_disarm_scenario(config, number),
-            action_key="activate_scenario",
+            call.data[ATTR_SCENARIO],
             force=call.data[ATTR_FORCE_ARM],
             bypass_not_ready=call.data[ATTR_BYPASS_NOT_READY],
+            context=call.context,
+            code=call.data.get(ATTR_CODE),
+            source=SOURCE_ACTION,
         )
 
     async def async_alarm_reset_service(call: ServiceCall) -> None:
@@ -276,13 +234,27 @@ def async_register_services(hass: HomeAssistant) -> None:
             if alarm_panel is None:
                 continue
             try:
+                await async_check(
+                    hass,
+                    entry,
+                    call.context,
+                    call.data.get(ATTR_CODE),
+                    {Guard.ALARM_RESET},
+                    target=entry.title,
+                    source=SOURCE_ACTION,
+                )
                 await alarm_panel.async_reset_memories()
-            except InimCommandError as err:
+            except (CodeError, InimCommandError) as err:
                 failures.append(err)
         if failures:
             raise failures[0]
 
-    hass.services.async_register(DOMAIN, SERVICE_ALARM_RESET, async_alarm_reset_service)
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_ALARM_RESET,
+        async_alarm_reset_service,
+        schema=ALARM_RESET_SCHEMA,
+    )
     hass.services.async_register(
         DOMAIN,
         SERVICE_REREAD_PANEL_CONFIGURATION,
@@ -298,6 +270,221 @@ def async_register_services(hass: HomeAssistant) -> None:
         async_activate_scenario_service,
         schema=ACTIVATE_SCENARIO_SCHEMA,
     )
+
+
+# ------------------------------------- commands of the actions and the cards
+
+
+async def async_arm_areas(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    modes: dict[int, ArmMode],
+    *,
+    force: bool,
+    bypass_not_ready: bool,
+    context: Context | None,
+    code: str | None,
+    source: str,
+) -> None:
+    """Arm or disarm imported areas of a loaded entry in a single command.
+
+    A restricted user's code is checked first (see ha_code), then that the
+    user code may operate the areas; arming checks the zones.
+    """
+    panel: SmartLivingPanel = hass.data[DOMAIN][entry.entry_id][DATA_PANEL]
+    areas = sorted(modes)
+    config = panel_config(entry.data)
+    imported = selected(entry.options, config, CONF_AREAS)
+    if missing := [area for area in areas if area not in imported]:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="area_not_imported",
+            translation_placeholders={
+                "areas": ", ".join(str(area) for area in missing),
+                "title": entry.title,
+            },
+        )
+    target = ", ".join(area_label(config, area) for area in areas)
+    await async_check(
+        hass,
+        entry,
+        context,
+        code,
+        guards_for_modes(modes.values()),
+        target=target,
+        source=source,
+    )
+    user_code = panel.user_code
+    if outside := [
+        area
+        for area in areas
+        if user_code is not None and not user_code.may_operate(area)
+    ]:
+        check_operable(
+            panel,
+            config,
+            ", ".join(area_label(config, area) for area in outside),
+            areas=outside,
+        )
+    _LOGGER.info(
+        "arm_area: %s",
+        ", ".join(f"{area} -> {ARM_MODE_TEXT[modes[area]]}" for area in areas),
+    )
+    # Arming checks the zones first; disarming is never checked
+    # Zones of two or more areas armed together: no single area's read
+    # lists them
+    coordinator = hass.data[DOMAIN][entry.entry_id][DATA_COORDINATOR]
+    shared = shared_not_ready(
+        config,
+        coordinator.data.status if coordinator.data is not None else None,
+        modes,
+    )
+    await async_arm(
+        hass,
+        entry,
+        lambda check: panel.arm_areas(modes, on_not_ready=check, also_not_ready=shared),
+        target,
+        force=force,
+        bypass_not_ready=bypass_not_ready,
+        instant_areas=frozenset(
+            area for area, mode in modes.items() if mode == ArmMode.INSTANT
+        ),
+    )
+    await coordinator.async_request_refresh()
+
+
+async def async_activate_imported_scenario(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    number: int,
+    *,
+    force: bool,
+    bypass_not_ready: bool,
+    context: Context | None,
+    code: str | None,
+    source: str,
+) -> None:
+    """Activate one imported scenario (1-based) of a loaded entry.
+
+    A restricted user's code is checked first (see ha_code); a refusal
+    there is not an activation failure (no notification, no event).
+    """
+    config = panel_config(entry.data)
+    if number not in selected(entry.options, config, CONF_SCENARIOS):
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="scenario_not_imported",
+            translation_placeholders={
+                "scenario": str(number),
+                "title": entry.title,
+            },
+        )
+    label = scenario_label(config, number)
+    await async_check(
+        hass,
+        entry,
+        context,
+        code,
+        guards_for_scenario(config, number),
+        target=label,
+        source=source,
+    )
+    data = hass.data[DOMAIN][entry.entry_id]
+    await async_activate_scenario(
+        hass,
+        entry,
+        data[DATA_COORDINATOR],
+        data[DATA_PANEL],
+        config,
+        f"{entry.entry_id}_activate_scenario_action",
+        entry.title,
+        number - 1,
+        f"activate scenario '{label}'",
+        is_disarm_scenario=is_disarm_scenario(config, number),
+        action_key="activate_scenario",
+        force=force,
+        bypass_not_ready=bypass_not_ready,
+    )
+
+
+async def async_stop_sirens(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    *,
+    context: Context | None,
+    code: str | None,
+    source: str,
+) -> None:
+    """Stop the sirens (reset the alarm of the user code's areas), as the
+    Stop sirens button does; a restricted user's code is checked first."""
+    await async_check(
+        hass,
+        entry,
+        context,
+        code,
+        {Guard.STOP_SIRENS},
+        target=entry.title,
+        source=source,
+    )
+    data = hass.data[DOMAIN][entry.entry_id]
+    try:
+        await async_send_command(data[DATA_PANEL].stop_sirens(), entry.title)
+    finally:
+        await data[DATA_COORDINATOR].async_request_refresh()
+
+
+async def async_bypass_zone(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    number: int,
+    *,
+    context: Context | None,
+    code: str | None,
+    source: str,
+) -> None:
+    """Bypass an imported zone (1-based) that has an Included switch, as
+    turning that switch off does.
+
+    A restricted user's code is checked first while one of the zone's areas
+    is armed.
+    """
+    config = panel_config(entry.data)
+    zone = next(
+        (
+            zone
+            for zone in zones_to_create(
+                config, selected(entry.options, config, CONF_ZONES)
+            )
+            if zone.number == number and zone.slot is not None
+        ),
+        None,
+    )
+    if zone is None or zone.slot is None:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="zone_not_imported",
+            translation_placeholders={"zone": str(number), "title": entry.title},
+        )
+    data = hass.data[DOMAIN][entry.entry_id]
+    coordinator = data[DATA_COORDINATOR]
+    status = coordinator.data.status if coordinator.data is not None else None
+    label = zone_label(config, number)
+    await async_check(
+        hass,
+        entry,
+        context,
+        code,
+        {Guard.BYPASS} if zone_in_armed_area(config, status, number) else set(),
+        target=label,
+        source=source,
+    )
+    panel: SmartLivingPanel = data[DATA_PANEL]
+    check_operable(panel, config, label, zone=number)
+    await async_send_command(
+        panel.bypass_zone(zone.slot, bypass=True, second_zone=zone.second_zone),
+        label,
+    )
+    await coordinator.async_request_refresh()
 
 
 async def async_update_action_descriptions(hass: HomeAssistant) -> None:

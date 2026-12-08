@@ -287,6 +287,7 @@ export const TEXTS = {
         panel_clock: "Panel clock off",
         leftover_entities: "Entities left over",
         zones_still_bypassed: "Zones still bypassed after disarming",
+        restricted_user_removed: "A restricted user was removed",
       },
       deviceClass: {
         battery: "Battery",
@@ -585,6 +586,7 @@ export const TEXTS = {
         panel_clock: "Orologio della centrale sbagliato",
         leftover_entities: "Entità rimaste",
         zones_still_bypassed: "Zone ancora escluse dopo il disinserimento",
+        restricted_user_removed: "Un utente con restrizioni è stato rimosso",
       },
       deviceClass: {
         battery: "Batteria",

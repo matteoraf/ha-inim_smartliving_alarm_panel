@@ -4,6 +4,11 @@ alarm_reset:
     entity:
       - integration: inim_smartliving_alarm
         domain: alarm_control_panel
+  fields:
+    code:
+      selector:
+        text:
+          type: password
 
 reread_panel_configuration:
   fields:
@@ -49,6 +54,10 @@ arm_area:
       default: false
       selector:
         boolean:
+    code:
+      selector:
+        text:
+          type: password
 
 activate_scenario:
   fields:
@@ -73,3 +82,7 @@ activate_scenario:
       default: false
       selector:
         boolean:
+    code:
+      selector:
+        text:
+          type: password

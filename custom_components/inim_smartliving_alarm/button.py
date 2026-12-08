@@ -24,6 +24,7 @@ from .const import (
 from .coordinator import InimDataUpdateCoordinator
 from .entity import name_item, panel_device_info
 from .errors import async_send_command
+from .ha_code import Guard, guards_for_scenario, refuse_if_restricted
 from .panel_config import async_reread_panel_configuration
 from .protocol.commands import CommandResult
 from .selection import (
@@ -105,13 +106,18 @@ class PanelCommand:
     key: str  # translation key, unique ID suffix and object ID
     icon: str
     send: Callable[[SmartLivingPanel], Awaitable[CommandResult]]
+    # What it does that a restricted user needs the code for (none: open)
+    guard: Guard | None = None
 
 
 PANEL_COMMANDS = (
     # Resets the alarm of every area the user code may use, which turns the
     # sirens off (the vendor's "stop sirens")
     PanelCommand(
-        "stop_sirens", "mdi:alarm-light-off", lambda panel: panel.stop_sirens()
+        "stop_sirens",
+        "mdi:alarm-light-off",
+        lambda panel: panel.stop_sirens(),
+        Guard.STOP_SIRENS,
     ),
     PanelCommand(
         "clear_call_queue", "mdi:phone-cancel", lambda panel: panel.clear_call_queue()
@@ -151,8 +157,19 @@ class InimPanelCommandButton(ButtonEntity):
         return panel_device_info(self.config_entry)
 
     async def async_press(self) -> None:
-        """Send the command; raise an error if the panel did not carry it out."""
+        """Send the command; raise an error if the panel did not carry it out.
+
+        A guarded command is refused for a restricted user (the alarm cards
+        ask for the code).
+        """
         _LOGGER.info("Button '%s' pressed", self.name)
+        if self._command.guard is not None:
+            refuse_if_restricted(
+                self.config_entry,
+                self._context,
+                {self._command.guard},
+                target=str(self.name),
+            )
         try:
             await async_send_command(self._command.send(self.panel), str(self.name))
         finally:
@@ -208,6 +225,14 @@ class InimScenarioActivationButton(ButtonEntity):
         """Handle the button press to activate the scenario."""
         action_name = f"activate scenario '{self._scenario_name}' (index {self._scenario_index_0_based})"
         _LOGGER.info("Button '%s' pressed: Attempting to %s", self.name, action_name)
+        refuse_if_restricted(
+            self.config_entry,
+            self._context,
+            guards_for_scenario(
+                self._initial_panel_config, self._scenario_index_0_based + 1
+            ),
+            target=self._scenario_name,
+        )
         # A refusal is explained by open zones unless the scenario only disarms
         is_disarm = is_disarm_scenario(
             self._initial_panel_config, self._scenario_index_0_based + 1

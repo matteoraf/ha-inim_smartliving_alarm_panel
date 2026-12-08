@@ -84,6 +84,13 @@ Le zone escluse con [*Inserire con esclusione*](actions-events.md#arm-with-bypas
 *   **Cosa fare:** includile con i loro interruttori di esclusione (*Zona N inclusa*), oppure da una tastiera.
 *   **Quando scompare:** quando sono incluse, da chiunque. Home Assistant riprova anche la prossima volta che una delle loro aree viene disinserita.
 
+### Un utente con restrizioni è stato rimosso { #repair-restricted-user-removed }
+
+Un utente elencato in [Utenti con restrizioni](options.md#restricted-users) non esiste più. Un utente rimosso e creato di nuovo è un utente nuovo, quindi il tablet non avrebbe più restrizioni.
+
+*   **Cosa fare:** apri le opzioni dell'integrazione, scegli **Utenti con restrizioni**, scegli di nuovo gli utenti e salva.
+*   **Quando sparisce:** quando le opzioni vengono salvate; gli utenti che non esistono più vengono tolti.
+
 ### Centrale non supportata { #repair-unsupported-panel }
 
 Una centrale senza una mappa di memoria propria (firmware 5.0x, un altro modello) configurata con una versione precedente continua a funzionare con la mappa della SmartLiving 1050: vedi [Limitazioni note](limitations.md#known-limitations). Segnalala su GitHub indicando modello e firmware.
@@ -151,6 +158,14 @@ L'integrazione controlla poi se la programmazione della centrale corrisponde anc
 *   Il messaggio di errore dice perché (vedi [Quando la centrale rifiuta un comando](#when-the-panel-refuses-a-command)).
 *   Controlla che il PIN sia un PIN utente valido della centrale, con le aree che vuoi comandare. Un codice utente legato a un timer funziona solo mentre quel timer è attivo: l'attributo `timer` del sensore *Codice utente* lo indica, e il registro lo dice quando la centrale rifiuta un comando per un codice di questo tipo. La configurazione e **Riconfigura** rifiutano un PIN che non corrisponde a nessun codice utente. Quando il PIN salvato non corrisponde più a nessuno, Home Assistant chiede il PIN attuale (vedi [Quando il PIN non viene più accettato](setup.md#reauthentication)); puoi anche cambiarlo con **Riconfigura** (vedi [Cambiare i dati di connessione](setup.md#changing-the-connection-details-reconfigure)).
 *   **L'inserimento viene rifiutato perché ci sono zone non pronte**: chiudi o escludi le zone che il messaggio elenca, oppure imposta **Quando le zone non sono pronte** su *Inserisci comunque e avvisa* (o usa `force: true` in un'azione). Vedi [Zone non pronte](actions-events.md#zones-not-ready).
+
+### Utenti con restrizioni: codice dimenticato { #forgot-the-code }
+
+Il codice non si può rileggere, solo sostituire: un amministratore apre le opzioni dell'integrazione, sceglie **Utenti con restrizioni** e digita due volte un nuovo codice.
+
+### Troppi codici errati { #too-many-wrong-codes }
+
+Dopo cinque codici errati di seguito, i codici di un [utente con restrizioni](options.md#restricted-users) sono rifiutati per 60 secondi, anche quello giusto (*Troppi codici errati*), e una notifica lo dice. Ogni altro codice errato fa ripartire un altro minuto; un codice giusto azzera il conteggio. Gli altri utenti non ne risentono. Un riavvio di Home Assistant o un ricaricamento dell'integrazione azzera il conteggio.
 
 ### Entità non disponibili per un momento { #entities-briefly-unavailable }
 

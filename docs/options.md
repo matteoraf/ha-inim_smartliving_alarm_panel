@@ -30,6 +30,7 @@ The setup proposes **Arm Away** and **Disarm** from what your scenarios do to th
     *   **Area switches arm mode per area**: the mode each area's switch arms in, if not the general one.
     *   **General settings**: everything else, including a new PIN.
     *   **Polling**: how often each part of the panel's state is read.
+    *   **Restricted users**: users, for example a wall tablet's, who need a code to disarm.
 
 4.  Click **Submit**. The integration reloads with the new options.
 
@@ -114,6 +115,31 @@ With a SmartLAN/SI board, the panel's device page has a **Slow polling mode** sw
 
     Set **Turn off slow polling mode after** to 0, or to at least 240 minutes, so that it does not end before 23:00. Replace `switch.home_slow_polling_mode` with your switch's entity ID.
 
+### Restricted users { #restricted-users }
+
+For a wall tablet, or any screen other people can reach. The users you pick here disarm, and if you choose, arm, only from the [alarm cards](alarm-cards.md#restricted-users), after typing a code. The code is checked by Home Assistant and never sent to the panel: the panel still gets the PIN.
+
+For a restricted user:
+
+*   The area switches, the arming mode selects, the scenario buttons and **Stop sirens and reset alarms** refuse what needs the code, with *Not allowed for restricted users: use the alarm cards*. So does bypassing a zone while one of its areas is armed.
+*   The alarm panel shows no keypad, and refuses to disarm (and to arm, if you choose so) without a code. A script that passes the code works (see [Restricted users in actions](actions-events.md#restricted-users-in-actions)).
+*   **Outputs are not available**, in both directions, whatever you choose below: sirens are sometimes wired to outputs. A scenario that switches an output on needs the code, also to arm.
+
+Everyone else works as before and never needs the code: your own account, other users, automations, voice assistants and bridges such as HomeKit.
+
+*   **Ask restricted users for the code**: *Off*, *Before disarming* or *Before disarming and arming*.
+*   **Restricted users**: only active users that are not administrators are listed. An administrator could turn this off, or disarm through an automation, so the tablet needs a user of its own that is not an administrator.
+*   **New code**, **Repeat the new code**: 4 to 16 characters. A code of digits only gets a keypad on the cards, any other a password field. Leave both empty to keep the current code. The current code is not asked: only administrators can open the options.
+
+!!! warning "Before you hand over the tablet"
+
+    *   Log the tablet in with a user that is not an administrator, and pick that user here.
+    *   Leave the alarm panel's **Default code** empty (in the entity's settings): Home Assistant would pass it as the code.
+    *   Give that user a dashboard without area switches, arming mode selects, scenario buttons or outputs: the [integration's dashboard](dashboard.md#restricted-users) leaves them out for a restricted user. See [Alarm cards](alarm-cards.md#restricted-users) for a dashboard of your own.
+    *   An automation runs without a user, so it never needs the code, even when a restricted user changed what triggered it (for example a helper on the tablet's dashboard).
+
+*Off* removes the code and keeps the list of users for the next time. Five wrong codes in a row make that user wait a minute (see [Too many wrong codes](troubleshooting.md#too-many-wrong-codes)); a restricted user that is removed raises a repair (see [A restricted user was removed](troubleshooting.md#repair-restricted-user-removed)).
+
 ## All options { #all-options }
 
 | Option | Where | Values | Default | What it does |
@@ -128,6 +154,10 @@ With a SmartLAN/SI board, the panel's device page has a **Slow polling mode** sw
 | **Area switches arm mode per area** | its own step | *Use the default*, *Total*, *Partial*, *Instant*, for each area | *Use the default* | A different mode for single areas' switches. |
 | **When zones are not ready** | General settings | *Refuse*, *Arm anyway and warn* | *Refuse* | What happens when zones are not ready at arming; see [Zones not ready](actions-events.md#zones-not-ready). |
 | **New PIN Code** | General settings | 1 to 6 digits, or empty | empty | A new PIN, checked with the panel. Empty keeps the current PIN. |
+| **Ask restricted users for the code** | Restricted users | *Off*, *Before disarming*, *Before disarming and arming* | *Off* | When the [restricted users](#restricted-users) type a code on the alarm cards. |
+| **Restricted users** | Restricted users | active users that are not administrators | none | The users who need the code; outputs are not available to them. |
+| **New code** | Restricted users | 4 to 16 characters, or empty | empty | The code, stored as a salted hash. Empty keeps the current code. |
+| **Repeat the new code** | Restricted users | the same code | empty | The new code again. |
 | **Zones and outputs** | Polling | 0.5 to 60 | 1 | Seconds between reads of the zones and the outputs. |
 | **Areas and active scenario** | Polling | 0.5 to 60 | 2 | Seconds between reads of the areas and the active scenario. |
 | **Zone bypass and dimmer levels** | Polling | 5 to 300 | 30 | Seconds between reads of the zone bypass and test flags and the dimmer levels. |
