@@ -15,6 +15,7 @@ import {
   commandMessage,
   confirmation,
   dayLabel,
+  DIALOG_STYLE,
   errorText,
   eventDays,
   eventDetails,
@@ -31,6 +32,7 @@ import {
   scenarioSummary,
   sendsCommand,
   serviceCall,
+  technicalSection,
   texts,
   timeOptions,
   TWO_COLUMNS_FROM,
@@ -701,6 +703,23 @@ test("the event pop-up: every detail, and the technical ones", () => {
   assert.equal(ended.technical[0].value, "zone_alarm_ended");
   assert.deepEqual(ended.rows.at(-1), { label: "Stato", value: "Terminato" });
   assert.deepEqual(ended.rows[2], { label: "Zona", value: "Garage motion" });
+});
+
+test("the pop-up's technical details show that they open", () => {
+  const html = technicalSection(eventDetails(EVENTS[0], demoPanel(), ROME, en).technical, en);
+  const summary = html.match(/<summary>(.*)<\/summary>/)[1];
+  assert.equal(
+    summary,
+    '<span>Technical details</span><span class="chev"><ha-icon icon="mdi:chevron-down"></ha-icon></span>',
+  );
+  assert.match(html, /^<details><summary>/);
+  assert.match(html, /<span>Raw data<\/span><code>6c 00 1f 00 14<\/code>/);
+  assert.match(technicalSection([], it), /<span>Dettagli tecnici<\/span>/);
+  // No browser marker; the chevron turns when the details are open
+  assert.match(DIALOG_STYLE, /summary \{[^}]*list-style: none;/);
+  assert.match(DIALOG_STYLE, /summary::-webkit-details-marker \{ display: none; \}/);
+  assert.match(DIALOG_STYLE, /details\[open\] summary \.chev \{ transform: rotate\(180deg\); \}/);
+  assert.match(DIALOG_STYLE, /prefers-reduced-motion: reduce\) \{\s*summary \.chev \{ transition: none; \}/);
 });
 
 // ----------------------------------------------------------------- config

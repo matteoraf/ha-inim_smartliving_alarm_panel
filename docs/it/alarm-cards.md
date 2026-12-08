@@ -63,7 +63,7 @@ Gli eventi sono divisi in pagine, 10 alla volta per impostazione predefinita: le
 ![La scheda degli eventi](images/cards-events-light.webp#only-light){ width="800" }
 ![La scheda degli eventi](images/cards-events-dark.webp#only-dark){ width="800" }
 
-Seleziona un evento per ogni dettaglio: la data e l'ora al secondo, il suo gruppo, le aree, la zona, lo scenario, chi (un codice utente o una chiave), dove (una tastiera, un lettore), come, e se è iniziato o terminato. *Dettagli tecnici* contiene il tipo di evento, il suo codice e i dati grezzi; *Più recente* e *Meno recente* scorrono gli eventi mostrati.
+Seleziona un evento per ogni dettaglio: la data e l'ora al secondo, il suo gruppo, le aree, la zona, lo scenario, chi (un codice utente o una chiave), dove (una tastiera, un lettore), come, e se è iniziato o terminato. *Dettagli tecnici* si apre e mostra il tipo di evento, il suo codice e i dati grezzi; *Più recente* e *Meno recente* scorrono gli eventi mostrati.
 
 ![I dettagli di un evento](images/cards-event-details-light.webp#only-light){ width="500" }
 ![I dettagli di un evento](images/cards-event-details-dark.webp#only-dark){ width="500" }
