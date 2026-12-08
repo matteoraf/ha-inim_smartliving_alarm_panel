@@ -84,6 +84,13 @@ Zones bypassed by [*Arm with bypass*](actions-events.md#arm-with-bypass) are inc
 *   **What to do:** include them with their bypass switches (*Zone N included*), or from a keypad.
 *   **When it goes away:** once they are included, whoever includes them. Home Assistant also tries again the next time one of their areas is disarmed.
 
+### A restricted user was removed { #repair-restricted-user-removed }
+
+A user listed under [Restricted users](options.md#restricted-users) no longer exists. A user removed and created again is a new user, so the tablet would no longer be restricted.
+
+*   **What to do:** open the integration's options, choose **Restricted users**, pick the users again and save.
+*   **When it goes away:** once the options are saved; the users that no longer exist are dropped.
+
 ### Panel not supported { #repair-unsupported-panel }
 
 A panel without a memory layout of its own (firmware 5.0x, another model) that was set up with an earlier version keeps running with the SmartLiving 1050's layout: see [Known limitations](limitations.md#known-limitations). Please report it on GitHub with the model and firmware.
@@ -151,6 +158,14 @@ The integration then checks whether the panel's programming still matches the co
 *   The error message tells why (see [When the panel refuses a command](#when-the-panel-refuses-a-command)).
 *   Check that the PIN is a valid user PIN of the panel, with the areas you want to control. A user code tied to a timer works only while that timer is on: the `timer` attribute of the *User code* sensor names it, and the log says so when the panel refuses a command for such a code. Setup and **Reconfigure** refuse a PIN that matches no user code. When the stored PIN no longer matches one, Home Assistant asks for the current PIN (see [When the PIN is no longer accepted](setup.md#reauthentication)); you can also change it with **Reconfigure** (see [Changing the connection details](setup.md#changing-the-connection-details-reconfigure)).
 *   **Arming is refused because zones are not ready**: close or bypass the zones the message lists, or set **When zones are not ready** to *Arm anyway and warn* (or use `force: true` in an action). See [Zones not ready](actions-events.md#zones-not-ready).
+
+### Restricted users: forgot the code { #forgot-the-code }
+
+The code cannot be read back, only replaced: an administrator opens the integration's options, chooses **Restricted users**, and types a new code twice.
+
+### Too many wrong codes { #too-many-wrong-codes }
+
+After five wrong codes in a row, a [restricted user](options.md#restricted-users)'s codes are refused for 60 seconds, the right one too (*Too many wrong codes*), and a notification says so. Each further wrong code starts another minute; a right code starts the count again. Other users are not affected. A restart of Home Assistant or a reload of the integration clears the count.
 
 ### Entities briefly unavailable { #entities-briefly-unavailable }
 

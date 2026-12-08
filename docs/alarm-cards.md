@@ -87,6 +87,18 @@ Before a command is sent, the card asks, and asks the panel which zones are not 
 
 The command checks the zones again when it is sent. If the panel refuses, the card shows the panel's reason and keeps the question open.
 
+## Restricted users { #restricted-users }
+
+A user picked under [Restricted users](options.md#restricted-users) in the options, for example a wall tablet's, types a code in the question before disarming, *Stop sirens and reset alarms*, a scenario that switches an output, and, if you chose so, arming. A code of digits gets a keypad; any other, a password field. The buttons wait until something is typed.
+
+*   **Bypassing a zone** whose area is armed asks too (*Bypass Front door?*), with the code. Including a zone, bypassing one in a disarmed area and *Clear call queue* ask nothing more.
+*   **Wrong code**: the question stays open and says so. After five wrong codes in a row, that user waits a minute.
+*   The code is sent to Home Assistant with the command, not kept by the card, and not in an action's data.
+
+Other users see the cards as before.
+
+For a dashboard of your own that a restricted user sees, keep area switches, arming mode selects, scenario buttons and outputs off it: they refuse for that user (outputs in both directions, because sirens are sometimes wired to outputs). Make a separate dashboard for the tablet's user, or show those cards only to other users with Home Assistant's visibility condition on the user. The [integration's dashboard](dashboard.md#restricted-users) does this by itself.
+
 ## Not ready: a prediction { #not-ready-a-prediction }
 
 The *Not ready* marks, the zones not ready on the panel and area cards and the live list of *Custom scenario* are worked out by Home Assistant from the states it already reads: they cost the panel no reads, and follow the zones as they open and close. They are a prediction of the panel's own answer. The question before a command asks the panel itself; where the two differ, the question shows the panel's answer.

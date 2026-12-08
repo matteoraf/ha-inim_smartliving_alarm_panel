@@ -12,12 +12,16 @@ import {
   checkConfig,
   checkMessage,
   choosePanel,
+  commandMessage,
   confirmation,
   dayLabel,
+  errorText,
   eventDays,
   eventDetails,
   filteredEvents,
+  isRestricted,
   lastChangedText,
+  needsCode,
   notReadyAway,
   PAGE_SIZES,
   pageOf,
@@ -25,11 +29,13 @@ import {
   pageSize,
   scenarioMark,
   scenarioSummary,
+  sendsCommand,
   serviceCall,
   texts,
   timeOptions,
   TWO_COLUMNS_FROM,
   zoneColumnRows,
+  zoneInArmedArea,
   zoneLastChanged,
   zoneStatus,
   zonesOfCard,
@@ -284,6 +290,131 @@ test("what is checked and sent", () => {
     service: "press",
     data: { entity_id: "button.home_stop_sirens" },
   });
+});
+
+// ------------------------------------------------- restricted users' code
+
+// The demo panel for a restricted viewer: the dashboard reply's code, and
+// what each scenario does
+function restrictedPanel(code = { format: "number", arm: false }) {
+  const panel = demoPanel();
+  panel.code = code;
+  const guards = [["arm"], ["arm", "disarm"], ["disarm"], ["arm", "output"]];
+  panel.scenarios = panel.scenarios.map((scenario, index) => ({ ...scenario, guards: guards[index] }));
+  return panel;
+}
+
+test("the code: only a restricted viewer types it, for what needs it", () => {
+  const scenario = (panel, index) => ({ kind: "scenario", scenario: panel.scenarios[index] });
+  const others = demoPanel();
+  assert.equal(isRestricted(others), false);
+  for (const request of [arm({ 1: "disarm" }), arm({ 1: "total" }), { kind: "sirens" }, scenario(others, 2)]) {
+    assert.equal(needsCode(request, others), false);
+  }
+  const panel = restrictedPanel();
+  assert.equal(isRestricted(panel), true);
+  // Before disarming
+  assert.equal(needsCode(arm({ 1: "disarm" }), panel), true);
+  assert.equal(needsCode(arm({ 1: "total", 2: "disarm" }), panel), true);
+  assert.equal(needsCode(arm({ 1: "total" }), panel), false);
+  assert.equal(needsCode(scenario(panel, 0), panel), false);
+  assert.equal(needsCode(scenario(panel, 1), panel), true); // arms and disarms
+  assert.equal(needsCode(scenario(panel, 3), panel), true); // switches an output
+  assert.equal(needsCode({ kind: "sirens" }, panel), true);
+  assert.equal(needsCode({ kind: "bypass", zone: 3 }, panel), true);
+  assert.equal(needsCode({ kind: "calls" }, panel), false);
+  // A scenario the reply says nothing about may do anything
+  assert.equal(needsCode({ kind: "scenario", scenario: demoPanel().scenarios[0] }, panel), true);
+  // Before disarming and arming
+  const both = restrictedPanel({ format: "text", arm: true });
+  assert.equal(needsCode(arm({ 1: "total" }), both), true);
+  assert.equal(needsCode(scenario(both, 0), both), true);
+});
+
+test("the confirmation with a code: its keypad, the buttons wait for it", () => {
+  const panel = restrictedPanel();
+  const model = confirmation(arm({ 1: "disarm" }), panel, en, { zones: null });
+  assert.equal(model.code, "number");
+  assert.equal(confirmation(arm({ 1: "total" }), panel, en, { zones: [] }).code, "");
+  assert.equal(confirmation(arm({ 1: "disarm" }), restrictedPanel({ format: "text", arm: false }), en).code, "text");
+  assert.equal(confirmation(arm({ 1: "disarm" }), demoPanel(), en).code, "");
+  const sirens = confirmation({ kind: "sirens", entity: "button.home_stop_sirens" }, panel, en);
+  assert.equal(sirens.code, "number");
+  assert.equal(sirens.title, en.confirmStopSirens);
+});
+
+test("bypassing a zone of an armed area: asked, for a restricted viewer", () => {
+  const panel = restrictedPanel();
+  const states = {
+    "select.home_area_1_arming_mode": { state: "armed_total" },
+    "select.home_area_2_arming_mode": { state: "disarmed" },
+    "switch.home_area_3": off,
+  };
+  assert.equal(zoneInArmedArea(panel, 3, states), true); // area 1
+  assert.equal(zoneInArmedArea(panel, 7, states), false); // area 2
+  assert.equal(zoneInArmedArea(panel, 20, states), true); // areas 1 and 2
+  assert.equal(zoneInArmedArea(panel, 8, states), false); // area 3, from its switch
+  assert.equal(zoneInArmedArea(panel, 33, states), true); // area 9: not known
+  assert.equal(zoneInArmedArea(panel, 3, {}), true); // modes not known
+  const model = confirmation({ kind: "bypass", zone: 3 }, panel, en);
+  assert.equal(model.title, "Bypass Kitchen window?");
+  assert.equal(model.lead, en.bypassLead);
+  assert.deepEqual(model.buttons.map((button) => button.id), ["cancel", "ok"]);
+  assert.equal(model.code, "number");
+  assert.equal(confirmation({ kind: "bypass", zone: 3 }, panel, it).title, "Escludere Kitchen window?");
+});
+
+test("a restricted viewer's commands: the command message, with the code", () => {
+  const panel = restrictedPanel();
+  const scenario = { kind: "scenario", scenario: panel.scenarios[1] };
+  assert.equal(sendsCommand(scenario, panel), true);
+  assert.equal(sendsCommand({ kind: "calls" }, panel), false);
+  assert.equal(sendsCommand(scenario, demoPanel()), false);
+  const type = "inim_smartliving_alarm/command";
+  assert.deepEqual(commandMessage(arm({ 1: "disarm" }), "ok", "entry1", "1234"), {
+    type,
+    entry_id: "entry1",
+    code: "1234",
+    area_modes: { 1: "disarm" },
+  });
+  assert.deepEqual(commandMessage(arm({ 1: "total" }), "bypass", "entry1", ""), {
+    type,
+    entry_id: "entry1",
+    bypass_not_ready: true,
+    area_modes: { 1: "total" },
+  });
+  assert.deepEqual(commandMessage(scenario, "force", "entry1", "1234"), {
+    type,
+    entry_id: "entry1",
+    code: "1234",
+    force: true,
+    scenario: 2,
+  });
+  assert.deepEqual(commandMessage({ kind: "sirens" }, "ok", "entry1", "1234"), {
+    type,
+    entry_id: "entry1",
+    code: "1234",
+    stop_sirens: true,
+  });
+  assert.deepEqual(commandMessage({ kind: "bypass", zone: "7" }, "ok", "entry1", "1234"), {
+    type,
+    entry_id: "entry1",
+    code: "1234",
+    bypass_zone: 7,
+  });
+  assert.equal(commandMessage({ kind: "calls" }, "ok", "entry1", ""), null);
+});
+
+test("the code errors in the card's language; others as sent", () => {
+  assert.equal(errorText({ translation_key: "wrong_code", message: "Area: wrong code." }, en), "Wrong code");
+  assert.equal(errorText({ translation_key: "wrong_code" }, it), "Codice errato");
+  assert.equal(errorText({ translation_key: "code_required" }, en), en.enterCode);
+  assert.equal(
+    errorText({ translation_key: "too_many_wrong_codes", translation_placeholders: { seconds: "60" } }, it),
+    "Troppi codici errati, riprova tra 60 s"
+  );
+  assert.equal(errorText({ translation_key: "refused_open_zones", message: "Refused" }, en), "Refused");
+  assert.equal(errorText(new Error("Lost"), en), "Lost");
 });
 
 // ------------------------------------------------------------ the panel card

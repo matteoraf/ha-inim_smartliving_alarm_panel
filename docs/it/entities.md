@@ -33,7 +33,7 @@ Per esempio, le schede riquadro di un'area: la sua modalità di inserimento, il 
 |---|---|---|
 | `alarm_control_panel.…` | il nome della centrale | attivo in casa, attivo fuori casa, attivo notte, attivo in vacanza, attivo con esclusione personalizzata, disattivo, innescato |
 
-Il pannello di allarme inserisce e disinserisce con gli scenari che hai associato nelle [opzioni](options.md#initial-options). Usalo con la scheda *Pannello degli Allarmi* di Home Assistant. Non viene chiesto nessun codice.
+Il pannello di allarme inserisce e disinserisce con gli scenari che hai associato nelle [opzioni](options.md#initial-options). Usalo con la scheda *Pannello degli Allarmi* di Home Assistant. Non viene chiesto nessun codice, tranne agli [utenti con restrizioni](#restricted-users).
 
 ??? note "Come viene ricavato lo stato"
 
@@ -178,6 +178,17 @@ I comandi vengono inviati con il codice utente del tuo PIN, e la centrale esegue
 *   **Un codice utente legato a un timer** funziona solo mentre quel timer è attivo: l'attributo `timer` del sensore *Codice utente* lo indica.
 
 L'opzione di accesso remoto del codice e il suo tipo non cambiano quello che Home Assistant propone.
+
+## Utenti con restrizioni { #restricted-users }
+
+Gli utenti che scegli in [Utenti con restrizioni](options.md#restricted-users) nelle opzioni, per esempio quello di un tablet a parete, disinseriscono, e se vuoi inseriscono, solo dalle [schede di allarme](alarm-cards.md#restricted-users), con un codice. Per loro:
+
+*   **Il pannello di allarme** non mostra il tastierino; disinserire (e inserire, se scelto) senza codice viene rifiutato con *Non consentito agli utenti con restrizioni: usa le schede di allarme*.
+*   **Interruttori delle aree, selettori della modalità di inserimento, pulsanti degli scenari e Stop sirene e reset allarmi** rifiutano ciò che richiede il codice con lo stesso errore. Lo stesso vale per spegnere l'interruttore *Inclusa* di una zona mentre una delle sue aree è inserita; includere una zona e *Cancella coda telefonica* restano disponibili.
+*   **Le uscite** (interruttori e luci dimmer) rifiutano in entrambi i versi, con *Le uscite non sono disponibili agli utenti con restrizioni*. Home Assistant non può nascondere un'entità a un solo utente: ne vede comunque lo stato.
+*   **I termostati** restano disponibili.
+
+Gli altri utenti, le automazioni e i bridge non hanno restrizioni. Un bridge come HomeKit agisce senza utente, quindi un'uscita esposta lì può essere comandata da chiunque raggiunga quel bridge.
 
 ## Sensori { #sensors }
 
@@ -377,6 +388,7 @@ Compaiono nelle sezioni *Diagnostica* e *Configurazione* della pagina del dispos
 *   **Le uscite on/off e monostabili** sono interruttori. Un'uscita monostabile si spegne da sola dopo il suo tempo; l'interruttore la mostra spenta alla lettura successiva.
 *   **I dimmer** sono luci con luminosità. Con il firmware 6 il livello viene letto dalla centrale insieme all'esclusione delle zone (ogni 30 secondi per impostazione predefinita, vedi [Aggiornamento](options.md#polling)) e dopo ogni modifica; con il firmware 5.1 la centrale non lo riporta, quindi la luminosità è l'ultima impostata da Home Assistant.
 *   Le uscite senza nome sulla centrale si chiamano *Uscita n*, oppure da *O1* a *O3* per le uscite fisse.
+*   Le uscite non sono disponibili agli [utenti con restrizioni](#restricted-users).
 
 ??? note "Quali uscite vengono proposte e selezionate"
 

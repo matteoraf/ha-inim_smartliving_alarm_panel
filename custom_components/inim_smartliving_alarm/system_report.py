@@ -526,8 +526,11 @@ def _integration(data: ReportInput) -> dict[str, Any]:
     options = {
         k: v
         for k, v in entry.options.items()
-        if k not in ("pin", "password", "username", "host")
+        if k not in ("pin", "password", "username", "host", "code_hash")
     }
+    # Restricted users: how many, never their IDs
+    if isinstance(users := options.get("restricted_users"), list):
+        options["restricted_users"] = len(users)
     entities = [
         e if personal else {k: e.get(k) for k in ("kind", "unique_suffix", "enabled")}
         for e in entry.entities

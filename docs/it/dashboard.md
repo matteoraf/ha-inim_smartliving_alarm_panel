@@ -25,6 +25,12 @@ Su un telefono le sezioni sono mostrate una sotto l'altra:
 ![La plancia su un telefono](images/dashboard-phone-light.webp#only-light){ width="300" }
 ![La plancia su un telefono](images/dashboard-phone-dark.webp#only-dark){ width="300" }
 
+## Utenti con restrizioni { #restricted-users }
+
+Per un utente scelto in [Utenti con restrizioni](options.md#restricted-users), per esempio quello di un tablet a parete, la plancia lascia fuori le uscite; i termostati restano, sotto *Clima*. Le [schede di allarme](alarm-cards.md#restricted-users) chiedono il codice a quell'utente. La plancia non ha interruttori delle aree, selettori della modalità di inserimento o pulsanti degli scenari, quindi nulla rifiuta. Una sezione con termostati e senza uscite si intitola *Clima* per tutti.
+
+Una plancia di cui hai preso il controllo conserva le schede che aveva, uscite comprese: per il tablet, usa la plancia così com'è. Le altre plance che vede un utente con restrizioni non dovrebbero contenere interruttori delle aree, selettori della modalità di inserimento, pulsanti degli scenari o uscite.
+
 ## Aggiungere la plancia { #adding-the-dashboard }
 
 === "Home Assistant 2026.5 e successivi"

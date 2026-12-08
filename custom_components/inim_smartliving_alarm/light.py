@@ -110,8 +110,8 @@ class InimDimmerLight(InimOutputEntity, LightEntity, RestoreEntity):
             level = brightness_to_level(kwargs[ATTR_BRIGHTNESS])
         else:
             level = self._level or FULL_LEVEL
-        self._last_level = level
         await self._async_switch(level)
+        self._last_level = level  # once switched: a refusal keeps the last one
         await self._async_read_level()
 
     async def async_turn_off(self, **kwargs: Any) -> None:

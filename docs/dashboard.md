@@ -25,6 +25,12 @@ On a phone the sections are shown one below the other:
 ![The dashboard on a phone](images/dashboard-phone-light.webp#only-light){ width="300" }
 ![The dashboard on a phone](images/dashboard-phone-dark.webp#only-dark){ width="300" }
 
+## Restricted users { #restricted-users }
+
+For a user picked under [Restricted users](options.md#restricted-users), for example a wall tablet's, the dashboard leaves the outputs out; the thermostats stay, under *Climate*. The [alarm cards](alarm-cards.md#restricted-users) ask that user for the code. The dashboard has no area switch, arming mode select or scenario button, so nothing on it refuses. A section with thermostats and no outputs is headed *Climate* for everyone.
+
+A dashboard you took control of keeps the cards it had, outputs included: for the tablet, use the dashboard as it comes. Other dashboards that a restricted user sees should hold no area switches, arming mode selects, scenario buttons or outputs.
+
 ## Adding the dashboard { #adding-the-dashboard }
 
 === "Home Assistant 2026.5 and later"

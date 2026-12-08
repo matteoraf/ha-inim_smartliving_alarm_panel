@@ -9,7 +9,7 @@ import homeassistant.helpers.config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.typing import ConfigType
 
-from . import issues
+from . import ha_code, issues
 from .api import PANEL_ERRORS, SmartLivingPanel, create_panel
 from .bypass_memory import BypassMemory, async_remove_storage
 from .config_check import async_configuration_stored, async_forget_entry
@@ -168,6 +168,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await panel.close()
         raise
     _report_leftover_entities(hass, entry)
+    # Restricted users that no longer exist: a repair issue
+    await ha_code.async_check_users(hass, entry)
+    entry.async_on_unload(ha_code.async_watch_users(hass, entry))
     log_user_code_limits(entry.title, entry.options, panel_config(entry.data))
     await async_update_action_descriptions(hass)
     await async_register_page(hass)

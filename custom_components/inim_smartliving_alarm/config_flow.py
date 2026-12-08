@@ -32,10 +32,15 @@ from .const import (
     AREA_SWITCH_USE_DEFAULT,
     BOARD_SMARTLAN_G,
     BOARD_SMARTLAN_SI,
+    CODE_REQUIRED_ARM_DISARM,
+    CODE_REQUIRED_DISARM,
+    CODE_REQUIRED_OFF,
     CONF_AREA_SWITCH_ARM_MODE_BY_AREA,
     CONF_AREA_SWITCHES_DEFAULT_ARM_MODE,
     CONF_AREAS,
     CONF_BOARD,
+    CONF_CODE_HASH,
+    CONF_CODE_REQUIRED,
     CONF_EVENT_LOG_SIZE,
     CONF_FOUND_BOARD,
     CONF_HOST,
@@ -44,6 +49,7 @@ from .const import (
     CONF_PASSWORD,
     CONF_PIN,
     CONF_PORT,
+    CONF_RESTRICTED_USERS,
     CONF_SCENARIO_ARM_AWAY,
     CONF_SCENARIO_ARM_HOME,
     CONF_SCENARIO_ARM_NIGHT,
@@ -57,6 +63,7 @@ from .const import (
     DATA_INITIAL_PANEL_CONFIG,
     DATA_PANEL,
     DEFAULT_AREA_SWITCHES_ARM_MODE,
+    DEFAULT_CODE_REQUIRED,
     DEFAULT_EVENT_LOG_SIZE,
     DEFAULT_PANEL_NAME,
     DEFAULT_PORT,
@@ -68,6 +75,7 @@ from .const import (
     ZONES_NOT_READY_WARN,
 )
 from .discovery import DiscoveredBoard, DiscoveryError, discover
+from .ha_code import code_length_error, hash_code
 from .notifications import Texts, async_texts
 from .panel_config import SetupError, async_fetch_panel_configuration
 from .peripherals import peripheral_placeholders
@@ -152,8 +160,11 @@ async def _validate_for_entry(
         )
 
 
+# The Restricted users step's code fields (never stored as typed)
+NEW_CODE = "new_code"
+NEW_CODE_REPEAT = "new_code_repeat"
 # Secrets of an entry: never sent back to a form, shown as password fields
-_SECRETS = (CONF_PIN, CONF_PASSWORD)
+_SECRETS = (CONF_PIN, CONF_PASSWORD, NEW_CODE, NEW_CODE_REPEAT)
 
 
 def _secret_field() -> TextSelector:
@@ -883,7 +894,7 @@ class InimAlarmOptionsFlowHandler(config_entries.OptionsFlow):
         """Choose what to change."""
         return self.async_show_menu(
             step_id="init",
-            menu_options=["items", "area_switches", "general", "polling"],
+            menu_options=["items", "area_switches", "general", "polling", "restricted"],
         )
 
     async def async_step_polling(
@@ -1198,4 +1209,107 @@ class InimAlarmOptionsFlowHandler(config_entries.OptionsFlow):
                 running,
                 self.initial_panel_config,
             ),
+        )
+
+    async def async_step_restricted(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Restricted users: who needs the code, when, and the code.
+
+        Only active, non-system, non-admin users can be picked (an admin
+        could turn it off). An empty code keeps the current one; a new one
+        is stored as a salted hash, with the options in one update, so that
+        the entry reloads once. Turning it off removes the code and keeps
+        the users, picked again next time. No current code is asked: the
+        options are for admins only.
+        """
+        entry = self.config_entry
+        users = {
+            user.id: user.name or user.id
+            for user in await self.hass.auth.async_get_users()
+            if user.is_active and not user.system_generated and not user.is_admin
+        }
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            choice = user_input.get(CONF_CODE_REQUIRED, DEFAULT_CODE_REQUIRED)
+            picked = [
+                user_id
+                for user_id in user_input.get(CONF_RESTRICTED_USERS) or []
+                if user_id in users
+            ]
+            new_code = user_input.get(NEW_CODE) or ""
+            repeat = user_input.get(NEW_CODE_REPEAT) or ""
+            data = dict(entry.data)
+            if choice == CODE_REQUIRED_OFF:
+                data.pop(CONF_CODE_HASH, None)
+            else:
+                if not picked:
+                    errors[CONF_RESTRICTED_USERS] = "no_restricted_users"
+                if new_code or repeat:
+                    if new_code != repeat:
+                        errors[NEW_CODE_REPEAT] = "code_mismatch"
+                    elif length_error := code_length_error(new_code):
+                        errors[NEW_CODE] = length_error
+                    elif not errors:
+                        data[CONF_CODE_HASH] = await self.hass.async_add_executor_job(
+                            hash_code, new_code
+                        )
+                elif CONF_CODE_HASH not in entry.data:
+                    errors[NEW_CODE] = "code_missing"
+            if not errors:
+                options = {
+                    **entry.options,
+                    CONF_CODE_REQUIRED: choice,
+                    CONF_RESTRICTED_USERS: picked,
+                }
+                if data != entry.data:
+                    # One update, one reload; finishing the flow then
+                    # changes nothing more
+                    self.hass.config_entries.async_update_entry(
+                        entry, data=data, options=options
+                    )
+                    _LOGGER.info("Restricted users' code changed for %s", entry.title)
+                return self.async_create_entry(title="", data=options)
+
+        values = {**entry.options, **(user_input or {})}
+        listed = [
+            user_id
+            for user_id in values.get(CONF_RESTRICTED_USERS) or []
+            if user_id in users
+        ]
+        return self.async_show_form(
+            step_id="restricted",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_CODE_REQUIRED,
+                        default=values.get(CONF_CODE_REQUIRED) or DEFAULT_CODE_REQUIRED,
+                    ): SelectSelector(
+                        SelectSelectorConfig(
+                            options=[
+                                CODE_REQUIRED_OFF,
+                                CODE_REQUIRED_DISARM,
+                                CODE_REQUIRED_ARM_DISARM,
+                            ],
+                            translation_key=CONF_CODE_REQUIRED,
+                            mode=SelectSelectorMode.LIST,
+                        )
+                    ),
+                    vol.Optional(CONF_RESTRICTED_USERS, default=listed): SelectSelector(
+                        SelectSelectorConfig(
+                            options=[
+                                SelectOptionDict(value=user_id, label=name)
+                                for user_id, name in sorted(
+                                    users.items(), key=lambda item: item[1].lower()
+                                )
+                            ],
+                            multiple=True,
+                            mode=SelectSelectorMode.LIST,
+                        )
+                    ),
+                    vol.Optional(NEW_CODE): _secret_field(),
+                    vol.Optional(NEW_CODE_REPEAT): _secret_field(),
+                }
+            ),
+            errors=errors,
         )

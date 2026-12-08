@@ -175,7 +175,8 @@
             "items": "Aree, zone, scenari, uscite e termostati",
             "area_switches": "Modalità di inserimento per area",
             "general": "Impostazioni generali",
-            "polling": "Aggiornamento"
+            "polling": "Aggiornamento",
+            "restricted": "Utenti con restrizioni"
           }
         },
         "items": {
@@ -266,6 +267,22 @@
             "slow_polling_interval": "Mentre la modalità aggiornamento lento è attiva, Home Assistant legge tutta la centrale a questo intervallo e chiude la connessione dopo ogni lettura, così le altre app possono collegarsi alla scheda nel frattempo.",
             "slow_polling_duration": "La modalità aggiornamento lento si disattiva da sola dopo questi minuti. Con 0 resta attiva finché non la disattivi."
           }
+        },
+        "restricted": {
+          "title": "Utenti con restrizioni",
+          "description": "Gli utenti con restrizioni disinseriscono, e se vuoi inseriscono, solo dalle schede di allarme dopo aver digitato un codice, e non possono comandare le uscite. Tutto il resto che potrebbero usare (interruttori delle aree, selettori della modalità di inserimento, pulsanti degli scenari e Ferma sirene, il pannello di allarme senza codice, uscite) per loro rifiuta il comando. Gli altri utenti, le automazioni e i bridge come HomeKit non hanno mai bisogno del codice. Scegli solo utenti non amministratori: un amministratore potrebbe disattivarlo. Il codice è controllato da Home Assistant e non viene mai inviato alla centrale.",
+          "data": {
+            "code_required": "Chiedi il codice agli utenti con restrizioni",
+            "restricted_users": "Utenti con restrizioni",
+            "new_code": "Nuovo codice",
+            "new_code_repeat": "Ripeti il nuovo codice"
+          },
+          "data_description": {
+            "code_required": "Disattivato: nessuno ha restrizioni. Le uscite sono negate agli utenti con restrizioni in ogni caso.",
+            "restricted_users": "Utenti attivi che non sono amministratori, per esempio l'utente con cui è connesso un tablet a parete.",
+            "new_code": "Da 4 a 16 caratteri; con sole cifre compare un tastierino. Lascia vuoto per mantenere il codice attuale.",
+            "new_code_repeat": "Di nuovo lo stesso codice."
+          }
         }
       },
       "error": {
@@ -281,7 +298,12 @@
         "unsupported_firmware": "Il firmware della centrale non è supportato: serve il firmware 5.1 o successivo.",
         "unsupported_model": "Questo modello SmartLiving non è ancora supportato. Segnalalo su GitHub indicando modello e firmware mostrati dalla centrale.",
         "panel_programming": "La centrale è in programmazione, quindi ora non è possibile leggerne la configurazione. Riprova al termine della programmazione.",
-        "mapped_scenario_not_imported": "Questi scenari sono usati dalle modalità del pannello di allarme: {scenarios}. Cambia prima quelle modalità nelle impostazioni generali."
+        "mapped_scenario_not_imported": "Questi scenari sono usati dalle modalità del pannello di allarme: {scenarios}. Cambia prima quelle modalità nelle impostazioni generali.",
+        "code_missing": "Imposta un codice per attivarlo.",
+        "no_restricted_users": "Scegli almeno un utente per attivarlo.",
+        "code_too_short": "Il codice deve avere almeno 4 caratteri.",
+        "code_too_long": "Il codice può avere al massimo 16 caratteri.",
+        "code_mismatch": "I due codici sono diversi."
       }
     },
     "exceptions": {
@@ -848,6 +870,30 @@
       },
       "notification_armed_with_bypass_delayed": {
         "message": "Queste zone ritardate sono rimaste come sono; chiudile prima che finisca il tempo di uscita:\n{zones}"
+      },
+      "code_required": {
+        "message": "{target}: inserisci il codice."
+      },
+      "wrong_code": {
+        "message": "{target}: codice errato."
+      },
+      "too_many_wrong_codes": {
+        "message": "Troppi codici errati: riprova tra {seconds} s."
+      },
+      "restricted_user": {
+        "message": "{target}: non consentito agli utenti con restrizioni: usa le schede di allarme."
+      },
+      "restricted_user_output": {
+        "message": "{target}: le uscite non sono disponibili agli utenti con restrizioni."
+      },
+      "zone_not_imported": {
+        "message": "La zona {zone} non ha un interruttore Inclusa in {title}. Importala nelle opzioni dell'integrazione, in Aree, zone, scenari, uscite e termostati."
+      },
+      "notification_wrong_codes_title": {
+        "message": "{title}: troppi codici errati"
+      },
+      "notification_wrong_codes_message": {
+        "message": "{user} ha inserito un codice errato {count} volte di seguito su {title}. I suoi codici sono rifiutati per {seconds} secondi."
       }
     },
     "selector": {
@@ -878,6 +924,13 @@
           "partial": "Inserita parziale",
           "instant": "Inserita immediata",
           "disarm": "Disinserita"
+        }
+      },
+      "code_required": {
+        "options": {
+          "off": "Disattivato",
+          "disarm": "Prima di disinserire",
+          "arm_disarm": "Prima di disinserire e inserire"
         }
       }
     },
@@ -1354,7 +1407,13 @@
     "services": {
       "alarm_reset": {
         "name": "Reset allarme",
-        "description": "Azzera ogni area della centrale Inim che ha memorie allarmi o manomissioni."
+        "description": "Azzera ogni area della centrale Inim che ha memorie allarmi o manomissioni.",
+        "fields": {
+          "code": {
+            "name": "Codice",
+            "description": "Serve solo quando la esegue un utente con restrizioni, per esempio da uno script avviato dal tablet a parete. Il codice impostato in Utenti con restrizioni nelle opzioni dell'integrazione."
+          }
+        }
       },
       "reread_panel_configuration": {
         "name": "Rileggi la configurazione della centrale",
@@ -1393,6 +1452,10 @@
           "bypass_not_ready": {
             "name": "Inserisci con esclusione",
             "description": "Escludi le zone non pronte, poi inserisci. Le zone ritardate, ritardate visualizzabili e di percorso restano come sono. Non viene inviato nulla se una zona non può essere esclusa. Home Assistant reinclude le zone escluse quando una delle loro aree viene disinserita, ovunque venga disinserita. Non insieme a Inserisci comunque."
+          },
+          "code": {
+            "name": "Codice",
+            "description": "Serve solo quando la esegue un utente con restrizioni, per esempio da uno script avviato dal tablet a parete. Il codice impostato in Utenti con restrizioni nelle opzioni dell'integrazione."
           }
         }
       },
@@ -1415,6 +1478,10 @@
           "bypass_not_ready": {
             "name": "Attiva con esclusione",
             "description": "Escludi le zone non pronte, poi attiva. Le zone ritardate, ritardate visualizzabili e di percorso restano come sono. Non viene inviato nulla se una zona non può essere esclusa. Home Assistant reinclude le zone escluse quando una delle loro aree viene disinserita, ovunque venga disinserita. Non insieme ad Attiva comunque."
+          },
+          "code": {
+            "name": "Codice",
+            "description": "Serve solo quando la esegue un utente con restrizioni, per esempio da uno script avviato dal tablet a parete. Il codice impostato in Utenti con restrizioni nelle opzioni dell'integrazione."
           }
         }
       }
@@ -1469,6 +1536,10 @@
       "zones_still_bypassed": {
         "title": "{title}: zone ancora escluse dopo il disinserimento",
         "description": "Queste zone di {title} sono state escluse per inserire, e la centrale ha rifiutato di reincluderle quando la loro area è stata disinserita: {zones}. Includile con i loro interruttori di esclusione. Home Assistant riprova la prossima volta che una delle loro aree viene disinserita. Questo messaggio scompare quando sono incluse."
+      },
+      "restricted_user_removed": {
+        "title": "{title}: un utente con restrizioni è stato rimosso",
+        "description": "{count} degli utenti con restrizioni di {title} non esistono più. Un utente rimosso e creato di nuovo è un utente nuovo e non ha più restrizioni. Apri le opzioni dell'integrazione, scegli di nuovo gli utenti in Utenti con restrizioni e salva: questo messaggio sparisce."
       }
     }
 }

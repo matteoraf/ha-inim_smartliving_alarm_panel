@@ -24,6 +24,8 @@ LEFTOVER_ENTITIES = "leftover_entities"
 # Zones bypassed to arm that the panel refused to include again on disarm
 # (raised by bypass_memory)
 ZONES_STILL_BYPASSED = "zones_still_bypassed"
+# A restricted user listed in the options no longer exists (raised by ha_code)
+RESTRICTED_USER_REMOVED = "restricted_user_removed"
 # Every issue an entry may have
 ISSUES = (
     UNSUPPORTED_PANEL,
@@ -31,6 +33,7 @@ ISSUES = (
     PANEL_CLOCK,
     LEFTOVER_ENTITIES,
     ZONES_STILL_BYPASSED,
+    RESTRICTED_USER_REMOVED,
 )
 
 # What the fix flows read from an issue: the entry it belongs to
@@ -237,4 +240,30 @@ def async_report_leftover_entities(
         translation_key="leftover_entities",
         translation_placeholders={"title": entry.title, "count": str(count)},
         data={ENTRY_ID: entry.entry_id},
+    )
+
+
+# --------------------------------------------------- restricted user removed
+
+
+@callback
+def async_report_restricted_users_removed(
+    hass: HomeAssistant, entry: ConfigEntry, count: int
+) -> None:
+    """Listed restricted users that no longer exist; cleared at 0.
+
+    Saving the Restricted users options drops them (the form lists only
+    existing users), and the entry's reload clears the issue.
+    """
+    if not count:
+        async_clear(hass, entry, RESTRICTED_USER_REMOVED)
+        return
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id(RESTRICTED_USER_REMOVED, entry.entry_id),
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=RESTRICTED_USER_REMOVED,
+        translation_placeholders={"title": entry.title, "count": str(count)},
     )

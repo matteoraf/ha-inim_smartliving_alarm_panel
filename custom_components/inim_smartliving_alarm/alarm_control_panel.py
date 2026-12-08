@@ -31,6 +31,7 @@ from .const import (
 )
 from .entity import InimCoordinatorEntity, panel_device_info
 from .errors import InimCommandError, async_send_command
+from .ha_code import async_check, guards_for_scenario, refuse_if_restricted
 from .stored_config import (
     area_names,
 )
@@ -272,9 +273,14 @@ class InimAlarmControlPanel(InimCoordinatorEntity, AlarmControlPanelEntity):
             )
 
     async def _async_activate_scenario_by_mapping(
-        self, scenario_mapping_key: str, action_name: str
+        self, scenario_mapping_key: str, action_name: str, code: str | None
     ) -> None:
-        """Activate the scenario mapped to an action; raise an error if not done."""
+        """Activate the scenario mapped to an action; raise an error if not done.
+
+        A restricted user needs the code (see ha_code): the keypad stays
+        hidden, so without one the entity refuses (the alarm cards ask for
+        it); a code passed by an action call, from a script, is checked.
+        """
         scenario_idx_to_activate = self._scenario_mappings.get(scenario_mapping_key)
 
         if scenario_idx_to_activate is None:
@@ -284,6 +290,26 @@ class InimAlarmControlPanel(InimCoordinatorEntity, AlarmControlPanelEntity):
                 translation_placeholders={"action": action_name, "panel": self.name},
             )
 
+        guards = guards_for_scenario(
+            self._initial_panel_config, scenario_idx_to_activate + 1
+        )
+        if code:
+            await async_check(
+                self.hass,
+                self.config_entry,
+                self._context,
+                code,
+                guards,
+                target=self._panel_display_name,
+                source="alarm_panel",
+            )
+        else:
+            refuse_if_restricted(
+                self.config_entry,
+                self._context,
+                guards,
+                target=self._panel_display_name,
+            )
         _LOGGER.info(
             "%s: Attempting to %s (scenario index %s)",
             self.name,
@@ -309,30 +335,32 @@ class InimAlarmControlPanel(InimCoordinatorEntity, AlarmControlPanelEntity):
 
     async def async_alarm_disarm(self, code: str | None = None) -> None:
         """Send disarm command."""
-        await self._async_activate_scenario_by_mapping(CONF_SCENARIO_DISARM, "disarm")
+        await self._async_activate_scenario_by_mapping(
+            CONF_SCENARIO_DISARM, "disarm", code
+        )
 
     async def async_alarm_arm_home(self, code: str | None = None) -> None:
         """Send arm home command."""
         await self._async_activate_scenario_by_mapping(
-            CONF_SCENARIO_ARM_HOME, "arm home"
+            CONF_SCENARIO_ARM_HOME, "arm home", code
         )
 
     async def async_alarm_arm_away(self, code: str | None = None) -> None:
         """Send arm away command."""
         await self._async_activate_scenario_by_mapping(
-            CONF_SCENARIO_ARM_AWAY, "arm away"
+            CONF_SCENARIO_ARM_AWAY, "arm away", code
         )
 
     async def async_alarm_arm_night(self, code: str | None = None) -> None:
         """Send arm night command."""
         await self._async_activate_scenario_by_mapping(
-            CONF_SCENARIO_ARM_NIGHT, "arm night"
+            CONF_SCENARIO_ARM_NIGHT, "arm night", code
         )
 
     async def async_alarm_arm_vacation(self, code: str | None = None) -> None:
         """Send arm vacation command."""
         await self._async_activate_scenario_by_mapping(
-            CONF_SCENARIO_ARM_VACATION, "arm vacation"
+            CONF_SCENARIO_ARM_VACATION, "arm vacation", code
         )
 
     async def async_reset_memories(self) -> None:

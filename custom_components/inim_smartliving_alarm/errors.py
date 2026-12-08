@@ -14,13 +14,16 @@ These cases are kept apart:
   code, code not enabled, arming not allowed while zones are not ready, ...);
 - CommandFailedError: the command could not be sent, or its result could not
   be read (connection or protocol problem).
+
+The code errors (CodeError) are apart: Home Assistant refused a restricted
+user's command before anything was sent (see ha_code).
 """
 
 from collections.abc import Awaitable, Collection, Mapping, Sequence
 import logging
 from typing import Any
 
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from .api import (
     NotReadyError,
@@ -173,6 +176,54 @@ class ThermostatSettingError(InimCommandError):
             translation_domain=DOMAIN,
             translation_key="thermostat_not_set",
             translation_placeholders={"target": target},
+        )
+
+
+class CodeError(ServiceValidationError):
+    """Not sent: a restricted user's command needs the code, or may not be
+    given at all (see ha_code)."""
+
+    def __init__(self, key: str, **placeholders: str) -> None:
+        """The message's translation key and placeholders."""
+        super().__init__(
+            translation_domain=DOMAIN,
+            translation_key=key,
+            translation_placeholders=placeholders,
+        )
+
+
+class CodeRequiredError(CodeError):
+    """Not sent: a restricted user gave no code."""
+
+    def __init__(self, target: str) -> None:
+        """Name the target."""
+        super().__init__("code_required", target=target)
+
+
+class WrongCodeError(CodeError):
+    """Not sent: a restricted user gave a wrong code."""
+
+    def __init__(self, target: str) -> None:
+        """Name the target."""
+        super().__init__("wrong_code", target=target)
+
+
+class TooManyWrongCodesError(CodeError):
+    """Not sent: the user gave too many wrong codes and waits."""
+
+    def __init__(self, seconds: int) -> None:
+        """The seconds left to wait."""
+        super().__init__("too_many_wrong_codes", seconds=str(seconds))
+        self.seconds = seconds
+
+
+class RestrictedUserError(CodeError):
+    """Not sent: restricted users may not do this here (outputs: at all)."""
+
+    def __init__(self, target: str, *, output: bool = False) -> None:
+        """Name the target; output: it is an output."""
+        super().__init__(
+            "restricted_user_output" if output else "restricted_user", target=target
         )
 
 

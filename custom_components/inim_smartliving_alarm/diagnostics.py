@@ -28,6 +28,7 @@ from .api import SmartLivingPanel, create_panel
 from .const import (
     BOARD_SMARTLAN_SI,
     CONF_BOARD,
+    CONF_CODE_HASH,
     CONF_HOST,
     CONF_PASSWORD,
     CONF_PIN,
@@ -65,7 +66,7 @@ PRIVATE_COPY_TEXT = (
     "and delete it when you no longer need it."
 )
 SHARE_TEXT = "This file can be attached to a GitHub issue."
-_REDACT = {CONF_PIN, CONF_PASSWORD, CONF_USERNAME, CONF_HOST}
+_REDACT = {CONF_PIN, CONF_PASSWORD, CONF_USERNAME, CONF_HOST, CONF_CODE_HASH}
 
 
 def _now() -> float:

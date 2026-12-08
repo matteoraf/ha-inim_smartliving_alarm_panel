@@ -30,6 +30,7 @@ La configurazione propone lo scenario di **inserimento totale (fuori)** e quello
     *   **Modalità di inserimento per area**: la modalità in cui l'interruttore di ogni area inserisce, se non è quella generale.
     *   **Impostazioni generali**: tutto il resto, compreso un nuovo PIN.
     *   **Aggiornamento**: ogni quanto viene letta ciascuna parte dello stato della centrale.
+    *   **Utenti con restrizioni**: utenti, per esempio quello di un tablet a parete, che hanno bisogno di un codice per disinserire.
 
 4.  Fai clic su **Invia**. L'integrazione si ricarica con le nuove opzioni.
 
@@ -115,6 +116,31 @@ Con una scheda SmartLAN/SI, la pagina del dispositivo della centrale ha un inter
 
     Imposta **Disattiva la modalità aggiornamento lento dopo** a 0, o ad almeno 240 minuti, così che non finisca prima delle 23:00. Sostituisci `switch.home_slow_polling_mode` con l'ID entità del tuo interruttore.
 
+### Utenti con restrizioni { #restricted-users }
+
+Per un tablet a parete, o qualsiasi schermo che altre persone possono raggiungere. Gli utenti che scegli qui disinseriscono, e se vuoi inseriscono, solo dalle [schede di allarme](alarm-cards.md#restricted-users), dopo aver digitato un codice. Il codice è controllato da Home Assistant e non viene mai inviato alla centrale: la centrale riceve sempre il PIN.
+
+Per un utente con restrizioni:
+
+*   Gli interruttori delle aree, i selettori della modalità di inserimento, i pulsanti degli scenari e **Stop sirene e reset allarmi** rifiutano ciò che richiede il codice, con *Non consentito agli utenti con restrizioni: usa le schede di allarme*. Lo stesso vale per escludere una zona mentre una delle sue aree è inserita.
+*   Il pannello di allarme non mostra il tastierino, e rifiuta di disinserire (e di inserire, se lo scegli) senza codice. Uno script che passa il codice funziona (vedi [Utenti con restrizioni nelle azioni](actions-events.md#restricted-users-in-actions)).
+*   **Le uscite non sono disponibili**, in entrambi i versi, qualunque cosa scegli qui sotto: a volte le sirene sono collegate a delle uscite. Uno scenario che attiva un'uscita richiede il codice, anche per inserire.
+
+Tutti gli altri funzionano come prima e non hanno mai bisogno del codice: il tuo account, gli altri utenti, le automazioni, gli assistenti vocali e i bridge come HomeKit.
+
+*   **Chiedi il codice agli utenti con restrizioni**: *Disattivato*, *Prima di disinserire* o *Prima di disinserire e inserire*.
+*   **Utenti con restrizioni**: sono elencati solo gli utenti attivi che non sono amministratori. Un amministratore potrebbe disattivarlo, o disinserire con un'automazione, quindi il tablet ha bisogno di un suo utente che non sia amministratore.
+*   **Nuovo codice**, **Ripeti il nuovo codice**: da 4 a 16 caratteri. Un codice di sole cifre ha un tastierino sulle schede, qualsiasi altro un campo password. Lasciali vuoti per mantenere il codice attuale. Il codice attuale non viene chiesto: solo gli amministratori possono aprire le opzioni.
+
+!!! warning "Prima di consegnare il tablet"
+
+    *   Collega il tablet con un utente che non è amministratore, e scegli quell'utente qui.
+    *   Lascia vuoto il **Codice predefinito** del pannello di allarme (nelle impostazioni dell'entità): Home Assistant lo passerebbe come codice.
+    *   Dai a quell'utente una plancia senza interruttori delle aree, selettori della modalità di inserimento, pulsanti degli scenari o uscite: la [plancia dell'integrazione](dashboard.md#restricted-users) li toglie per un utente con restrizioni. Vedi [Schede di allarme](alarm-cards.md#restricted-users) per una tua plancia.
+    *   Un'automazione viene eseguita senza utente, quindi non ha mai bisogno del codice, anche quando un utente con restrizioni ha cambiato ciò che l'ha attivata (per esempio un helper sulla plancia del tablet).
+
+*Disattivato* toglie il codice e conserva l'elenco degli utenti per la volta successiva. Cinque codici errati di seguito fanno aspettare quell'utente un minuto (vedi [Troppi codici errati](troubleshooting.md#too-many-wrong-codes)); un utente con restrizioni rimosso genera una riparazione (vedi [Un utente con restrizioni è stato rimosso](troubleshooting.md#repair-restricted-user-removed)).
+
 ## Tutte le opzioni { #all-options }
 
 | Opzione | Dove | Valori | Predefinito | Cosa fa |
@@ -129,6 +155,10 @@ Con una scheda SmartLAN/SI, la pagina del dispositivo della centrale ha un inter
 | **Modalità di inserimento per area** | un passaggio a sé | *Usa la predefinita*, *Totale*, *Parziale*, *Immediata*, per ogni area | *Usa la predefinita* | Una modalità diversa per gli interruttori di singole aree. |
 | **Quando le zone non sono pronte** | Impostazioni generali | *Rifiuta*, *Inserisci comunque e avvisa* | *Rifiuta* | Cosa succede quando all'inserimento ci sono zone non pronte; vedi [Zone non pronte](actions-events.md#zones-not-ready). |
 | **Nuovo codice PIN** | Impostazioni generali | da 1 a 6 cifre, o vuoto | vuoto | Un nuovo PIN, verificato con la centrale. Vuoto mantiene il PIN attuale. |
+| **Chiedi il codice agli utenti con restrizioni** | Utenti con restrizioni | *Disattivato*, *Prima di disinserire*, *Prima di disinserire e inserire* | *Disattivato* | Quando gli [utenti con restrizioni](#restricted-users) digitano un codice sulle schede di allarme. |
+| **Utenti con restrizioni** | Utenti con restrizioni | utenti attivi che non sono amministratori | nessuno | Gli utenti che hanno bisogno del codice; per loro le uscite non sono disponibili. |
+| **Nuovo codice** | Utenti con restrizioni | da 4 a 16 caratteri, o vuoto | vuoto | Il codice, conservato come hash con salt. Vuoto mantiene il codice attuale. |
+| **Ripeti il nuovo codice** | Utenti con restrizioni | lo stesso codice | vuoto | Di nuovo il nuovo codice. |
 | **Zone e uscite** | Aggiornamento | da 0,5 a 60 | 1 | Secondi tra una lettura e l'altra delle zone e delle uscite. |
 | **Aree e scenario attivo** | Aggiornamento | da 0,5 a 60 | 2 | Secondi tra una lettura e l'altra delle aree e dello scenario attivo. |
 | **Esclusione zone e livelli dei dimmer** | Aggiornamento | da 5 a 300 | 30 | Secondi tra una lettura e l'altra dell'esclusione e del test delle zone e dei livelli dei dimmer. |

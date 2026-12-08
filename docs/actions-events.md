@@ -193,6 +193,21 @@ Keep `not_from: unavailable` in the trigger: when Home Assistant starts or the i
 
 None of the actions returns a response. If a command is not carried out, the action fails with a message that says why (see [When the panel refuses a command](troubleshooting.md#when-the-panel-refuses-a-command)).
 
+### Restricted users in actions { #restricted-users-in-actions }
+
+*Arm area*, *Activate scenario* and *Alarm Reset* have a `code` field, needed only when a [restricted user](options.md#restricted-users) runs them, for example from a script started on the wall tablet: for disarming, an alarm reset, a scenario that switches an output, and arming if you chose so. The alarm panel's own actions take the code the same way (`code`). Without it the action fails with *enter the code*; with a wrong one, with *wrong code*.
+
+An automation runs without a user, so it never needs the code, even when a restricted user changed what triggered it. A script started by a user runs as that user.
+
+Home Assistant's recorder keeps the data of every action call, the `code` field included, in its `call_service` events. The alarm cards never put the code there. To keep a script's code out of the database, exclude that event in the recorder's configuration:
+
+```yaml
+recorder:
+  exclude:
+    event_types:
+      - call_service
+```
+
 ### Arm area { #action-arm-area }
 
 `inim_smartliving_alarm.arm_area`: arms or disarms one or more areas of a panel in a single command. Before arming, it checks the zones (see [Zones not ready](#zones-not-ready)).
@@ -205,6 +220,7 @@ None of the actions returns a response. If a command is not carried out, the act
 | `area_modes` | no | instead of `areas` and `mode`: a mode per area number, `total`, `partial`, `instant` or `disarm`; areas left out stay as they are | – | `{"1": "partial", "2": "total"}` |
 | `force` | no | `true` arms even if zones are not ready | `false` | `true` |
 | `bypass_not_ready` | no | `true` bypasses the zones not ready first (see [Arm with bypass](#arm-with-bypass)); not with `force` | `false` | `true` |
+| `code` | no | the code of the [restricted users](#restricted-users-in-actions); needed only from them | – | `"4826"` |
 
 ??? note "When it fails"
 
@@ -223,6 +239,7 @@ None of the actions returns a response. If a command is not carried out, the act
 | `scenario` | yes | the scenario number, as on the panel (from 1); the editor lists the imported scenarios by name | – | `2` |
 | `force` | no | `true` runs it even if zones are not ready | `false` | `true` |
 | `bypass_not_ready` | no | `true` bypasses the zones not ready first (see [Arm with bypass](#arm-with-bypass)); not with `force` | `false` | `true` |
+| `code` | no | the code of the [restricted users](#restricted-users-in-actions); needed only from them | – | `"4826"` |
 
 ```yaml
 action: inim_smartliving_alarm.activate_scenario
@@ -240,6 +257,7 @@ A scenario that is not imported from that panel is refused with a message. A sce
 | Field | Required | Type and values | Default | Example |
 |---|---|---|---|---|
 | target `entity_id` | yes | the panel's alarm panel entity | – | `alarm_control_panel.home` |
+| `code` | no | the code of the [restricted users](#restricted-users-in-actions); needed only from them | – | `"4826"` |
 
 Entities of other integrations in the target are skipped. If the panel's integration is not loaded, the action fails with a message.
 
@@ -299,6 +317,18 @@ triggers:
 | `message` | a description, always in English, whatever Home Assistant's language |
 
 The panel's reasons are `invalid_code`, `open_zones`, `code_not_enabled`, `already_in_state`, `slot_out_of_range`, `slot_not_connected`, `null_terminal`, `cannot_be_bypassed`, `no_areas`, `double_zone_error`, `output_not_enabled`, `areas_armed` and `refused`; what each means is on [Troubleshooting](troubleshooting.md#when-the-panel-refuses-a-command).
+
+### Wrong code { #event-wrong-code }
+
+`inim_smartliving_alarm_wrong_code` fires for each wrong code a [restricted user](options.md#restricted-users) types or passes. The code is never in the event or the log.
+
+| Field | Values |
+|---|---|
+| `entry_id` | the panel's configuration entry |
+| `target` | what the command was for: areas, a scenario, the panel |
+| `source` | `alarm_cards`, `action` or `alarm_panel` |
+| `user_id` | the user's ID |
+| `waiting` | `true` when this was the fifth wrong code in a row: that user's codes are refused for 60 seconds, and a notification says so |
 
 ## Switching outputs { #switching-outputs }
 

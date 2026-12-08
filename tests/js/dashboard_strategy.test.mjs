@@ -244,6 +244,33 @@ test("outputs and climate: tiles that toggle, brightness for dimmers, thermostat
   }
 });
 
+test("a restricted user: no outputs, the thermostats under Climate", async () => {
+  // The command leaves the outputs out for a restricted user
+  const panel = homePanel({ code: { format: "number", arm: false }, outputs: [] });
+  const [view] = (await generateDashboard({}, fakeHass({ panels: [panel] }))).views;
+  assert.equal(sectionByHeading(view, "Outputs and climate"), undefined);
+  const [title, ...cards] = sectionByHeading(view, "Climate").cards;
+  assert.equal(title.icon, "mdi:thermostat");
+  assert.deepEqual(
+    cards.map((card) => card.entity),
+    ["climate.home_thermostat_1", "climate.home_thermostat_2"]
+  );
+  assert.ok(cards.every((card) => card.tap_action === undefined));
+});
+
+test("the section's heading follows what it holds", async () => {
+  const heads = async (overrides, language = "en") => {
+    const reply = { panels: [homePanel(overrides)] };
+    const [view] = (await generateDashboard({}, fakeHass(reply, { language }))).views;
+    return headings(view).filter((text) => /Outputs|Climate|Uscite|Clima/.test(text));
+  };
+  assert.deepEqual(await heads({}), ["Outputs and climate"]);
+  assert.deepEqual(await heads({ thermostats: [] }), ["Outputs and climate"]);
+  assert.deepEqual(await heads({ outputs: [] }), ["Climate"]);
+  assert.deepEqual(await heads({ outputs: [] }, "it"), ["Clima"]);
+  assert.deepEqual(await heads({ outputs: [], thermostats: [] }), []);
+});
+
 function entityCards(view) {
   const cards = view.sections.flatMap((section) => section.cards);
   return [...view.badges, ...cards.filter((card) => card.entity)];
