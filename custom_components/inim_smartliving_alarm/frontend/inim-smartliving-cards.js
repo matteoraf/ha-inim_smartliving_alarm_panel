@@ -1147,6 +1147,14 @@ export function eventDetails(event, panel, options, t) {
   };
 }
 
+/** The pop-up's technical details: closed at first, opened from its title,
+ * whose chevron shows that it opens. */
+export function technicalSection(rows, t) {
+  return `<details><summary><span>${escape(t.technical)}</span><span class="chev">${icon("mdi:chevron-down")}</span></summary><div class="grid">${rows
+    .map((row) => `<span>${escape(row.label)}</span><code>${escape(row.value)}</code>`)
+    .join("")}</div></details>`;
+}
+
 // ----------------------------------------------------------------- config
 
 /** Check a card's configuration; throws with what is wrong. */
@@ -1374,7 +1382,7 @@ const EVENTS_STYLE = `
   }
 `;
 
-const DIALOG_STYLE = `
+export const DIALOG_STYLE = `
   :host { position: fixed; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center;
     padding: 16px; background: rgba(0, 0, 0, .45); font-family: var(--paper-font-body1_-_font-family, Roboto, sans-serif);
     color: var(--primary-text-color); }
@@ -1402,7 +1410,15 @@ const DIALOG_STYLE = `
   dt { color: var(--secondary-text-color); }
   dd { margin: 0; }
   details { margin: 0 18px 12px; font-size: 13px; color: var(--secondary-text-color); }
-  summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+  summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    list-style: none; border-radius: 4px; color: var(--primary-text-color); }
+  summary::-webkit-details-marker { display: none; }
+  summary:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+  summary .chev { display: flex; --mdc-icon-size: 20px; color: var(--secondary-text-color); transition: transform .2s ease; }
+  details[open] summary .chev { transform: rotate(180deg); }
+  @media (prefers-reduced-motion: reduce) {
+    summary .chev { transition: none; }
+  }
   details .grid { display: grid; grid-template-columns: 130px 1fr; row-gap: 6px; column-gap: 12px; padding-top: 6px; }
   code { word-break: break-all; }
   .foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 14px 18px 18px; margin-top: 6px;
@@ -2405,9 +2421,7 @@ function defineElements() {
             <div style="flex:1;min-width:0"><h2 id="t">${escape(details.title)}</h2><div class="sub">${escape(details.when)}</div></div>
             <button class="x" data-id="close" aria-label="${escape(t.close)}">${icon("mdi:close")}</button></div>
             <dl>${details.rows.map((row) => `<dt>${escape(row.label)}</dt><dd>${escape(row.value)}</dd>`).join("")}</dl>
-            <details><summary>${escape(t.technical)}</summary><div class="grid">${details.technical
-              .map((row) => `<span>${escape(row.label)}</span><code>${escape(row.value)}</code>`)
-              .join("")}</div></details>
+            ${technicalSection(details.technical, t)}
             <div class="foot split"><div class="left">
               <button data-id="newer" ${position <= 0 ? "disabled" : ""}>${escape(t.newer)}</button>
               <button data-id="older" ${position < 0 || position >= this._shown.length - 1 ? "disabled" : ""}>${escape(t.older)}</button></div>

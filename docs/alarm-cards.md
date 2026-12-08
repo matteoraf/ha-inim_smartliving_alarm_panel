@@ -63,7 +63,7 @@ The events come in pages, 10 at a time by default: the arrows at the bottom move
 ![The events card](images/cards-events-light.webp#only-light){ width="800" }
 ![The events card](images/cards-events-dark.webp#only-dark){ width="800" }
 
-Select an event for every detail: the date and time to the second, its group, areas, zone, scenario, who (a user code or key), where (a keypad, a reader), how, and whether it started or ended. *Technical details* holds the event type, its code and the raw data; *Newer* and *Older* move through the events shown.
+Select an event for every detail: the date and time to the second, its group, areas, zone, scenario, who (a user code or key), where (a keypad, a reader), how, and whether it started or ended. *Technical details* opens to show the event type, its code and the raw data; *Newer* and *Older* move through the events shown.
 
 ![An event's details](images/cards-event-details-light.webp#only-light){ width="500" }
 ![An event's details](images/cards-event-details-dark.webp#only-dark){ width="500" }
