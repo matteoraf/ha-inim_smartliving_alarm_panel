@@ -514,6 +514,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#restricted-users" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Utenti con restrizioni
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#sensors" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -907,6 +918,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#restricted-users" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Utenti con restrizioni
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#sensors" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1093,7 +1115,7 @@
 </tr>
 </tbody>
 </table>
-<p>Il pannello di allarme inserisce e disinserisce con gli scenari che hai associato nelle <a href="../options/#initial-options">opzioni</a>. Usalo con la scheda <em>Pannello degli Allarmi</em> di Home Assistant. Non viene chiesto nessun codice.</p>
+<p>Il pannello di allarme inserisce e disinserisce con gli scenari che hai associato nelle <a href="../options/#initial-options">opzioni</a>. Usalo con la scheda <em>Pannello degli Allarmi</em> di Home Assistant. Non viene chiesto nessun codice, tranne agli <a href="#restricted-users">utenti con restrizioni</a>.</p>
 <details class="note">
 <summary>Come viene ricavato lo stato</summary>
 <ul>
@@ -1544,6 +1566,15 @@
 <li><strong>Un codice utente legato a un timer</strong> funziona solo mentre quel timer è attivo: l'attributo <code>timer</code> del sensore <em>Codice utente</em> lo indica.</li>
 </ul>
 <p>L'opzione di accesso remoto del codice e il suo tipo non cambiano quello che Home Assistant propone.</p>
+<h2 id="restricted-users">Utenti con restrizioni<a class="headerlink" href="#restricted-users" title="Permanent link">&para;</a></h2>
+<p>Gli utenti che scegli in <a href="../options/#restricted-users">Utenti con restrizioni</a> nelle opzioni, per esempio quello di un tablet a parete, disinseriscono, e se vuoi inseriscono, solo dalle <a href="../alarm-cards/#restricted-users">schede di allarme</a>, con un codice. Per loro:</p>
+<ul>
+<li><strong>Il pannello di allarme</strong> non mostra il tastierino; disinserire (e inserire, se scelto) senza codice viene rifiutato con <em>Non consentito agli utenti con restrizioni: usa le schede di allarme</em>.</li>
+<li><strong>Interruttori delle aree, selettori della modalità di inserimento, pulsanti degli scenari e Stop sirene e reset allarmi</strong> rifiutano ciò che richiede il codice con lo stesso errore. Lo stesso vale per spegnere l'interruttore <em>Inclusa</em> di una zona mentre una delle sue aree è inserita; includere una zona e <em>Cancella coda telefonica</em> restano disponibili.</li>
+<li><strong>Le uscite</strong> (interruttori e luci dimmer) rifiutano in entrambi i versi, con <em>Le uscite non sono disponibili agli utenti con restrizioni</em>. Home Assistant non può nascondere un'entità a un solo utente: ne vede comunque lo stato.</li>
+<li><strong>I termostati</strong> restano disponibili.</li>
+</ul>
+<p>Gli altri utenti, le automazioni e i bridge non hanno restrizioni. Un bridge come HomeKit agisce senza utente, quindi un'uscita esposta lì può essere comandata da chiunque raggiunga quel bridge.</p>
 <h2 id="sensors">Sensori<a class="headerlink" href="#sensors" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2059,6 +2090,7 @@
 <li><strong>Le uscite on/off e monostabili</strong> sono interruttori. Un'uscita monostabile si spegne da sola dopo il suo tempo; l'interruttore la mostra spenta alla lettura successiva.</li>
 <li><strong>I dimmer</strong> sono luci con luminosità. Con il firmware 6 il livello viene letto dalla centrale insieme all'esclusione delle zone (ogni 30 secondi per impostazione predefinita, vedi <a href="../options/#polling">Aggiornamento</a>) e dopo ogni modifica; con il firmware 5.1 la centrale non lo riporta, quindi la luminosità è l'ultima impostata da Home Assistant.</li>
 <li>Le uscite senza nome sulla centrale si chiamano <em>Uscita n</em>, oppure da <em>O1</em> a <em>O3</em> per le uscite fisse.</li>
+<li>Le uscite non sono disponibili agli <a href="#restricted-users">utenti con restrizioni</a>.</li>
 </ul>
 <details class="note">
 <summary>Quali uscite vengono proposte e selezionate</summary>

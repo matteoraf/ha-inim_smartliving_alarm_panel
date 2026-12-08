@@ -650,6 +650,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#repair-restricted-user-removed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Un utente con restrizioni è stato rimosso
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#repair-unsupported-panel" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -759,6 +770,28 @@
     <span class="md-ellipsis">
       
         Comandi non eseguiti
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#forgot-the-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Utenti con restrizioni: codice dimenticato
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#too-many-wrong-codes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Troppi codici errati
       
     </span>
   </a>
@@ -986,6 +1019,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#repair-restricted-user-removed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Un utente con restrizioni è stato rimosso
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#repair-unsupported-panel" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1095,6 +1139,28 @@
     <span class="md-ellipsis">
       
         Comandi non eseguiti
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#forgot-the-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Utenti con restrizioni: codice dimenticato
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#too-many-wrong-codes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Troppi codici errati
       
     </span>
   </a>
@@ -1340,6 +1406,12 @@
 <li><strong>Cosa fare:</strong> includile con i loro interruttori di esclusione (<em>Zona N inclusa</em>), oppure da una tastiera.</li>
 <li><strong>Quando scompare:</strong> quando sono incluse, da chiunque. Home Assistant riprova anche la prossima volta che una delle loro aree viene disinserita.</li>
 </ul>
+<h3 id="repair-restricted-user-removed">Un utente con restrizioni è stato rimosso<a class="headerlink" href="#repair-restricted-user-removed" title="Permanent link">&para;</a></h3>
+<p>Un utente elencato in <a href="../options/#restricted-users">Utenti con restrizioni</a> non esiste più. Un utente rimosso e creato di nuovo è un utente nuovo, quindi il tablet non avrebbe più restrizioni.</p>
+<ul>
+<li><strong>Cosa fare:</strong> apri le opzioni dell'integrazione, scegli <strong>Utenti con restrizioni</strong>, scegli di nuovo gli utenti e salva.</li>
+<li><strong>Quando sparisce:</strong> quando le opzioni vengono salvate; gli utenti che non esistono più vengono tolti.</li>
+</ul>
 <h3 id="repair-unsupported-panel">Centrale non supportata<a class="headerlink" href="#repair-unsupported-panel" title="Permanent link">&para;</a></h3>
 <p>Una centrale senza una mappa di memoria propria (firmware 5.0x, un altro modello) configurata con una versione precedente continua a funzionare con la mappa della SmartLiving 1050: vedi <a href="../limitations/#known-limitations">Limitazioni note</a>. Segnalala su GitHub indicando modello e firmware.</p>
 <details class="note">
@@ -1393,6 +1465,10 @@
 <li>Controlla che il PIN sia un PIN utente valido della centrale, con le aree che vuoi comandare. Un codice utente legato a un timer funziona solo mentre quel timer è attivo: l'attributo <code>timer</code> del sensore <em>Codice utente</em> lo indica, e il registro lo dice quando la centrale rifiuta un comando per un codice di questo tipo. La configurazione e <strong>Riconfigura</strong> rifiutano un PIN che non corrisponde a nessun codice utente. Quando il PIN salvato non corrisponde più a nessuno, Home Assistant chiede il PIN attuale (vedi <a href="../setup/#reauthentication">Quando il PIN non viene più accettato</a>); puoi anche cambiarlo con <strong>Riconfigura</strong> (vedi <a href="../setup/#changing-the-connection-details-reconfigure">Cambiare i dati di connessione</a>).</li>
 <li><strong>L'inserimento viene rifiutato perché ci sono zone non pronte</strong>: chiudi o escludi le zone che il messaggio elenca, oppure imposta <strong>Quando le zone non sono pronte</strong> su <em>Inserisci comunque e avvisa</em> (o usa <code>force: true</code> in un'azione). Vedi <a href="../actions-events/#zones-not-ready">Zone non pronte</a>.</li>
 </ul>
+<h3 id="forgot-the-code">Utenti con restrizioni: codice dimenticato<a class="headerlink" href="#forgot-the-code" title="Permanent link">&para;</a></h3>
+<p>Il codice non si può rileggere, solo sostituire: un amministratore apre le opzioni dell'integrazione, sceglie <strong>Utenti con restrizioni</strong> e digita due volte un nuovo codice.</p>
+<h3 id="too-many-wrong-codes">Troppi codici errati<a class="headerlink" href="#too-many-wrong-codes" title="Permanent link">&para;</a></h3>
+<p>Dopo cinque codici errati di seguito, i codici di un <a href="../options/#restricted-users">utente con restrizioni</a> sono rifiutati per 60 secondi, anche quello giusto (<em>Troppi codici errati</em>), e una notifica lo dice. Ogni altro codice errato fa ripartire un altro minuto; un codice giusto azzera il conteggio. Gli altri utenti non ne risentono. Un riavvio di Home Assistant o un ricaricamento dell'integrazione azzera il conteggio.</p>
 <h3 id="entities-briefly-unavailable">Entità non disponibili per un momento<a class="headerlink" href="#entities-briefly-unavailable" title="Permanent link">&para;</a></h3>
 <p>In alcune occasioni una scheda SmartLAN legge una richiesta e non risponde, mentre a una nuova connessione risponde subito. L'integrazione aspetta 3 secondi la risposta a una lettura, poi invia la lettura un'altra volta su una nuova connessione. Quella lettura arriva così con circa 3-4 secondi di ritardo e le entità restano disponibili; nel log non compare nulla sopra il livello debug. In un <a href="#debug-log">log di debug</a> ogni lettura ripetuta compare come <em>No reply within 3 s; repeating the read on a new connection</em>, e il <a href="../system-report/">report di sistema</a> le conta nelle sue statistiche di connessione (<code>reads_repeated_after_timeout</code>).</p>
 <p>Le entità vengono ancora mostrate come non disponibili quando nemmeno la lettura ripetuta riceve risposta, o quando non si riesce ad aprire una connessione: la scheda è allora irraggiungibile e il log lo dice come sempre (vedi <a href="#cannot-connect">Connessione impossibile</a>). Un comando non viene mai inviato due volte: se la sua conferma non arriva entro 5 secondi viene segnalato come non riuscito, e la lettura successiva mostra se la centrale lo ha eseguito. Il <a href="../system-report/">report di sistema</a> (<strong>Scarica la diagnostica</strong>) mostra quante volte e per quanto tempo le entità sono state non disponibili dal caricamento dell'integrazione, e quale lettura non è riuscita: allegalo alla tua segnalazione se succede spesso.</p>

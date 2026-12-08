@@ -584,6 +584,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#restricted-users" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Utenti con restrizioni
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#not-ready-a-prediction" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -841,6 +852,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#restricted-users" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Utenti con restrizioni
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#not-ready-a-prediction" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1002,6 +1024,15 @@
 <li><strong>Inserisci con esclusione</strong> esclude le zone non pronte, poi inserisce (vedi <a href="../actions-events/#arm-with-bypass">Inserisci con esclusione</a>): le zone ritardate, ritardate visualizzabili e di percorso restano come sono, e Home Assistant reinclude le zone escluse quando una delle loro aree viene disinserita, ovunque venga disinserita. È in grigio, con il motivo, quando una zona non può essere esclusa o non è in nessuna delle aree del tuo codice utente, quando non sono pronte solo zone ritardate, e quando una zona ritardata è in un'area inserita in modo <strong>immediato</strong>: il modo immediato non ha tempo di uscita, quindi quella zona bloccherebbe l'inserimento.</li>
 </ul>
 <p>Il comando controlla di nuovo le zone quando viene inviato. Se la centrale rifiuta, la scheda mostra il motivo dato dalla centrale e lascia aperta la domanda.</p>
+<h2 id="restricted-users">Utenti con restrizioni<a class="headerlink" href="#restricted-users" title="Permanent link">&para;</a></h2>
+<p>Un utente scelto in <a href="../options/#restricted-users">Utenti con restrizioni</a> nelle opzioni, per esempio quello di un tablet a parete, digita un codice nella domanda prima di disinserire, di <em>Stop sirene e reset allarmi</em>, di uno scenario che attiva un'uscita e, se lo hai scelto, prima di inserire. Un codice di cifre ha un tastierino; qualsiasi altro, un campo password. I pulsanti aspettano finché non viene digitato qualcosa.</p>
+<ul>
+<li><strong>Escludere una zona</strong> la cui area è inserita chiede anche questo (<em>Escludere Porta d'ingresso?</em>), con il codice. Includere una zona, escluderne una in un'area disinserita e <em>Cancella coda telefonica</em> non chiedono altro.</li>
+<li><strong>Codice errato</strong>: la domanda resta aperta e lo dice. Dopo cinque codici errati di seguito, quell'utente aspetta un minuto.</li>
+<li>Il codice viene inviato a Home Assistant con il comando, non viene conservato dalla scheda, e non è nei dati di un'azione.</li>
+</ul>
+<p>Gli altri utenti vedono le schede come prima.</p>
+<p>Per una tua plancia che vede un utente con restrizioni, lascia fuori interruttori delle aree, selettori della modalità di inserimento, pulsanti degli scenari e uscite: per quell'utente rifiutano (le uscite in entrambi i versi, perché a volte le sirene sono collegate a delle uscite). Crea una plancia a parte per l'utente del tablet, oppure mostra quelle schede solo agli altri utenti con la condizione di visibilità sull'utente di Home Assistant. La <a href="../dashboard/#restricted-users">plancia dell'integrazione</a> lo fa da sola.</p>
 <h2 id="not-ready-a-prediction">Non pronto: una previsione<a class="headerlink" href="#not-ready-a-prediction" title="Permanent link">&para;</a></h2>
 <p>I segni <em>Non pronto</em>, le zone non pronte nelle schede della centrale e dell'area e l'elenco di <em>Scenario personalizzato</em> sono calcolati da Home Assistant dagli stati che legge già: non costano letture alla centrale, e seguono le zone mentre si aprono e si chiudono. Sono una previsione della risposta della centrale. La domanda prima di un comando lo chiede alla centrale stessa; dove le due differiscono, la domanda mostra la risposta della centrale.</p>
 <h2 id="options">Opzioni<a class="headerlink" href="#options" title="Permanent link">&para;</a></h2>

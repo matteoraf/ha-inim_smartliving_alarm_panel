@@ -498,6 +498,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#restricted-users" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Utenti con restrizioni
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -869,6 +880,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#restricted-users" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Utenti con restrizioni
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -931,6 +953,7 @@
 <li><strong>Modalità di inserimento per area</strong>: la modalità in cui l'interruttore di ogni area inserisce, se non è quella generale.</li>
 <li><strong>Impostazioni generali</strong>: tutto il resto, compreso un nuovo PIN.</li>
 <li><strong>Aggiornamento</strong>: ogni quanto viene letta ciascuna parte dello stato della centrale.</li>
+<li><strong>Utenti con restrizioni</strong>: utenti, per esempio quello di un tablet a parete, che hanno bisogno di un codice per disinserire.</li>
 </ul>
 </li>
 <li>
@@ -1033,6 +1056,30 @@
 </code></pre></div>
 <p>Imposta <strong>Disattiva la modalità aggiornamento lento dopo</strong> a 0, o ad almeno 240 minuti, così che non finisca prima delle 23:00. Sostituisci <code>switch.home_slow_polling_mode</code> con l'ID entità del tuo interruttore.</p>
 </details>
+<h3 id="restricted-users">Utenti con restrizioni<a class="headerlink" href="#restricted-users" title="Permanent link">&para;</a></h3>
+<p>Per un tablet a parete, o qualsiasi schermo che altre persone possono raggiungere. Gli utenti che scegli qui disinseriscono, e se vuoi inseriscono, solo dalle <a href="../alarm-cards/#restricted-users">schede di allarme</a>, dopo aver digitato un codice. Il codice è controllato da Home Assistant e non viene mai inviato alla centrale: la centrale riceve sempre il PIN.</p>
+<p>Per un utente con restrizioni:</p>
+<ul>
+<li>Gli interruttori delle aree, i selettori della modalità di inserimento, i pulsanti degli scenari e <strong>Stop sirene e reset allarmi</strong> rifiutano ciò che richiede il codice, con <em>Non consentito agli utenti con restrizioni: usa le schede di allarme</em>. Lo stesso vale per escludere una zona mentre una delle sue aree è inserita.</li>
+<li>Il pannello di allarme non mostra il tastierino, e rifiuta di disinserire (e di inserire, se lo scegli) senza codice. Uno script che passa il codice funziona (vedi <a href="../actions-events/#restricted-users-in-actions">Utenti con restrizioni nelle azioni</a>).</li>
+<li><strong>Le uscite non sono disponibili</strong>, in entrambi i versi, qualunque cosa scegli qui sotto: a volte le sirene sono collegate a delle uscite. Uno scenario che attiva un'uscita richiede il codice, anche per inserire.</li>
+</ul>
+<p>Tutti gli altri funzionano come prima e non hanno mai bisogno del codice: il tuo account, gli altri utenti, le automazioni, gli assistenti vocali e i bridge come HomeKit.</p>
+<ul>
+<li><strong>Chiedi il codice agli utenti con restrizioni</strong>: <em>Disattivato</em>, <em>Prima di disinserire</em> o <em>Prima di disinserire e inserire</em>.</li>
+<li><strong>Utenti con restrizioni</strong>: sono elencati solo gli utenti attivi che non sono amministratori. Un amministratore potrebbe disattivarlo, o disinserire con un'automazione, quindi il tablet ha bisogno di un suo utente che non sia amministratore.</li>
+<li><strong>Nuovo codice</strong>, <strong>Ripeti il nuovo codice</strong>: da 4 a 16 caratteri. Un codice di sole cifre ha un tastierino sulle schede, qualsiasi altro un campo password. Lasciali vuoti per mantenere il codice attuale. Il codice attuale non viene chiesto: solo gli amministratori possono aprire le opzioni.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Prima di consegnare il tablet</p>
+<ul>
+<li>Collega il tablet con un utente che non è amministratore, e scegli quell'utente qui.</li>
+<li>Lascia vuoto il <strong>Codice predefinito</strong> del pannello di allarme (nelle impostazioni dell'entità): Home Assistant lo passerebbe come codice.</li>
+<li>Dai a quell'utente una plancia senza interruttori delle aree, selettori della modalità di inserimento, pulsanti degli scenari o uscite: la <a href="../dashboard/#restricted-users">plancia dell'integrazione</a> li toglie per un utente con restrizioni. Vedi <a href="../alarm-cards/#restricted-users">Schede di allarme</a> per una tua plancia.</li>
+<li>Un'automazione viene eseguita senza utente, quindi non ha mai bisogno del codice, anche quando un utente con restrizioni ha cambiato ciò che l'ha attivata (per esempio un helper sulla plancia del tablet).</li>
+</ul>
+</div>
+<p><em>Disattivato</em> toglie il codice e conserva l'elenco degli utenti per la volta successiva. Cinque codici errati di seguito fanno aspettare quell'utente un minuto (vedi <a href="../troubleshooting/#too-many-wrong-codes">Troppi codici errati</a>); un utente con restrizioni rimosso genera una riparazione (vedi <a href="../troubleshooting/#repair-restricted-user-removed">Un utente con restrizioni è stato rimosso</a>).</p>
 <h2 id="all-options">Tutte le opzioni<a class="headerlink" href="#all-options" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1114,6 +1161,34 @@
 <td>da 1 a 6 cifre, o vuoto</td>
 <td>vuoto</td>
 <td>Un nuovo PIN, verificato con la centrale. Vuoto mantiene il PIN attuale.</td>
+</tr>
+<tr>
+<td><strong>Chiedi il codice agli utenti con restrizioni</strong></td>
+<td>Utenti con restrizioni</td>
+<td><em>Disattivato</em>, <em>Prima di disinserire</em>, <em>Prima di disinserire e inserire</em></td>
+<td><em>Disattivato</em></td>
+<td>Quando gli <a href="#restricted-users">utenti con restrizioni</a> digitano un codice sulle schede di allarme.</td>
+</tr>
+<tr>
+<td><strong>Utenti con restrizioni</strong></td>
+<td>Utenti con restrizioni</td>
+<td>utenti attivi che non sono amministratori</td>
+<td>nessuno</td>
+<td>Gli utenti che hanno bisogno del codice; per loro le uscite non sono disponibili.</td>
+</tr>
+<tr>
+<td><strong>Nuovo codice</strong></td>
+<td>Utenti con restrizioni</td>
+<td>da 4 a 16 caratteri, o vuoto</td>
+<td>vuoto</td>
+<td>Il codice, conservato come hash con salt. Vuoto mantiene il codice attuale.</td>
+</tr>
+<tr>
+<td><strong>Ripeti il nuovo codice</strong></td>
+<td>Utenti con restrizioni</td>
+<td>lo stesso codice</td>
+<td>vuoto</td>
+<td>Di nuovo il nuovo codice.</td>
 </tr>
 <tr>
 <td><strong>Zone e uscite</strong></td>

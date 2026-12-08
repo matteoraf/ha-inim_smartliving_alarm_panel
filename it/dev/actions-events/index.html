@@ -581,6 +581,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#restricted-users-in-actions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Utenti con restrizioni nelle azioni
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#action-arm-area" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -657,6 +668,17 @@
     <span class="md-ellipsis">
       
         Attivazione dello scenario non riuscita
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#event-wrong-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Codice errato
       
     </span>
   </a>
@@ -1009,6 +1031,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#restricted-users-in-actions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Utenti con restrizioni nelle azioni
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#action-arm-area" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1085,6 +1118,17 @@
     <span class="md-ellipsis">
       
         Attivazione dello scenario non riuscita
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#event-wrong-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Codice errato
       
     </span>
   </a>
@@ -1302,6 +1346,15 @@
 <p>Lascia <code>not_from: unavailable</code> nell'attivatore: quando Home Assistant si avvia o l'integrazione viene ricaricata, ogni entità torna da <em>non disponibile</em> con il suo ultimo evento, che non è nuovo. Gli eventi arrivano entro l'intervallo di lettura del registro eventi (vedi <a href="../entities/#panel-events">Eventi della centrale</a>).</p>
 <h2 id="actions">Azioni<a class="headerlink" href="#actions" title="Permanent link">&para;</a></h2>
 <p>Nessuna delle azioni restituisce una risposta. Se un comando non viene eseguito, l'azione non riesce, con un messaggio che dice perché (vedi <a href="../troubleshooting/#when-the-panel-refuses-a-command">Quando la centrale rifiuta un comando</a>).</p>
+<h3 id="restricted-users-in-actions">Utenti con restrizioni nelle azioni<a class="headerlink" href="#restricted-users-in-actions" title="Permanent link">&para;</a></h3>
+<p><em>Inserisci area</em>, <em>Attiva scenario</em> e <em>Reset allarme</em> hanno un campo <code>code</code>, necessario solo quando le esegue un <a href="../options/#restricted-users">utente con restrizioni</a>, per esempio da uno script avviato dal tablet a parete: per disinserire, per un reset allarme, per uno scenario che attiva un'uscita, e per inserire se lo hai scelto. Le azioni del pannello di allarme ricevono il codice allo stesso modo (<code>code</code>). Senza codice l'azione non riesce con <em>inserisci il codice</em>; con uno errato, con <em>codice errato</em>.</p>
+<p>Un'automazione viene eseguita senza utente, quindi non ha mai bisogno del codice, anche quando un utente con restrizioni ha cambiato ciò che l'ha attivata. Uno script avviato da un utente viene eseguito come quell'utente.</p>
+<p>Il registro (recorder) di Home Assistant conserva i dati di ogni chiamata di azione, campo <code>code</code> compreso, nei suoi eventi <code>call_service</code>. Le schede di allarme non ce lo mettono mai. Per tenere fuori dal database il codice di uno script, escludi quell'evento nella configurazione del recorder:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">recorder</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">exclude</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">event_types</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">call_service</span>
+</code></pre></div>
 <h3 id="action-arm-area">Inserisci area<a class="headerlink" href="#action-arm-area" title="Permanent link">&para;</a></h3>
 <p><code>inim_smartliving_alarm.arm_area</code>: inserisce o disinserisce una o più aree di una centrale con un solo comando. Prima dell'inserimento, controlla le zone (vedi <a href="#zones-not-ready">Zone non pronte</a>).</p>
 <table>
@@ -1357,6 +1410,13 @@
 <td><code>false</code></td>
 <td><code>true</code></td>
 </tr>
+<tr>
+<td><code>code</code></td>
+<td>no</td>
+<td>il codice degli <a href="#restricted-users-in-actions">utenti con restrizioni</a>; serve solo a loro</td>
+<td>–</td>
+<td><code>"4826"</code></td>
+</tr>
 </tbody>
 </table>
 <details class="note">
@@ -1409,6 +1469,13 @@
 <td><code>false</code></td>
 <td><code>true</code></td>
 </tr>
+<tr>
+<td><code>code</code></td>
+<td>no</td>
+<td>il codice degli <a href="#restricted-users-in-actions">utenti con restrizioni</a>; serve solo a loro</td>
+<td>–</td>
+<td><code>"4826"</code></td>
+</tr>
 </tbody>
 </table>
 <div class="highlight"><pre><span></span><code><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">inim_smartliving_alarm.activate_scenario</span>
@@ -1436,6 +1503,13 @@
 <td>l'entità del pannello di allarme della centrale</td>
 <td>–</td>
 <td><code>alarm_control_panel.home</code></td>
+</tr>
+<tr>
+<td><code>code</code></td>
+<td>no</td>
+<td>il codice degli <a href="#restricted-users-in-actions">utenti con restrizioni</a>; serve solo a loro</td>
+<td>–</td>
+<td><code>"4826"</code></td>
 </tr>
 </tbody>
 </table>
@@ -1558,6 +1632,38 @@
 </tbody>
 </table>
 <p>I motivi della centrale sono <code>invalid_code</code>, <code>open_zones</code>, <code>code_not_enabled</code>, <code>already_in_state</code>, <code>slot_out_of_range</code>, <code>slot_not_connected</code>, <code>null_terminal</code>, <code>cannot_be_bypassed</code>, <code>no_areas</code>, <code>double_zone_error</code>, <code>output_not_enabled</code>, <code>areas_armed</code> e <code>refused</code>; cosa significa ognuno è in <a href="../troubleshooting/#when-the-panel-refuses-a-command">Risoluzione dei problemi</a>.</p>
+<h3 id="event-wrong-code">Codice errato<a class="headerlink" href="#event-wrong-code" title="Permanent link">&para;</a></h3>
+<p><code>inim_smartliving_alarm_wrong_code</code> scatta per ogni codice errato che un <a href="../options/#restricted-users">utente con restrizioni</a> digita o passa. Il codice non è mai nell'evento né nel log.</p>
+<table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Valori</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>entry_id</code></td>
+<td>la voce di configurazione della centrale</td>
+</tr>
+<tr>
+<td><code>target</code></td>
+<td>a cosa era destinato il comando: aree, uno scenario, la centrale</td>
+</tr>
+<tr>
+<td><code>source</code></td>
+<td><code>alarm_cards</code>, <code>action</code> o <code>alarm_panel</code></td>
+</tr>
+<tr>
+<td><code>user_id</code></td>
+<td>l'ID dell'utente</td>
+</tr>
+<tr>
+<td><code>waiting</code></td>
+<td><code>true</code> quando era il quinto codice errato di seguito: i codici di quell'utente sono rifiutati per 60 secondi, e una notifica lo dice</td>
+</tr>
+</tbody>
+</table>
 <h2 id="switching-outputs">Comandare le uscite<a class="headerlink" href="#switching-outputs" title="Permanent link">&para;</a></h2>
 <p>Vedi <a href="../entities/#outputs">Uscite</a>.</p>
 
