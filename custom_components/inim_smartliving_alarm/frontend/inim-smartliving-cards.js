@@ -1322,8 +1322,9 @@ const DIALOG_STYLE = `
   button.x { border: 0; min-height: 40px; width: 40px; padding: 0; color: var(--secondary-text-color); }
   @media (max-width: 600px) {
     :host { padding: 0; align-items: stretch; }
-    .dlg { max-width: none; max-height: none; border-radius: 0; display: flex; flex-direction: column; }
-    .dlg > dl, .dlg > .body { flex: 1; }
+    .dlg { max-width: none; max-height: none; border-radius: 0; display: flex; flex-direction: column; box-sizing: border-box;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    .foot { margin-top: auto; }
     dl, details .grid { grid-template-columns: 110px 1fr; }
   }
 `;
