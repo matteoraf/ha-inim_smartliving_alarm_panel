@@ -514,6 +514,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#restricted-users" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Restricted users
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#sensors" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -907,6 +918,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#restricted-users" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Restricted users
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#sensors" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1093,7 +1115,7 @@
 </tr>
 </tbody>
 </table>
-<p>The alarm panel arms and disarms with the scenarios you mapped in the <a href="../options/#initial-options">options</a>. Use it with Home Assistant's alarm panel card. No code is asked.</p>
+<p>The alarm panel arms and disarms with the scenarios you mapped in the <a href="../options/#initial-options">options</a>. Use it with Home Assistant's alarm panel card. No code is asked, except from <a href="#restricted-users">restricted users</a>.</p>
 <details class="note">
 <summary>How the state is worked out</summary>
 <ul>
@@ -1544,6 +1566,15 @@
 <li><strong>A user code tied to a timer</strong> works only while that timer is on: the <code>timer</code> attribute of the <em>User code</em> sensor names it.</li>
 </ul>
 <p>The code's remote access option and its type do not change what Home Assistant offers.</p>
+<h2 id="restricted-users">Restricted users<a class="headerlink" href="#restricted-users" title="Permanent link">&para;</a></h2>
+<p>Users you pick under <a href="../options/#restricted-users">Restricted users</a> in the options, for example a wall tablet's, disarm, and if you choose, arm, only from the <a href="../alarm-cards/#restricted-users">alarm cards</a>, with a code. For them:</p>
+<ul>
+<li><strong>The alarm panel</strong> shows no keypad; disarming (and arming, if chosen) without a code is refused with <em>Not allowed for restricted users: use the alarm cards</em>.</li>
+<li><strong>Area switches, arming mode selects, scenario buttons and Stop sirens and reset alarms</strong> refuse what needs the code with the same error. So does turning off a zone's <em>Included</em> switch while one of the zone's areas is armed; including a zone, and <em>Clear call queue</em>, stay open.</li>
+<li><strong>Outputs</strong> (switches and dimmer lights) refuse in both directions, with <em>Outputs are not available to restricted users</em>. Home Assistant cannot hide an entity from one user: they still see its state.</li>
+<li><strong>Thermostats</strong> stay open.</li>
+</ul>
+<p>Other users, automations and bridges are not restricted. A bridge such as HomeKit acts without a user, so an output exposed there can be switched by anyone who reaches that bridge.</p>
 <h2 id="sensors">Sensors<a class="headerlink" href="#sensors" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2059,6 +2090,7 @@
 <li><strong>On/off and monostable outputs</strong> are switches. A monostable output switches itself off after its time; the switch shows it off at the next poll.</li>
 <li><strong>Dimmers</strong> are lights with brightness. On firmware 6 the level is read from the panel with the zone bypass (every 30 seconds by default, see <a href="../options/#polling">Polling</a>) and after each change; on firmware 5.1 the panel does not report it, so the brightness is the last one set from Home Assistant.</li>
 <li>Outputs without a name on the panel are called <em>Output n</em>, or <em>O1</em> to <em>O3</em> for the fixed outputs.</li>
+<li>Outputs are not available to <a href="#restricted-users">restricted users</a>.</li>
 </ul>
 <details class="note">
 <summary>Which outputs are offered and ticked</summary>

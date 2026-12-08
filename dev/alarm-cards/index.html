@@ -584,6 +584,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#restricted-users" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Restricted users
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#not-ready-a-prediction" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -841,6 +852,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#restricted-users" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Restricted users
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#not-ready-a-prediction" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1002,6 +1024,15 @@
 <li><strong>Arm with bypass</strong> bypasses the zones not ready, then arms (see <a href="../actions-events/#arm-with-bypass">Arm with bypass</a>): delayed, delayed viewable and route zones are left as they are, and Home Assistant includes the bypassed zones again when one of their areas is disarmed, wherever it is disarmed. It is greyed out, with the reason, when a zone can't be bypassed or is in none of your user code's areas, when only delayed zones are not ready, and when a delayed zone is in an area armed in <strong>instant</strong> mode: instant mode has no exit time, so that zone would stop the arming.</li>
 </ul>
 <p>The command checks the zones again when it is sent. If the panel refuses, the card shows the panel's reason and keeps the question open.</p>
+<h2 id="restricted-users">Restricted users<a class="headerlink" href="#restricted-users" title="Permanent link">&para;</a></h2>
+<p>A user picked under <a href="../options/#restricted-users">Restricted users</a> in the options, for example a wall tablet's, types a code in the question before disarming, <em>Stop sirens and reset alarms</em>, a scenario that switches an output, and, if you chose so, arming. A code of digits gets a keypad; any other, a password field. The buttons wait until something is typed.</p>
+<ul>
+<li><strong>Bypassing a zone</strong> whose area is armed asks too (<em>Bypass Front door?</em>), with the code. Including a zone, bypassing one in a disarmed area and <em>Clear call queue</em> ask nothing more.</li>
+<li><strong>Wrong code</strong>: the question stays open and says so. After five wrong codes in a row, that user waits a minute.</li>
+<li>The code is sent to Home Assistant with the command, not kept by the card, and not in an action's data.</li>
+</ul>
+<p>Other users see the cards as before.</p>
+<p>For a dashboard of your own that a restricted user sees, keep area switches, arming mode selects, scenario buttons and outputs off it: they refuse for that user (outputs in both directions, because sirens are sometimes wired to outputs). Make a separate dashboard for the tablet's user, or show those cards only to other users with Home Assistant's visibility condition on the user. The <a href="../dashboard/#restricted-users">integration's dashboard</a> does this by itself.</p>
 <h2 id="not-ready-a-prediction">Not ready: a prediction<a class="headerlink" href="#not-ready-a-prediction" title="Permanent link">&para;</a></h2>
 <p>The <em>Not ready</em> marks, the zones not ready on the panel and area cards and the live list of <em>Custom scenario</em> are worked out by Home Assistant from the states it already reads: they cost the panel no reads, and follow the zones as they open and close. They are a prediction of the panel's own answer. The question before a command asks the panel itself; where the two differ, the question shows the panel's answer.</p>
 <h2 id="options">Options<a class="headerlink" href="#options" title="Permanent link">&para;</a></h2>

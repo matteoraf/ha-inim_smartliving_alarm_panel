@@ -498,6 +498,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#restricted-users" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Restricted users
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -869,6 +880,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#restricted-users" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Restricted users
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -931,6 +953,7 @@
 <li><strong>Area switches arm mode per area</strong>: the mode each area's switch arms in, if not the general one.</li>
 <li><strong>General settings</strong>: everything else, including a new PIN.</li>
 <li><strong>Polling</strong>: how often each part of the panel's state is read.</li>
+<li><strong>Restricted users</strong>: users, for example a wall tablet's, who need a code to disarm.</li>
 </ul>
 </li>
 <li>
@@ -1032,6 +1055,30 @@
 </code></pre></div>
 <p>Set <strong>Turn off slow polling mode after</strong> to 0, or to at least 240 minutes, so that it does not end before 23:00. Replace <code>switch.home_slow_polling_mode</code> with your switch's entity ID.</p>
 </details>
+<h3 id="restricted-users">Restricted users<a class="headerlink" href="#restricted-users" title="Permanent link">&para;</a></h3>
+<p>For a wall tablet, or any screen other people can reach. The users you pick here disarm, and if you choose, arm, only from the <a href="../alarm-cards/#restricted-users">alarm cards</a>, after typing a code. The code is checked by Home Assistant and never sent to the panel: the panel still gets the PIN.</p>
+<p>For a restricted user:</p>
+<ul>
+<li>The area switches, the arming mode selects, the scenario buttons and <strong>Stop sirens and reset alarms</strong> refuse what needs the code, with <em>Not allowed for restricted users: use the alarm cards</em>. So does bypassing a zone while one of its areas is armed.</li>
+<li>The alarm panel shows no keypad, and refuses to disarm (and to arm, if you choose so) without a code. A script that passes the code works (see <a href="../actions-events/#restricted-users-in-actions">Restricted users in actions</a>).</li>
+<li><strong>Outputs are not available</strong>, in both directions, whatever you choose below: sirens are sometimes wired to outputs. A scenario that switches an output on needs the code, also to arm.</li>
+</ul>
+<p>Everyone else works as before and never needs the code: your own account, other users, automations, voice assistants and bridges such as HomeKit.</p>
+<ul>
+<li><strong>Ask restricted users for the code</strong>: <em>Off</em>, <em>Before disarming</em> or <em>Before disarming and arming</em>.</li>
+<li><strong>Restricted users</strong>: only active users that are not administrators are listed. An administrator could turn this off, or disarm through an automation, so the tablet needs a user of its own that is not an administrator.</li>
+<li><strong>New code</strong>, <strong>Repeat the new code</strong>: 4 to 16 characters. A code of digits only gets a keypad on the cards, any other a password field. Leave both empty to keep the current code. The current code is not asked: only administrators can open the options.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Before you hand over the tablet</p>
+<ul>
+<li>Log the tablet in with a user that is not an administrator, and pick that user here.</li>
+<li>Leave the alarm panel's <strong>Default code</strong> empty (in the entity's settings): Home Assistant would pass it as the code.</li>
+<li>Give that user a dashboard without area switches, arming mode selects, scenario buttons or outputs: the <a href="../dashboard/#restricted-users">integration's dashboard</a> leaves them out for a restricted user. See <a href="../alarm-cards/#restricted-users">Alarm cards</a> for a dashboard of your own.</li>
+<li>An automation runs without a user, so it never needs the code, even when a restricted user changed what triggered it (for example a helper on the tablet's dashboard).</li>
+</ul>
+</div>
+<p><em>Off</em> removes the code and keeps the list of users for the next time. Five wrong codes in a row make that user wait a minute (see <a href="../troubleshooting/#too-many-wrong-codes">Too many wrong codes</a>); a restricted user that is removed raises a repair (see <a href="../troubleshooting/#repair-restricted-user-removed">A restricted user was removed</a>).</p>
 <h2 id="all-options">All options<a class="headerlink" href="#all-options" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1113,6 +1160,34 @@
 <td>1 to 6 digits, or empty</td>
 <td>empty</td>
 <td>A new PIN, checked with the panel. Empty keeps the current PIN.</td>
+</tr>
+<tr>
+<td><strong>Ask restricted users for the code</strong></td>
+<td>Restricted users</td>
+<td><em>Off</em>, <em>Before disarming</em>, <em>Before disarming and arming</em></td>
+<td><em>Off</em></td>
+<td>When the <a href="#restricted-users">restricted users</a> type a code on the alarm cards.</td>
+</tr>
+<tr>
+<td><strong>Restricted users</strong></td>
+<td>Restricted users</td>
+<td>active users that are not administrators</td>
+<td>none</td>
+<td>The users who need the code; outputs are not available to them.</td>
+</tr>
+<tr>
+<td><strong>New code</strong></td>
+<td>Restricted users</td>
+<td>4 to 16 characters, or empty</td>
+<td>empty</td>
+<td>The code, stored as a salted hash. Empty keeps the current code.</td>
+</tr>
+<tr>
+<td><strong>Repeat the new code</strong></td>
+<td>Restricted users</td>
+<td>the same code</td>
+<td>empty</td>
+<td>The new code again.</td>
 </tr>
 <tr>
 <td><strong>Zones and outputs</strong></td>

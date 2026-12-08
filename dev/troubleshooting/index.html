@@ -650,6 +650,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#repair-restricted-user-removed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A restricted user was removed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#repair-unsupported-panel" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -759,6 +770,28 @@
     <span class="md-ellipsis">
       
         Commands not carried out
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#forgot-the-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Restricted users: forgot the code
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#too-many-wrong-codes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Too many wrong codes
       
     </span>
   </a>
@@ -986,6 +1019,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#repair-restricted-user-removed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A restricted user was removed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#repair-unsupported-panel" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1095,6 +1139,28 @@
     <span class="md-ellipsis">
       
         Commands not carried out
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#forgot-the-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Restricted users: forgot the code
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#too-many-wrong-codes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Too many wrong codes
       
     </span>
   </a>
@@ -1340,6 +1406,12 @@
 <li><strong>What to do:</strong> include them with their bypass switches (<em>Zone N included</em>), or from a keypad.</li>
 <li><strong>When it goes away:</strong> once they are included, whoever includes them. Home Assistant also tries again the next time one of their areas is disarmed.</li>
 </ul>
+<h3 id="repair-restricted-user-removed">A restricted user was removed<a class="headerlink" href="#repair-restricted-user-removed" title="Permanent link">&para;</a></h3>
+<p>A user listed under <a href="../options/#restricted-users">Restricted users</a> no longer exists. A user removed and created again is a new user, so the tablet would no longer be restricted.</p>
+<ul>
+<li><strong>What to do:</strong> open the integration's options, choose <strong>Restricted users</strong>, pick the users again and save.</li>
+<li><strong>When it goes away:</strong> once the options are saved; the users that no longer exist are dropped.</li>
+</ul>
 <h3 id="repair-unsupported-panel">Panel not supported<a class="headerlink" href="#repair-unsupported-panel" title="Permanent link">&para;</a></h3>
 <p>A panel without a memory layout of its own (firmware 5.0x, another model) that was set up with an earlier version keeps running with the SmartLiving 1050's layout: see <a href="../limitations/#known-limitations">Known limitations</a>. Please report it on GitHub with the model and firmware.</p>
 <details class="note">
@@ -1393,6 +1465,10 @@
 <li>Check that the PIN is a valid user PIN of the panel, with the areas you want to control. A user code tied to a timer works only while that timer is on: the <code>timer</code> attribute of the <em>User code</em> sensor names it, and the log says so when the panel refuses a command for such a code. Setup and <strong>Reconfigure</strong> refuse a PIN that matches no user code. When the stored PIN no longer matches one, Home Assistant asks for the current PIN (see <a href="../setup/#reauthentication">When the PIN is no longer accepted</a>); you can also change it with <strong>Reconfigure</strong> (see <a href="../setup/#changing-the-connection-details-reconfigure">Changing the connection details</a>).</li>
 <li><strong>Arming is refused because zones are not ready</strong>: close or bypass the zones the message lists, or set <strong>When zones are not ready</strong> to <em>Arm anyway and warn</em> (or use <code>force: true</code> in an action). See <a href="../actions-events/#zones-not-ready">Zones not ready</a>.</li>
 </ul>
+<h3 id="forgot-the-code">Restricted users: forgot the code<a class="headerlink" href="#forgot-the-code" title="Permanent link">&para;</a></h3>
+<p>The code cannot be read back, only replaced: an administrator opens the integration's options, chooses <strong>Restricted users</strong>, and types a new code twice.</p>
+<h3 id="too-many-wrong-codes">Too many wrong codes<a class="headerlink" href="#too-many-wrong-codes" title="Permanent link">&para;</a></h3>
+<p>After five wrong codes in a row, a <a href="../options/#restricted-users">restricted user</a>'s codes are refused for 60 seconds, the right one too (<em>Too many wrong codes</em>), and a notification says so. Each further wrong code starts another minute; a right code starts the count again. Other users are not affected. A restart of Home Assistant or a reload of the integration clears the count.</p>
 <h3 id="entities-briefly-unavailable">Entities briefly unavailable<a class="headerlink" href="#entities-briefly-unavailable" title="Permanent link">&para;</a></h3>
 <p>Now and then a SmartLAN board reads a request and never answers it, while a new connection is answered at once. The integration waits 3 seconds for the reply to a read, then sends the read once more on a new connection. That read then comes about 3 to 4 seconds late, and the entities stay available; nothing is logged above debug level. In a <a href="#debug-log">debug log</a>, each such read shows as <em>No reply within 3 s; repeating the read on a new connection</em>, and the <a href="../system-report/">system report</a> counts them in its connection statistics (<code>reads_repeated_after_timeout</code>).</p>
 <p>The entities are still shown as unavailable when the repeated read gets no reply either, or when no connection can be opened: the board is then out of reach, and the log says so as usual (see <a href="#cannot-connect">Cannot connect</a>). A command is never sent twice: when its acknowledgement does not come within 5 seconds, it is reported as failed, and the next read shows whether the panel carried it out. The <a href="../system-report/">system report</a> (<strong>Download diagnostics</strong>) shows how often and for how long the entities were unavailable since the integration was loaded, and which read failed: attach it to your report if this happens often.</p>

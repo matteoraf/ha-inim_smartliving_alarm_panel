@@ -581,6 +581,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#restricted-users-in-actions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Restricted users in actions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#action-arm-area" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -657,6 +668,17 @@
     <span class="md-ellipsis">
       
         Scenario activation failed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#event-wrong-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Wrong code
       
     </span>
   </a>
@@ -1009,6 +1031,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#restricted-users-in-actions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Restricted users in actions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#action-arm-area" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1085,6 +1118,17 @@
     <span class="md-ellipsis">
       
         Scenario activation failed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#event-wrong-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Wrong code
       
     </span>
   </a>
@@ -1302,6 +1346,15 @@
 <p>Keep <code>not_from: unavailable</code> in the trigger: when Home Assistant starts or the integration is reloaded, each entity comes back from <em>unavailable</em> with its last event, which is not a new one. Events arrive within the event log's reading interval (see <a href="../entities/#panel-events">Panel events</a>).</p>
 <h2 id="actions">Actions<a class="headerlink" href="#actions" title="Permanent link">&para;</a></h2>
 <p>None of the actions returns a response. If a command is not carried out, the action fails with a message that says why (see <a href="../troubleshooting/#when-the-panel-refuses-a-command">When the panel refuses a command</a>).</p>
+<h3 id="restricted-users-in-actions">Restricted users in actions<a class="headerlink" href="#restricted-users-in-actions" title="Permanent link">&para;</a></h3>
+<p><em>Arm area</em>, <em>Activate scenario</em> and <em>Alarm Reset</em> have a <code>code</code> field, needed only when a <a href="../options/#restricted-users">restricted user</a> runs them, for example from a script started on the wall tablet: for disarming, an alarm reset, a scenario that switches an output, and arming if you chose so. The alarm panel's own actions take the code the same way (<code>code</code>). Without it the action fails with <em>enter the code</em>; with a wrong one, with <em>wrong code</em>.</p>
+<p>An automation runs without a user, so it never needs the code, even when a restricted user changed what triggered it. A script started by a user runs as that user.</p>
+<p>Home Assistant's recorder keeps the data of every action call, the <code>code</code> field included, in its <code>call_service</code> events. The alarm cards never put the code there. To keep a script's code out of the database, exclude that event in the recorder's configuration:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">recorder</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">exclude</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">event_types</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">call_service</span>
+</code></pre></div>
 <h3 id="action-arm-area">Arm area<a class="headerlink" href="#action-arm-area" title="Permanent link">&para;</a></h3>
 <p><code>inim_smartliving_alarm.arm_area</code>: arms or disarms one or more areas of a panel in a single command. Before arming, it checks the zones (see <a href="#zones-not-ready">Zones not ready</a>).</p>
 <table>
@@ -1357,6 +1410,13 @@
 <td><code>false</code></td>
 <td><code>true</code></td>
 </tr>
+<tr>
+<td><code>code</code></td>
+<td>no</td>
+<td>the code of the <a href="#restricted-users-in-actions">restricted users</a>; needed only from them</td>
+<td>–</td>
+<td><code>"4826"</code></td>
+</tr>
 </tbody>
 </table>
 <details class="note">
@@ -1409,6 +1469,13 @@
 <td><code>false</code></td>
 <td><code>true</code></td>
 </tr>
+<tr>
+<td><code>code</code></td>
+<td>no</td>
+<td>the code of the <a href="#restricted-users-in-actions">restricted users</a>; needed only from them</td>
+<td>–</td>
+<td><code>"4826"</code></td>
+</tr>
 </tbody>
 </table>
 <div class="highlight"><pre><span></span><code><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">inim_smartliving_alarm.activate_scenario</span>
@@ -1436,6 +1503,13 @@
 <td>the panel's alarm panel entity</td>
 <td>–</td>
 <td><code>alarm_control_panel.home</code></td>
+</tr>
+<tr>
+<td><code>code</code></td>
+<td>no</td>
+<td>the code of the <a href="#restricted-users-in-actions">restricted users</a>; needed only from them</td>
+<td>–</td>
+<td><code>"4826"</code></td>
 </tr>
 </tbody>
 </table>
@@ -1558,6 +1632,38 @@
 </tbody>
 </table>
 <p>The panel's reasons are <code>invalid_code</code>, <code>open_zones</code>, <code>code_not_enabled</code>, <code>already_in_state</code>, <code>slot_out_of_range</code>, <code>slot_not_connected</code>, <code>null_terminal</code>, <code>cannot_be_bypassed</code>, <code>no_areas</code>, <code>double_zone_error</code>, <code>output_not_enabled</code>, <code>areas_armed</code> and <code>refused</code>; what each means is on <a href="../troubleshooting/#when-the-panel-refuses-a-command">Troubleshooting</a>.</p>
+<h3 id="event-wrong-code">Wrong code<a class="headerlink" href="#event-wrong-code" title="Permanent link">&para;</a></h3>
+<p><code>inim_smartliving_alarm_wrong_code</code> fires for each wrong code a <a href="../options/#restricted-users">restricted user</a> types or passes. The code is never in the event or the log.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>entry_id</code></td>
+<td>the panel's configuration entry</td>
+</tr>
+<tr>
+<td><code>target</code></td>
+<td>what the command was for: areas, a scenario, the panel</td>
+</tr>
+<tr>
+<td><code>source</code></td>
+<td><code>alarm_cards</code>, <code>action</code> or <code>alarm_panel</code></td>
+</tr>
+<tr>
+<td><code>user_id</code></td>
+<td>the user's ID</td>
+</tr>
+<tr>
+<td><code>waiting</code></td>
+<td><code>true</code> when this was the fifth wrong code in a row: that user's codes are refused for 60 seconds, and a notification says so</td>
+</tr>
+</tbody>
+</table>
 <h2 id="switching-outputs">Switching outputs<a class="headerlink" href="#switching-outputs" title="Permanent link">&para;</a></h2>
 <p>See <a href="../entities/#outputs">Outputs</a>.</p>
 
