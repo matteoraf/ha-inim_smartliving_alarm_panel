@@ -17,6 +17,7 @@ import contextlib
 from dataclasses import dataclass, field, replace
 import logging
 import time
+from typing import Unpack
 
 from .protocol import registers as reg
 from .protocol.commands import (
@@ -135,6 +136,7 @@ from .transport.base import (
     Priority,
     Session,
     TransportError,
+    TransportOptions,
 )
 from .transport.smartlan_g import SmartLanGTransport
 from .transport.smartlan_si import SmartLanSiTransport
@@ -1624,7 +1626,7 @@ class SmartLivingPanel:
                     "Zone %s not included again: %s", item.zone + 1, result.reason
                 )
 
-    async def _command(self, build) -> CommandResult:
+    async def _command(self, build: Callable[[PanelModel], Command]) -> CommandResult:
         async with self.transport.session(Priority.COMMAND) as session:
             model = await self._identify(session)
             command: Command = build(model)
@@ -1701,7 +1703,7 @@ def create_panel(
     board: str = BOARD_SMARTLAN_SI,
     username: str = "",
     password: str = "",
-    **options: float,
+    **options: Unpack[TransportOptions],
 ) -> SmartLivingPanel:
     """A panel behind a SmartLAN/SI or SmartLAN/G board.
 

@@ -3,7 +3,7 @@
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 import logging
-from typing import Any
+from typing import Any, override
 
 from homeassistant.components.button import ButtonEntity
 from homeassistant.config_entries import ConfigEntry
@@ -22,7 +22,7 @@ from .const import (
     DOMAIN,
 )
 from .coordinator import InimDataUpdateCoordinator
-from .entity import name_item, panel_device_info
+from .entity import entity_label, name_item, panel_device_info
 from .errors import async_send_command
 from .ha_code import Guard, guards_for_scenario, refuse_if_restricted
 from .panel_config import async_reread_panel_configuration
@@ -38,6 +38,9 @@ from .stored_config import (
 from .utils import async_activate_scenario
 
 _LOGGER = logging.getLogger(__name__)
+
+# Commands go through the panel's one connection, which sends them in turn
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
@@ -147,15 +150,18 @@ class InimPanelCommandButton(ButtonEntity):
         self._attr_icon = command.icon
 
     @property
+    @override
     def suggested_object_id(self) -> str | None:
         """Return a suggested object ID for the entity."""
         return self._command.key
 
     @property
+    @override
     def device_info(self) -> DeviceInfo:
         """Return device information for the entity."""
         return panel_device_info(self.config_entry)
 
+    @override
     async def async_press(self) -> None:
         """Send the command; raise an error if the panel did not carry it out.
 
@@ -212,15 +218,18 @@ class InimScenarioActivationButton(ButtonEntity):
         self._attr_icon = "mdi:play-box"
 
     @property
+    @override
     def suggested_object_id(self) -> str | None:
         """Return a suggested object ID for the entity."""
         return f"scenario_{self._scenario_index_0_based}"
 
     @property
+    @override
     def device_info(self) -> DeviceInfo:
         """Return device information for the entity."""
         return panel_device_info(self.config_entry)
 
+    @override
     async def async_press(self) -> None:
         """Handle the button press to activate the scenario."""
         action_name = f"activate scenario '{self._scenario_name}' (index {self._scenario_index_0_based})"
@@ -247,7 +256,7 @@ class InimScenarioActivationButton(ButtonEntity):
             self.panel,
             self._initial_panel_config,
             self.unique_id,
-            self.name,
+            entity_label(self, self._scenario_name),
             self._scenario_index_0_based,
             action_name,
             is_disarm_scenario=is_disarm,
@@ -255,6 +264,7 @@ class InimScenarioActivationButton(ButtonEntity):
         )
 
     @property
+    @override
     def extra_state_attributes(self) -> dict[str, Any] | None:
         """Return the state attributes."""
         attrs = {
@@ -288,15 +298,18 @@ class InimRereadConfigurationButton(ButtonEntity):
         self._attr_unique_id = f"{config_entry.entry_id}_reread_panel_configuration"
 
     @property
+    @override
     def suggested_object_id(self) -> str | None:
         """Return a suggested object ID for the entity."""
         return "reread_panel_configuration"
 
     @property
+    @override
     def device_info(self) -> DeviceInfo:
         """Return device information for the entity."""
         return panel_device_info(self.config_entry)
 
+    @override
     async def async_press(self) -> None:
         """Read the panel configuration again and reload the entry."""
         await async_reread_panel_configuration(self.hass, self.config_entry)

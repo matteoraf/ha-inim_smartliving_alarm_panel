@@ -426,6 +426,11 @@ def zone_option_flags(config: Mapping[str, Any]) -> dict[int, dict[str, bool]]:
 
 _ARMED = frozenset((ArmMode.AWAY, ArmMode.STAY, ArmMode.INSTANT))
 
+# Text of a scenario record's mode value (values without a meaning included)
+_MODE_TEXT_BY_VALUE: dict[int, str] = {
+    int(mode): text for mode, text in ARM_MODE_TEXT.items()
+}
+
 
 def scenario_actions(config: Mapping[str, Any], number: int) -> dict[str, str]:
     """What a scenario does to each area: "keep", "total", "partial", ...
@@ -433,7 +438,7 @@ def scenario_actions(config: Mapping[str, Any], number: int) -> dict[str, str]:
     Keyed by area number as text; empty if its record is not stored.
     """
     return {
-        str(area): ARM_MODE_TEXT.get(mode, "unknown")
+        str(area): _MODE_TEXT_BY_VALUE.get(mode, "unknown")
         for area, mode in scenario_area_modes(config).get(number, {}).items()
     }
 

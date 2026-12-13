@@ -1,7 +1,7 @@
 """Platform for sensor entities for the Inim Alarm integration."""
 
 import logging
-from typing import Any
+from typing import Any, override
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -33,6 +33,7 @@ from .const import (
     SENSOR_LAST_EVENT_LOG_SUFFIX,
     SYSTEM_MAX_EVENT_LOG_SIZE,
 )
+from .coordinator import InimDataUpdateCoordinator
 from .entity import InimCoordinatorEntity, OncePerData, name_item, panel_device_info
 from .event_log import EventLog
 from .notifications import ENGLISH, async_texts
@@ -46,6 +47,9 @@ from .thermostats import selected_keypads, thermostats_signal
 from .user_code import UserCodeInfo, user_code_info
 
 _LOGGER = logging.getLogger(__name__)
+
+# Commands go through the panel's one connection, which sends them in turn
+PARALLEL_UPDATES = 0
 
 # The active scenario sensor's state when the areas' state matches none
 NO_SCENARIO_MATCHES = "No scenario matches"
@@ -70,7 +74,7 @@ async def async_setup_entry(
 
     all_scenario_names = scenario_names(initial_panel_config)
 
-    sensors_to_add = []
+    sensors_to_add: list[SensorEntity] = []
 
     # Sensor for the name of the single active Inim scenario
     sensors_to_add.append(
@@ -176,7 +180,7 @@ class BaseInimSensorEntity(InimCoordinatorEntity, SensorEntity):
 
     def __init__(
         self,
-        coordinator,
+        coordinator: InimDataUpdateCoordinator,
         config_entry: ConfigEntry,
         panel_display_name: str,
     ) -> None:
@@ -186,6 +190,7 @@ class BaseInimSensorEntity(InimCoordinatorEntity, SensorEntity):
         self._panel_display_name = panel_display_name
 
     @property
+    @override
     def device_info(self) -> DeviceInfo:
         """Return device information for the entity."""
         return panel_device_info(self.config_entry)
@@ -211,11 +216,13 @@ class ActiveInimScenarioNameSensor(BaseInimSensorEntity):
         self._update_state_from_coordinator()
 
     @property
+    @override
     def suggested_object_id(self) -> str | None:
         """Return a suggested object ID for the entity."""
         return "active_scenario"
 
     @callback
+    @override
     def _handle_coordinator_update(self) -> None:
         self._update_state_from_coordinator()
         self.async_write_ha_state()
@@ -269,11 +276,13 @@ class PanelFirmwareSensor(SensorEntity):
         )
 
     @property
+    @override
     def suggested_object_id(self) -> str | None:
         """Return a suggested object ID for the entity."""
         return "firmware_version"
 
     @property
+    @override
     def device_info(self) -> DeviceInfo:
         """Return device information for the entity."""
         return panel_device_info(self.config_entry)
@@ -304,11 +313,13 @@ class PanelSystemTypeSensor(SensorEntity):
         )
 
     @property
+    @override
     def suggested_object_id(self) -> str | None:
         """Return a suggested object ID for the entity."""
         return "system_type"
 
     @property
+    @override
     def device_info(self) -> DeviceInfo:
         """Return device information for the entity."""
         return panel_device_info(self.config_entry)
@@ -341,6 +352,7 @@ class PanelPeripheralsSensor(SensorEntity):
         self._attr_extra_state_attributes = peripherals
 
     @property
+    @override
     def device_info(self) -> DeviceInfo:
         """Return device information for the entity."""
         return panel_device_info(self.config_entry)
@@ -382,6 +394,7 @@ class PanelUserCodeSensor(SensorEntity):
         }
 
     @property
+    @override
     def device_info(self) -> DeviceInfo:
         """Return device information for the entity."""
         return panel_device_info(self.config_entry)
@@ -399,7 +412,7 @@ class InimEventLogSensor(BaseInimSensorEntity):
 
     def __init__(
         self,
-        coordinator,
+        coordinator: InimDataUpdateCoordinator,
         config_entry: ConfigEntry,
         initial_panel_config: dict[str, Any],
         panel_display_name: str,
@@ -430,10 +443,12 @@ class InimEventLogSensor(BaseInimSensorEntity):
         self._update_state_from_coordinator()
 
     @property
+    @override
     def suggested_object_id(self) -> str | None:
         """Return a suggested object ID for the entity."""
         return SENSOR_LAST_EVENT_LOG_SUFFIX
 
+    @override
     async def async_added_to_hass(self) -> None:
         """Load the event texts, then show the events read so far."""
         self._events = await self._async_event_log()
@@ -456,6 +471,7 @@ class InimEventLogSensor(BaseInimSensorEntity):
         )
 
     @property
+    @override
     def available(self) -> bool:
         """Return True if the entity is available.
         For the event log, we consider it available as long as the coordinator exists,
@@ -465,6 +481,7 @@ class InimEventLogSensor(BaseInimSensorEntity):
         return self.coordinator is not None  # Or simply True after first init
 
     @callback
+    @override
     def _handle_coordinator_update(self) -> None:
         """Handle updated data from the coordinator."""
         self._update_state_from_coordinator()
@@ -547,11 +564,13 @@ class PanelSupplyVoltageSensor(InimCoordinatorEntity, SensorEntity):
         return status.faults.supply_voltage
 
     @property
+    @override
     def available(self) -> bool:
         """Available while the faults register is read."""
         return super().available and self._value() is not None
 
     @property
+    @override
     def native_value(self) -> float | None:
         """Volts."""
         return self._value()
@@ -580,16 +599,19 @@ class KeypadTemperatureSensor(InimCoordinatorEntity, SensorEntity):
         name_item(self, "keypad_temperature", "Keypad", keypad, label)
 
     @property
+    @override
     def suggested_object_id(self) -> str | None:
         """Keypad N temperature: the ID does not depend on the keypad's name."""
         return f"keypad_{self._keypad}_temperature"
 
     @property
+    @override
     def available(self) -> bool:
         """Available once the keypad's thermostat has been read."""
         return super().available and self.thermostat(self._keypad) is not None
 
     @property
+    @override
     def native_value(self) -> float | None:
         """Degrees Celsius; unknown when the keypad did not answer."""
         state = self.thermostat(self._keypad)

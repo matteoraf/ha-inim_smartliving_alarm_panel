@@ -11,7 +11,7 @@ check of that keypad, so whether it heats or cools follows a little later.
 """
 
 import logging
-from typing import Any
+from typing import Any, override
 
 from homeassistant.components.climate import (
     ATTR_HVAC_MODE,
@@ -44,6 +44,9 @@ from .stored_config import keypad_names
 from .thermostats import selected_keypads, thermostats_signal
 
 _LOGGER = logging.getLogger(__name__)
+
+# Commands go through the panel's one connection, which sends them in turn
+PARALLEL_UPDATES = 0
 
 TARGET_STEP = 0.5  # degrees; the panel itself keeps tenths
 
@@ -101,6 +104,7 @@ class _LastMode(ExtraStoredData):
     def __init__(self, mode: ThermostatMode) -> None:
         self.mode = mode
 
+    @override
     def as_dict(self) -> dict[str, Any]:
         return {"last_mode": int(self.mode)}
 
@@ -142,10 +146,12 @@ class InimThermostat(InimCoordinatorEntity, ClimateEntity, RestoreEntity):
         self._last_mode = ThermostatMode.MANUAL
 
     @property
+    @override
     def suggested_object_id(self) -> str | None:
         """Thermostat N: the ID does not depend on the keypad's name."""
         return f"thermostat_{self._keypad}"
 
+    @override
     async def async_added_to_hass(self) -> None:
         """Restore the last regulation mode the thermostat was on in."""
         await super().async_added_to_hass()
@@ -156,11 +162,13 @@ class InimThermostat(InimCoordinatorEntity, ClimateEntity, RestoreEntity):
         self._note_mode()
 
     @property
+    @override
     def extra_restore_state_data(self) -> _LastMode:
         """The last regulation mode the thermostat was on in."""
         return _LastMode(self._last_mode)
 
     @callback
+    @override
     def _handle_coordinator_update(self) -> None:
         self._note_mode()
         super()._handle_coordinator_update()
@@ -175,11 +183,13 @@ class InimThermostat(InimCoordinatorEntity, ClimateEntity, RestoreEntity):
         return self.thermostat(self._keypad)
 
     @property
+    @override
     def available(self) -> bool:
         """Available once the thermostat has been read."""
         return super().available and self._state is not None
 
     @property
+    @override
     def hvac_mode(self) -> HVACMode | None:
         """Off, or heat (winter, and antifreeze) or cool (summer)."""
         state = self._state
@@ -194,6 +204,7 @@ class InimThermostat(InimCoordinatorEntity, ClimateEntity, RestoreEntity):
         return HVACMode.HEAT if state.head.season is Season.WINTER else HVACMode.COOL
 
     @property
+    @override
     def hvac_action(self) -> HVACAction | None:
         """Heating or cooling while the panel's thermostat is on; None where
         the panel does not tell (firmware 5.1)."""
@@ -210,10 +221,13 @@ class InimThermostat(InimCoordinatorEntity, ClimateEntity, RestoreEntity):
         return HVACAction.HEATING if mode is HVACMode.HEAT else HVACAction.COOLING
 
     @property
+    @override
     def preset_mode(self) -> str | None:
         """The regulation mode; none when off."""
         state = self._state
-        return None if state is None else PRESETS.get(state.head.mode)
+        if state is None or state.head.mode is None:
+            return None
+        return PRESETS.get(state.head.mode)
 
     @property
     def native_target_temperature(self) -> float | None:
@@ -262,6 +276,7 @@ class InimThermostat(InimCoordinatorEntity, ClimateEntity, RestoreEntity):
             return self._last_mode
         return None
 
+    @override
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         """Off; or heat or cool: the season, and from off or antifreeze also
         the last mode the thermostat was on in.
@@ -279,19 +294,23 @@ class InimThermostat(InimCoordinatorEntity, ClimateEntity, RestoreEntity):
             mode=self._turned_on_mode(),
         )
 
+    @override
     async def async_turn_on(self) -> None:
         """Back to the last mode the thermostat was on in, if it is off."""
         if self._mode() is ThermostatMode.OFF:
             await self._async_write(mode=self._last_mode)
 
+    @override
     async def async_turn_off(self) -> None:
         """Regulation mode off."""
         await self._async_write(mode=ThermostatMode.OFF)
 
+    @override
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         """The regulation mode (it turns the thermostat on if off)."""
         await self._async_write(mode=_MODE_OF_PRESET[preset_mode])
 
+    @override
     async def async_set_temperature(self, **kwargs: Any) -> None:
         """The manual setpoint.
 

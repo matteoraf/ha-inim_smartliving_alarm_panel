@@ -16,7 +16,9 @@ address of its reply. No Home Assistant imports.
 import asyncio
 from collections.abc import Callable
 from dataclasses import dataclass
+import functools
 import logging
+from typing import override
 
 from .protocol.smartlan import (
     BOARD_SMARTLAN_G,
@@ -94,6 +96,7 @@ class _Collector(asyncio.DatagramProtocol):
         self._parse = parse
         self._found = found
 
+    @override
     def datagram_received(self, data: bytes, addr: tuple[str, int]) -> None:
         board = self._parse(data, addr[0])
         if board is None:
@@ -126,7 +129,7 @@ async def discover(
         ):
             try:
                 transport, _ = await loop.create_datagram_endpoint(
-                    lambda parse=parse: _Collector(parse, found),
+                    functools.partial(_Collector, parse, found),
                     local_addr=("0.0.0.0", reply_port),
                     allow_broadcast=True,
                 )
@@ -151,6 +154,7 @@ class _OneReply(asyncio.DatagramProtocol):
         self._host = host
         self._reply = reply
 
+    @override
     def datagram_received(self, data: bytes, addr: tuple[str, int]) -> None:
         if addr[0] == self._host and not self._reply.done():
             self._reply.set_result(data)

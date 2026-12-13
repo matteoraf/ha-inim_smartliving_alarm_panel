@@ -26,14 +26,14 @@ replies that may hold PINs are not logged.
 
 import asyncio
 from collections import Counter, deque
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 import contextlib
 from enum import IntEnum
 import heapq
 import itertools
 import logging
 import time
-from typing import Any, ClassVar
+from typing import Any, ClassVar, TypedDict
 
 from ..protocol import registers as reg
 from ..protocol.commands import Command, CommandResult, decode_result
@@ -412,7 +412,11 @@ class Session:
         return decoded
 
     async def _read_parts(
-        self, address: int, length: int, build, sensitive: bool
+        self,
+        address: int,
+        length: int,
+        build: Callable[[int, int, Dialect], bytes],
+        sensitive: bool,
     ) -> bytes:
         dialect = self._transport.dialect
         data = b""
@@ -423,6 +427,17 @@ class Session:
                 sensitive=sensitive,
             )
         return data
+
+
+class TransportOptions(TypedDict, total=False):
+    """Options of PanelTransport: timeouts, connection attempts, pauses."""
+
+    connect_timeout: float
+    connect_attempts: int
+    reply_timeout: float
+    read_reply_timeout: float
+    reconnect_pause: float
+    idle_reconnect: float
 
 
 class PanelTransport:

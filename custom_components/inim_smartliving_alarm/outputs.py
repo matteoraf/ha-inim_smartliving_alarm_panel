@@ -7,7 +7,7 @@ dimmers on every poll and after each dimmer command.
 """
 
 import logging
-from typing import Any
+from typing import Any, override
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import callback
@@ -83,6 +83,8 @@ class InimOutputEntity(InimCoordinatorEntity):
         terminals, fixed = image
         if self._item.fixed is not None:
             return fixed[self._item.fixed - 1]
+        if self._item.terminal is None:  # an output is a terminal or O1-O3
+            return None
         return terminals[self._item.terminal]
 
     @property
@@ -93,6 +95,7 @@ class InimOutputEntity(InimCoordinatorEntity):
         return self._image_state()
 
     @callback
+    @override
     def _handle_coordinator_update(self) -> None:
         self._optimistic = None  # the poll shows the panel's state again
         super()._handle_coordinator_update()

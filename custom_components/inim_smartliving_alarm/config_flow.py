@@ -4,12 +4,12 @@ from collections.abc import Mapping
 import contextlib
 from dataclasses import dataclass
 import logging
-from typing import Any
+from typing import Any, override
 
 from homeassistant import config_entries
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import ConfigEntryState, ConfigFlowResult
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.data_entry_flow import FlowResult, section
+from homeassistant.data_entry_flow import section
 import homeassistant.helpers.config_validation as cv
 from homeassistant.helpers.selector import (
     NumberSelector,
@@ -383,8 +383,8 @@ def _board_label(board: DiscoveredBoard) -> str:
     """How a found board is listed: address, type and what it told."""
     address = board.host if board.port is None else f"{board.host}:{board.port}"
     if board.board == BOARD_SMARTLAN_SI:
-        details = f"SmartLAN/SI, MAC {board.mac}" if board.mac else "SmartLAN/SI"
-        return f"{address} - {details}"
+        si_details = f"SmartLAN/SI, MAC {board.mac}" if board.mac else "SmartLAN/SI"
+        return f"{address} - {si_details}"
     details = ["SmartLAN/G"]
     if board.model:
         details.append(f"SmartLiving {board.model.lstrip('0')}")
@@ -406,9 +406,10 @@ class InimAlarmConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._flow_data: dict[str, Any] = {}
         self._discovered: dict[str, DiscoveredBoard] = {}
 
+    @override
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Search the network, or choose the board type."""
         return self.async_show_menu(
             step_id="user",
@@ -417,7 +418,7 @@ class InimAlarmConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_discover(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Search the local network for boards, then pick one of them.
 
         Only boards on Home Assistant's own subnet answer.
@@ -464,7 +465,7 @@ class InimAlarmConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_discover_none(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """No new board answered: search again, or enter the board by hand."""
         return self.async_show_menu(
             step_id="discover_none",
@@ -473,19 +474,19 @@ class InimAlarmConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_smartlan_si(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Connection details for a SmartLAN/SI board."""
         return await self._async_step_connection(BOARD_SMARTLAN_SI, user_input)
 
     async def async_step_smartlan_g(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Connection details for a SmartLAN/G board."""
         return await self._async_step_connection(BOARD_SMARTLAN_G, user_input)
 
     async def _async_step_connection(
         self, board: str, user_input: dict[str, Any] | None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Check the panel with the details entered, then ask for the options."""
         errors: dict[str, str] = {}
 
@@ -535,7 +536,7 @@ class InimAlarmConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_items(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Choose the areas, zones and scenarios to import.
 
         Proposed: what the panel shows in use (see suggested_selection).
@@ -566,7 +567,7 @@ class InimAlarmConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_initial_options(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle the last step: events and scenario mappings."""
         errors: dict[str, str] = {}
         step1_data = self._flow_data["user_input_step1"]
@@ -619,7 +620,7 @@ class InimAlarmConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             )
 
         # Schema for this step
-        initial_options_schema_dict = {
+        initial_options_schema_dict: dict[vol.Marker, Any] = {
             vol.Optional(CONF_EVENT_LOG_SIZE, default=DEFAULT_EVENT_LOG_SIZE): vol.All(
                 vol.Coerce(int), vol.Range(min=1, max=SYSTEM_MAX_EVENT_LOG_SIZE)
             ),
@@ -663,7 +664,7 @@ class InimAlarmConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Change the connection details of an existing entry.
 
         The panel is contacted with the new details and its configuration is
@@ -735,7 +736,9 @@ class InimAlarmConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             description_placeholders={"panel_name": entry.title},
         )
 
-    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> FlowResult:
+    async def async_step_reauth(
+        self, entry_data: Mapping[str, Any]
+    ) -> ConfigFlowResult:
         """The stored secrets no longer work: ask for the current ones.
 
         The PIN when the panel no longer accepts it; the SmartLAN/G board's
@@ -752,7 +755,7 @@ class InimAlarmConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_reauth_pin(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Ask for the PIN of a user code of the panel."""
         entry = self._get_reauth_entry()
         errors: dict[str, str] = {}
@@ -771,7 +774,7 @@ class InimAlarmConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_reauth_board(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Ask for the SmartLAN/G board's user name and password (and the
         PIN, which may be left empty to keep the stored one)."""
         entry = self._get_reauth_entry()
@@ -871,6 +874,7 @@ class InimAlarmConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     @staticmethod
     @callback
+    @override
     def async_get_options_flow(
         config_entry: config_entries.ConfigEntry,
     ) -> config_entries.OptionsFlow:
@@ -890,7 +894,7 @@ class InimAlarmOptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Choose what to change."""
         return self.async_show_menu(
             step_id="init",
@@ -899,7 +903,7 @@ class InimAlarmOptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_polling(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """How often each polling group is read, and (SmartLAN/SI) slow
         polling mode.
 
@@ -951,7 +955,7 @@ class InimAlarmOptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_area_switches(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """The mode each imported area's switch arms in.
 
         One select per area, named by its number and label; "Use the
@@ -1002,7 +1006,7 @@ class InimAlarmOptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_items(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Change the areas, zones and scenarios to import.
 
         A scenario mapped to an alarm panel mode cannot be left out: the
@@ -1045,7 +1049,7 @@ class InimAlarmOptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_general(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Manage the general options, including the PIN.
 
         An empty PIN field keeps the current PIN. A new one is checked with
@@ -1213,7 +1217,7 @@ class InimAlarmOptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_restricted(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Restricted users: who needs the code, when, and the code.
 
         Only active, non-system, non-admin users can be picked (an admin

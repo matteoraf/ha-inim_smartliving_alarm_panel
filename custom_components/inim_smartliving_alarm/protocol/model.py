@@ -1,6 +1,7 @@
 """Panel identification and the sizes and addresses of each model."""
 
 from dataclasses import dataclass, replace
+from typing import TypedDict
 
 from .errors import ProtocolError, UnsupportedPanelError, UnsupportedReason
 from .event_codes import FW51_EVENT_CODES
@@ -317,10 +318,23 @@ _FW6_MODELS = {
     "10100": SMARTLIVING_10100_FW6,
 }
 
+
 # Firmware 5.1x: the same counts and record formats as firmware 6, other
 # addresses; no video sensors, so the setup block is 2 bytes shorter; the
 # 1050 keeps its labels in bank 0 and 500 events; other event numbering
-_FW51 = {
+class _ProfileChanges(TypedDict):
+    """Fields of a firmware 5.1 profile that differ from the firmware 6 one."""
+
+    peripherals_length: int
+    general_options_address: int
+    event_codes: tuple[int | None, ...] | None
+    output_detail: bool
+    extra_output_options: int | None
+    keypad_status: bool
+    experimental: bool
+
+
+_FW51: _ProfileChanges = {
     "peripherals_length": 20,
     "general_options_address": 0x00015,
     "event_codes": FW51_EVENT_CODES,

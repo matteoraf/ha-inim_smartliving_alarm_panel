@@ -173,6 +173,7 @@ def async_register_services(hass: HomeAssistant) -> None:
         entry = _loaded_entry(
             hass, call.data[ATTR_CONFIG_ENTRY_ID], "entry_not_loaded_command"
         )
+        modes: dict[int, ArmMode]
         if ATTR_AREA_MODES in call.data:
             modes = {
                 area: ARM_AREA_MODES[text]

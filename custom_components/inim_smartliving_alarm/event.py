@@ -8,7 +8,7 @@ cleared, are only listed by the event log sensor.
 
 from datetime import timedelta
 import logging
-from typing import Any
+from typing import Any, override
 
 from homeassistant.components.event import EventEntity
 from homeassistant.config_entries import ConfigEntry
@@ -68,6 +68,9 @@ class InimPanelEventEntity(InimCoordinatorEntity, EventEntity):
         self._polls = OncePerData()
         self._events: EventLog | None = None
 
+    # Final in newer Home Assistant versions, which space the events
+    # themselves; kept for the older versions the integration supports
+    @override  # type: ignore[misc]
     def _trigger_event(
         self, event_type: str, event_attributes: dict[str, Any] | None = None
     ) -> None:
@@ -85,6 +88,7 @@ class InimPanelEventEntity(InimCoordinatorEntity, EventEntity):
             setattr(self, _LAST_EVENT, max(told, last + timedelta(milliseconds=1)))
 
     @property
+    @override
     def available(self) -> bool:
         """Always: the entity shows the last event told, a past fact, and is
         told a new one only when the panel logs it. Going unavailable while
@@ -93,10 +97,12 @@ class InimPanelEventEntity(InimCoordinatorEntity, EventEntity):
         return True
 
     @property
+    @override
     def suggested_object_id(self) -> str | None:
         """events_alarms and so on: the ID does not depend on the language."""
         return f"events_{self._group.value}"
 
+    @override
     async def async_added_to_hass(self) -> None:
         """Load the names and texts, then take the data read meanwhile.
 
@@ -114,6 +120,7 @@ class InimPanelEventEntity(InimCoordinatorEntity, EventEntity):
         self._tell_new_events()
 
     @callback
+    @override
     def _handle_coordinator_update(self) -> None:
         """Tell this group's new events, then show the entity."""
         self._tell_new_events()

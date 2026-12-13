@@ -1,5 +1,6 @@
 """Reading the panel configuration and storing it in the config entry."""
 
+from collections.abc import Mapping
 import logging
 from typing import Any
 
@@ -156,7 +157,7 @@ async def async_store_panel_configuration(
     """
     panel: SmartLivingPanel = hass.data[DOMAIN][entry.entry_id][DATA_PANEL]
     panel_config = await async_fetch_panel_configuration(hass, panel)
-    options = entry.options
+    options: Mapping[str, Any] = entry.options
     if (thermostats := await _new_thermostats(hass, entry, panel_config)) is not None:
         options = {**options, CONF_THERMOSTATS: thermostats}
     _LOGGER.info("Panel configuration re-read for %s, reloading", entry.title)

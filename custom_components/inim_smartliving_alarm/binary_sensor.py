@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 import logging
-from typing import Any
+from typing import Any, override
 
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
@@ -29,6 +29,7 @@ from .const import (
     ZONE_STATE_ALARMED,
     ZONE_TAMPER_STATES,
 )
+from .coordinator import InimDataUpdateCoordinator
 from .entity import InimCoordinatorEntity, name_item, panel_device_info
 from .protocol.config import (
     Balancing,
@@ -50,6 +51,9 @@ from .stored_config import (
 
 _LOGGER = logging.getLogger(__name__)
 
+# Commands go through the panel's one connection, which sends them in turn
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -68,7 +72,7 @@ async def async_setup_entry(
     # Get user-defined panel name
     panel_display_name = entry.data.get(CONF_PANEL_NAME, DEFAULT_PANEL_NAME)
 
-    binary_sensors_to_add = []
+    binary_sensors_to_add: list[BinarySensorEntity] = []
     # The zone and terminal records, decoded from the stored configuration
     records = zone_records(initial_panel_config)
     terminals = terminal_records(initial_panel_config)
@@ -175,9 +179,11 @@ async def async_setup_entry(
 class BaseInimBinarySensor(InimCoordinatorEntity, BinarySensorEntity):
     """Base class for Inim binary sensors linked to the main panel device."""
 
+    _zone_id_1_based: int  # set by the zone sensors, which use the zone helpers
+
     def __init__(
         self,
-        coordinator,
+        coordinator: InimDataUpdateCoordinator,
         config_entry: ConfigEntry,
         panel_display_name: str,
     ) -> None:
@@ -187,6 +193,7 @@ class BaseInimBinarySensor(InimCoordinatorEntity, BinarySensorEntity):
         self._panel_display_name = panel_display_name
 
     @property
+    @override
     def device_info(self) -> DeviceInfo:
         """Return device information for the entity."""
         return panel_device_info(self.config_entry)
@@ -203,7 +210,7 @@ _KIND_CLASSES = {
     SensorKind.SHOCK: BinarySensorDeviceClass.VIBRATION,
     SensorKind.ROLLER_BLIND: BinarySensorDeviceClass.OPENING,
 }
-_BALANCING_CLASSES = {
+_BALANCING_CLASSES: dict[Balancing | int, BinarySensorDeviceClass] = {
     Balancing.NORMALLY_OPEN: BinarySensorDeviceClass.OPENING,
     Balancing.NORMALLY_CLOSED: BinarySensorDeviceClass.OPENING,
     Balancing.SINGLE_EOL: BinarySensorDeviceClass.OPENING,
@@ -272,11 +279,13 @@ class InimZoneBinarySensor(BaseInimBinarySensor):
         self._update_state_from_coordinator()  # Initial state and attributes
 
     @property
+    @override
     def suggested_object_id(self) -> str | None:
         """Return a suggested object ID for the entity."""
         return f"zone_{self._zone_id_1_based}"
 
     @callback
+    @override
     def _handle_coordinator_update(self) -> None:
         self._update_state_from_coordinator()
         self.async_write_ha_state()
@@ -302,6 +311,7 @@ class InimZoneBinarySensor(BaseInimBinarySensor):
         return attrs
 
     @property
+    @override
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return the state attributes."""
         return self._attr_extra_state_attributes
@@ -334,11 +344,13 @@ class InimZoneTriggeredBinarySensor(BaseInimBinarySensor):
         self._update_state_from_coordinator()
 
     @property
+    @override
     def suggested_object_id(self) -> str | None:
         """Return a suggested object ID for the entity."""
         return f"zone_{self._zone_id_1_based}_triggered"
 
     @callback
+    @override
     def _handle_coordinator_update(self) -> None:
         self._update_state_from_coordinator()
         self.async_write_ha_state()
@@ -347,6 +359,7 @@ class InimZoneTriggeredBinarySensor(BaseInimBinarySensor):
         self._attr_is_on = bool(self.zone_alarm_memory(self._zone_id_1_based))
 
     @property
+    @override
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return the state attributes, with the terminal's tamper memory."""
         return {
@@ -380,11 +393,13 @@ class InimZoneTamperBinarySensor(BaseInimBinarySensor):
         self._update_state_from_coordinator()
 
     @property
+    @override
     def suggested_object_id(self) -> str | None:
         """Return a suggested object ID for the entity."""
         return f"zone_{self._zone_id_1_based}_tamper"
 
     @callback
+    @override
     def _handle_coordinator_update(self) -> None:
         self._update_state_from_coordinator()
         self.async_write_ha_state()
@@ -393,6 +408,7 @@ class InimZoneTamperBinarySensor(BaseInimBinarySensor):
         self._attr_is_on = self._zone_status_text() in ZONE_TAMPER_STATES
 
     @property
+    @override
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return the state attributes."""
         return {
@@ -430,11 +446,13 @@ class InimAreaBinarySensor(BaseInimBinarySensor):
         self._update_state_from_coordinator()
 
     @property
+    @override
     def suggested_object_id(self) -> str | None:
         """Return a suggested object ID for the entity."""
         return f"area_{self._area_id_1_based}_{self._object_id_suffix}"
 
     @callback
+    @override
     def _handle_coordinator_update(self) -> None:
         self._update_state_from_coordinator()
         self.async_write_ha_state()
@@ -447,6 +465,7 @@ class InimAreaBinarySensor(BaseInimBinarySensor):
         self._attr_is_on = self._area_id_1_based in self._areas(self._status_key)
 
     @property
+    @override
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return the state attributes."""
         return {"area_id": self._area_id_1_based, "area_name": self._area_name}
@@ -465,6 +484,7 @@ class InimAreaAlarmMemoryBinarySensor(InimAreaBinarySensor):
     _object_id_suffix = "triggered"
 
     @property
+    @override
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return the state attributes, with the area's tamper memory."""
         return {
@@ -524,11 +544,13 @@ class InimSpecificScenarioActiveBinarySensor(BaseInimBinarySensor):
         self._update_state_from_coordinator()
 
     @property
+    @override
     def suggested_object_id(self) -> str | None:
         """Return a suggested object ID for the entity."""
         return f"scenario_{self._scenario_index_0_based}_active"
 
     @callback
+    @override
     def _handle_coordinator_update(self) -> None:
         self._update_state_from_coordinator()
         self.async_write_ha_state()
@@ -541,6 +563,7 @@ class InimSpecificScenarioActiveBinarySensor(BaseInimBinarySensor):
         )
 
     @property
+    @override
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return the state attributes."""
         return {
@@ -578,11 +601,13 @@ class InimProgrammingModeBinarySensor(BaseInimBinarySensor):
         return status.panel_state.programming
 
     @property
+    @override
     def available(self) -> bool:
         """Available while the state flags are read."""
         return super().available and self._value() is not None
 
     @property
+    @override
     def is_on(self) -> bool | None:
         """Whether the panel is in programming mode."""
         return self._value()
@@ -618,11 +643,13 @@ class _FaultsRegisterBinarySensor(BaseInimBinarySensor):
         raise NotImplementedError
 
     @property
+    @override
     def available(self) -> bool:
         """Available while the faults register is read."""
         return super().available and self._value() is not None
 
     @property
+    @override
     def is_on(self) -> bool | None:
         """The value as last read."""
         return self._value()
@@ -656,11 +683,13 @@ class InimAnyFaultBinarySensor(_FaultsRegisterBinarySensor):
             return None
         return [fault.value for fault in FAULT_SENSORS if fault in active]
 
+    @override
     def _value(self) -> bool | None:
         faults = self._faults()
         return None if faults is None else bool(faults)
 
     @property
+    @override
     def extra_state_attributes(self) -> dict[str, Any]:
         """The active faults, by key."""
         return {"faults": self._faults() or []}
@@ -685,6 +714,7 @@ class InimFaultBinarySensor(_FaultsRegisterBinarySensor):
         self._attr_translation_key = fault.value
         self._attr_unique_id = f"{config_entry.entry_id}_fault_{fault.value}"
 
+    @override
     def _value(self) -> bool | None:
         active = self._active_faults()
         return None if active is None else self._fault in active
@@ -737,6 +767,7 @@ class InimPanelFlagBinarySensor(_FaultsRegisterBinarySensor):
         if flag.icon is not None:
             self._attr_icon = flag.icon
 
+    @override
     def _value(self) -> bool | None:
         status = self.status
         if status is None or status.panel_state is None:
@@ -770,6 +801,7 @@ class InimRefusesNotReadyBinarySensor(BaseInimBinarySensor):
         self._refuses = refuses
 
     @property
+    @override
     def is_on(self) -> bool | None:
         """Whether the panel refuses arming with zones not ready."""
         return self._refuses

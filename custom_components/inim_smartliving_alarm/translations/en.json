@@ -372,6 +372,21 @@
       "cannot_connect_in_use": {
         "message": "Failed to connect to the panel at {host}:{port}: the board can't be reached or is in use by another app. The panel configuration was not changed."
       },
+      "update_cannot_connect": {
+        "message": "Cannot connect to the Inim panel at {address}: the board can't be reached"
+      },
+      "update_cannot_connect_in_use": {
+        "message": "Cannot connect to the Inim panel at {address}: the board can't be reached or is in use by another app"
+      },
+      "update_failed": {
+        "message": "Failed to connect to Inim panel at {address} for live update"
+      },
+      "update_error": {
+        "message": "Error communicating with API for {address}: {error}"
+      },
+      "board_auth_failed": {
+        "message": "The board at {address} did not accept the user name and password"
+      },
       "invalid_panel_configuration": {
         "message": "The panel returned an incomplete or invalid configuration ({error}). The panel configuration was not changed."
       },

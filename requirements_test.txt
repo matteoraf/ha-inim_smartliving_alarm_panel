@@ -5,3 +5,5 @@
 # so code must stay compatible with Python 3.13 (ruff target-version = py313).
 pytest-homeassistant-custom-component==0.13.375
 ruff==0.17.5
+# The version Home Assistant 2026.10 checks its own code with
+mypy==2.3.1

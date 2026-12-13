@@ -430,7 +430,8 @@ class _Page:
     def output_ref(self, ref: OutputRef | None) -> dict[str, Any] | None:
         if ref is None:
             return None
-        if ref.kind is OutputRefKind.SIREN:
+        # Only a siren has no number
+        if ref.kind is OutputRefKind.SIREN or ref.number is None:
             return {"kind": ref.kind.value, "number": None, "label": ""}
         return {
             "kind": ref.kind.value,

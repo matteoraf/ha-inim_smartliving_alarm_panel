@@ -5,7 +5,7 @@ Areas, zone bypass, outputs, and the panel's slow polling mode.
 
 from datetime import datetime
 import logging
-from typing import Any
+from typing import Any, override
 
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
@@ -52,6 +52,9 @@ from .stored_config import (
 
 _LOGGER = logging.getLogger(__name__)
 
+# Commands go through the panel's one connection, which sends them in turn
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -69,7 +72,7 @@ async def async_setup_entry(
     initial_panel_config = entry.data.get(DATA_INITIAL_PANEL_CONFIG, {})
     panel_display_name = entry.data.get(CONF_PANEL_NAME, DEFAULT_PANEL_NAME)
 
-    switches_to_add = []
+    switches_to_add: list[SwitchEntity] = []
 
     # --- Area switches: every selected area of the model ---
     areas = selected(entry.options, initial_panel_config, CONF_AREAS)
@@ -173,16 +176,19 @@ class InimAreaSwitch(InimCoordinatorEntity, SwitchEntity):
         self._update_state_from_coordinator()
 
     @property
+    @override
     def suggested_object_id(self) -> str | None:
         """Return a suggested object ID for the entity."""
         return f"area_{self._area_id_1_based}"
 
     @property
+    @override
     def device_info(self) -> DeviceInfo:
         """Return device information for the entity."""
         return panel_device_info(self.config_entry)
 
     @callback
+    @override
     def _handle_coordinator_update(self) -> None:
         self._update_state_from_coordinator()
         self.async_write_ha_state()
@@ -195,10 +201,12 @@ class InimAreaSwitch(InimCoordinatorEntity, SwitchEntity):
         )
 
     @property
-    def is_on(self) -> bool:
+    @override
+    def is_on(self) -> bool | None:
         """Area State."""
         return self._attr_is_on
 
+    @override
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the switch on (arm the area in the configured mode)."""
         _LOGGER.info("Arming Area %s (%s)", self._area_id_1_based, self._area_name)
@@ -228,6 +236,7 @@ class InimAreaSwitch(InimCoordinatorEntity, SwitchEntity):
         await self.coordinator.async_request_refresh()
         _LOGGER.info("ARM command for Area %s acknowledged", self._area_id_1_based)
 
+    @override
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn the switch off (disarm the area)."""
         _LOGGER.info("Disarming Area %s (%s)", self._area_id_1_based, self._area_name)
@@ -255,6 +264,7 @@ class InimAreaSwitch(InimCoordinatorEntity, SwitchEntity):
         )
 
     @property
+    @override
     def extra_state_attributes(self) -> dict[str, Any]:
         """Additional Attributes."""
         attrs = {"area_id": self._area_id_1_based, "area_name": self._area_name}
@@ -295,16 +305,19 @@ class InimZoneEnabledSwitch(InimCoordinatorEntity, SwitchEntity):
         self._update_state_from_coordinator()
 
     @property
+    @override
     def suggested_object_id(self) -> str | None:
         """Return a suggested object ID for the entity."""
         return f"zone_{self._zone_id_1_based}"
 
     @property
+    @override
     def device_info(self) -> DeviceInfo:
         """Return device information for the entity."""
         return panel_device_info(self.config_entry)
 
     @callback
+    @override
     def _handle_coordinator_update(self) -> None:
         self._update_state_from_coordinator()
         self.async_write_ha_state()
@@ -317,10 +330,12 @@ class InimZoneEnabledSwitch(InimCoordinatorEntity, SwitchEntity):
         )
 
     @property
-    def is_on(self) -> bool:
+    @override
+    def is_on(self) -> bool | None:
         """Return true if the zone is enabled (not excluded)."""
         return self._attr_is_on
 
+    @override
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the switch on (enable the zone)."""
         _LOGGER.info(
@@ -339,6 +354,7 @@ class InimZoneEnabledSwitch(InimCoordinatorEntity, SwitchEntity):
         )
         await self.coordinator.async_request_refresh()
 
+    @override
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn the switch off (exclude/bypass the zone)."""
         _LOGGER.info(
@@ -375,6 +391,7 @@ class InimZoneEnabledSwitch(InimCoordinatorEntity, SwitchEntity):
         )
 
     @property
+    @override
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return additional state attributes."""
         return {
@@ -391,10 +408,12 @@ class InimOutputSwitch(InimOutputEntity, SwitchEntity):
     shows it off.
     """
 
+    @override
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Switch the output on."""
         await self._async_switch(1)
 
+    @override
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Switch the output off."""
         await self._async_switch(0)
@@ -420,31 +439,37 @@ class InimSlowPollingSwitch(InimCoordinatorEntity, SwitchEntity, RestoreEntity):
         self._attr_unique_id = f"{config_entry.entry_id}_slow_polling"
 
     @property
+    @override
     def suggested_object_id(self) -> str | None:
         """Return a suggested object ID for the entity."""
         return "slow_polling_mode"
 
     @property
+    @override
     def device_info(self) -> DeviceInfo:
         """Return device information for the entity."""
         return panel_device_info(self.config_entry)
 
     @property
+    @override
     def available(self) -> bool:
         """Always: it can be turned off while the panel does not answer."""
         return True
 
     @property
+    @override
     def is_on(self) -> bool:
         """Whether slow polling mode is on."""
         return self.coordinator.slow_polling
 
     @property
+    @override
     def extra_state_attributes(self) -> dict[str, Any]:
         """When the mode turns itself off (None: when turned off)."""
         until = self.coordinator.slow_polling_until
         return {"until": until.isoformat() if until is not None else None}
 
+    @override
     async def async_added_to_hass(self) -> None:
         """Turn the mode on again if it was on and its time has not passed."""
         await super().async_added_to_hass()
@@ -458,10 +483,12 @@ class InimSlowPollingSwitch(InimCoordinatorEntity, SwitchEntity, RestoreEntity):
                 return
         await self.coordinator.async_restore_slow_polling(until)
 
+    @override
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn slow polling mode on."""
         await self.coordinator.async_set_slow_polling(True)
 
+    @override
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn slow polling mode off."""
         await self.coordinator.async_set_slow_polling(False)

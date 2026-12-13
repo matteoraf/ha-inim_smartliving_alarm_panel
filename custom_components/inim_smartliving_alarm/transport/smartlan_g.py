@@ -20,13 +20,14 @@ are never logged.
 
 import asyncio
 import hashlib
+from typing import Unpack, override
 
 from cryptography.hazmat.primitives import padding
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 from ..protocol.errors import DecryptionError
 from ..protocol.frames import SMARTLAN_G
-from .base import PanelTransport
+from .base import PanelTransport, TransportOptions
 
 BLOCK_SIZE = 16
 
@@ -59,18 +60,20 @@ class SmartLanGTransport(PanelTransport):
         *,
         username: str,
         password: str,
-        **options: float,
+        **options: Unpack[TransportOptions],
     ) -> None:
         """Set up the transport; options are those of PanelTransport."""
         super().__init__(host, port, **options)
         self._cipher = smartlan_g_cipher(username, password)
 
+    @override
     def _encode(self, data: bytes) -> bytes:
         padder = padding.PKCS7(BLOCK_SIZE * 8).padder()
         encryptor = self._cipher.encryptor()
         plain = padder.update(data) + padder.finalize()
         return encryptor.update(plain) + encryptor.finalize()
 
+    @override
     async def _read_reply(self, reader: asyncio.StreamReader, length: int) -> bytes:
         # readexactly() waits for every part of a reply sent in pieces
         encrypted = await reader.readexactly(encrypted_length(length))

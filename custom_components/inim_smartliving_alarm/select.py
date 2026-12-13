@@ -1,7 +1,7 @@
 """Arming mode of each area as a select entity."""
 
 import logging
-from typing import Any
+from typing import Any, override
 
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
@@ -41,6 +41,9 @@ from .stored_config import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+# Commands go through the panel's one connection, which sends them in turn
+PARALLEL_UPDATES = 0
 
 # Options of the select, and the command each one sends
 OPTION_DISARMED = "disarmed"
@@ -123,11 +126,13 @@ class InimAreaModeSelect(InimCoordinatorEntity, SelectEntity):
         self._update_from_coordinator()
 
     @property
+    @override
     def suggested_object_id(self) -> str | None:
         """The end of the entity ID: area_N_arming_mode."""
         return f"area_{self._area}_arming_mode"
 
     @callback
+    @override
     def _handle_coordinator_update(self) -> None:
         self._update_from_coordinator()
         self.async_write_ha_state()
@@ -140,10 +145,12 @@ class InimAreaModeSelect(InimCoordinatorEntity, SelectEntity):
         )
 
     @property
+    @override
     def extra_state_attributes(self) -> dict[str, Any]:
         """The area's number, label, delays and options."""
         return {"area_id": self._area, "area_name": self._area_name, **self._settings}
 
+    @override
     async def async_select_option(self, option: str) -> None:
         """Arm the area in the chosen mode, or disarm it."""
         _LOGGER.info("Setting area %s (%s) to %s", self._area, self._area_name, option)
@@ -198,10 +205,12 @@ class InimDiagnosticsLevelSelect(SelectEntity):
         self._attr_device_info = panel_device_info(config_entry)
 
     @property
+    @override
     def current_option(self) -> str:
         """The level of the next report."""
         return str(report_state(self.hass, self._entry_id).level)
 
+    @override
     async def async_added_to_hass(self) -> None:
         """Follow changes made by the diagnostics download."""
         self.async_on_remove(
@@ -210,6 +219,7 @@ class InimDiagnosticsLevelSelect(SelectEntity):
             )
         )
 
+    @override
     async def async_select_option(self, option: str) -> None:
         """Choose the level of the next report."""
         async_set_level(self.hass, self._entry_id, Level(option))
