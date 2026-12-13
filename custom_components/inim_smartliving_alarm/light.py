@@ -1,7 +1,7 @@
 """Dimmer outputs of the Inim panel as lights with brightness."""
 
 import logging
-from typing import Any
+from typing import Any, override
 
 from homeassistant.components.light import ATTR_BRIGHTNESS, ColorMode, LightEntity
 from homeassistant.config_entries import ConfigEntry
@@ -22,6 +22,9 @@ from .outputs import InimOutputEntity, output_level
 from .selection import imported_outputs, is_dimmer
 
 _LOGGER = logging.getLogger(__name__)
+
+# Commands go through the panel's one connection, which sends them in turn
+PARALLEL_UPDATES = 0
 
 FULL_LEVEL = 100  # the panel's levels are 0-100 %
 _MAX_BRIGHTNESS = 255
@@ -68,7 +71,7 @@ class InimDimmerLight(InimOutputEntity, LightEntity, RestoreEntity):
     """
 
     _attr_color_mode = ColorMode.BRIGHTNESS
-    _attr_supported_color_modes = frozenset({ColorMode.BRIGHTNESS})
+    _attr_supported_color_modes = {ColorMode.BRIGHTNESS}
 
     def __init__(self, *args: Any) -> None:
         """Initialize the light; the last level set is restored at start."""
@@ -76,6 +79,7 @@ class InimDimmerLight(InimOutputEntity, LightEntity, RestoreEntity):
         self._last_level: int | None = None
         self._read_level: int | None = None  # read right after a command
 
+    @override
     async def async_added_to_hass(self) -> None:
         """Remember the last level set from Home Assistant (never sent)."""
         await super().async_added_to_hass()
@@ -93,6 +97,7 @@ class InimDimmerLight(InimOutputEntity, LightEntity, RestoreEntity):
         return level if level is not None else self._last_level
 
     @property
+    @override
     def brightness(self) -> int | None:
         """The level as a brightness while the output is on."""
         if not self.is_on:
@@ -100,10 +105,12 @@ class InimDimmerLight(InimOutputEntity, LightEntity, RestoreEntity):
         level = self._level
         return level_to_brightness(level) if level else None
 
+    @override
     def _handle_coordinator_update(self) -> None:
         self._read_level = None  # the poll has the level now
         super()._handle_coordinator_update()
 
+    @override
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Switch on at a level (the brightness, else the last level, else full)."""
         if ATTR_BRIGHTNESS in kwargs:
@@ -114,16 +121,20 @@ class InimDimmerLight(InimOutputEntity, LightEntity, RestoreEntity):
         self._last_level = level  # once switched: a refusal keeps the last one
         await self._async_read_level()
 
+    @override
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Switch off (the level is kept for the next "on")."""
         await self._async_switch(0)
 
     async def _async_read_level(self) -> None:
         """Read the level once after a command, if the panel reports it."""
+        terminal = self._item.terminal
+        if terminal is None:  # a dimmer is always a terminal output
+            return
         try:
-            levels = await self.panel.read_output_levels([self._item.terminal])
+            levels = await self.panel.read_output_levels([terminal])
         except (*PANEL_ERRORS, RuntimeError) as err:
             _LOGGER.debug("%s: level not read after the command: %s", self._target, err)
             return
-        self._read_level = levels.get(self._item.terminal)
+        self._read_level = levels.get(terminal)
         self.async_write_ha_state()

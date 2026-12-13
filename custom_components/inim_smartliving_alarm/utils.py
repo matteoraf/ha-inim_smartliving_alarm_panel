@@ -1,6 +1,7 @@
 # custom_components/inim_smartliving_alarm/utils.py
 """Utility functions for the Inim Alarm integration."""
 
+from collections.abc import Mapping
 import logging
 from typing import Any
 
@@ -49,8 +50,8 @@ async def async_activate_scenario(
     entry: ConfigEntry,
     coordinator: InimDataUpdateCoordinator | None,
     panel: SmartLivingPanel,
-    initial_panel_config: dict[str, Any],
-    entity_unique_id: str,
+    initial_panel_config: Mapping[str, Any],
+    entity_unique_id: str | None,
     entity_name: str,
     scenario_index: int,
     action_name: str,
@@ -115,7 +116,7 @@ async def async_activate_scenario(
 
 
 def _scenario_zone_areas(
-    initial_panel_config: dict[str, Any], zone: int, scenario_areas: list[int]
+    initial_panel_config: Mapping[str, Any], zone: int, scenario_areas: list[int]
 ) -> list[str]:
     """Names of a zone's (1-based) areas that the scenario arms, as programmed."""
     names_of_areas = area_names(initial_panel_config)
@@ -169,8 +170,8 @@ def _blocked_texts(
 async def async_handle_scenario_activation_failure(
     hass: HomeAssistant,
     coordinator: InimDataUpdateCoordinator | None,
-    initial_panel_config: dict[str, Any],
-    entity_unique_id: str,
+    initial_panel_config: Mapping[str, Any],
+    entity_unique_id: str | None,
     entity_name: str,
     scenario_idx_to_activate: int,
     action_name: str,
@@ -246,11 +247,10 @@ async def async_handle_scenario_activation_failure(
             return failed_title(texts), texts.error(error)
 
         notification_id_suffix = f"activation_failed_{scenario_idx_to_activate}"
-    elif isinstance(error, CommandFailedError) or panel_result not in {
-        None,
-        "refused",
-        "open_zones",
-    }:
+    elif error is not None and (
+        isinstance(error, CommandFailedError)
+        or panel_result not in {None, "refused", "open_zones"}
+    ):
         event_reason = "command_failed" if panel_result is None else panel_result
         failure = error
 

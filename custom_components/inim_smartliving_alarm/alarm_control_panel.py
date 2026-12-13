@@ -1,7 +1,8 @@
 """Platform for Inim Alarm Control Panel."""
 
+from collections.abc import Mapping
 import logging
-from typing import Any
+from typing import Any, override
 
 from homeassistant.components.alarm_control_panel import (
     AlarmControlPanelEntity,
@@ -29,7 +30,7 @@ from .const import (
     DEFAULT_PANEL_NAME,
     DOMAIN,
 )
-from .entity import InimCoordinatorEntity, panel_device_info
+from .entity import InimCoordinatorEntity, entity_label, panel_device_info
 from .errors import InimCommandError, async_send_command
 from .ha_code import async_check, guards_for_scenario, refuse_if_restricted
 from .stored_config import (
@@ -38,6 +39,9 @@ from .stored_config import (
 from .utils import async_activate_scenario
 
 _LOGGER = logging.getLogger(__name__)
+
+# Commands go through the panel's one connection, which sends them in turn
+PARALLEL_UPDATES = 0
 
 # Logged in place of a scenario when none matches the areas' state
 NO_MATCH = -1
@@ -87,7 +91,7 @@ class InimAlarmControlPanel(InimCoordinatorEntity, AlarmControlPanelEntity):
         config_entry: ConfigEntry,
         initial_panel_config: dict[str, Any],
         panel_display_name: str,
-        scenario_mappings: dict[str, int | None],
+        scenario_mappings: Mapping[str, Any],
     ) -> None:
         """Initialize the alarm control panel entity."""
         super().__init__(coordinator)
@@ -142,11 +146,13 @@ class InimAlarmControlPanel(InimCoordinatorEntity, AlarmControlPanelEntity):
         _LOGGER.debug("Supported Features: %s", self.supported_features)
 
     @property
+    @override
     def device_info(self) -> DeviceInfo:
         """Return device information for this alarm panel."""
         return panel_device_info(self.config_entry)
 
     @property
+    @override
     def alarm_state(self) -> AlarmControlPanelState | None:
         """Return the state of the entity using AlarmControlPanelState enum."""
         # The state is derived and stored by _update_internal_state()
@@ -154,6 +160,7 @@ class InimAlarmControlPanel(InimCoordinatorEntity, AlarmControlPanelEntity):
         return self._current_ha_state_enum
 
     @callback
+    @override
     def _handle_coordinator_update(self) -> None:
         """Handle updated data from the coordinator."""
         _LOGGER.debug("Alarm panel '%s' received coordinator update", self.name)
@@ -287,7 +294,10 @@ class InimAlarmControlPanel(InimCoordinatorEntity, AlarmControlPanelEntity):
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
                 translation_key="scenario_not_mapped",
-                translation_placeholders={"action": action_name, "panel": self.name},
+                translation_placeholders={
+                    "action": action_name,
+                    "panel": self._panel_display_name,
+                },
             )
 
         guards = guards_for_scenario(
@@ -325,7 +335,7 @@ class InimAlarmControlPanel(InimCoordinatorEntity, AlarmControlPanelEntity):
             self.panel,
             self._initial_panel_config,
             self.unique_id,
-            self.name,
+            entity_label(self, self._panel_display_name),
             scenario_idx_to_activate,
             action_name,
             is_disarm_scenario=scenario_mapping_key == CONF_SCENARIO_DISARM,
@@ -333,30 +343,35 @@ class InimAlarmControlPanel(InimCoordinatorEntity, AlarmControlPanelEntity):
             action_key=action_name.replace(" ", "_"),
         )
 
+    @override
     async def async_alarm_disarm(self, code: str | None = None) -> None:
         """Send disarm command."""
         await self._async_activate_scenario_by_mapping(
             CONF_SCENARIO_DISARM, "disarm", code
         )
 
+    @override
     async def async_alarm_arm_home(self, code: str | None = None) -> None:
         """Send arm home command."""
         await self._async_activate_scenario_by_mapping(
             CONF_SCENARIO_ARM_HOME, "arm home", code
         )
 
+    @override
     async def async_alarm_arm_away(self, code: str | None = None) -> None:
         """Send arm away command."""
         await self._async_activate_scenario_by_mapping(
             CONF_SCENARIO_ARM_AWAY, "arm away", code
         )
 
+    @override
     async def async_alarm_arm_night(self, code: str | None = None) -> None:
         """Send arm night command."""
         await self._async_activate_scenario_by_mapping(
             CONF_SCENARIO_ARM_NIGHT, "arm night", code
         )
 
+    @override
     async def async_alarm_arm_vacation(self, code: str | None = None) -> None:
         """Send arm vacation command."""
         await self._async_activate_scenario_by_mapping(

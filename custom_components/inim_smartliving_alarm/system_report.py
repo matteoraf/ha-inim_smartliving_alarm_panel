@@ -252,7 +252,11 @@ def _block(
             if cached is not None
             else None,
         }
-        if compared is not None and compared != len(read.data):
+        if (
+            compared is not None
+            and read.data is not None
+            and compared != len(read.data)
+        ):
             item["sha256"]["compared_bytes"] = compared
     masked_data, ranges = mask(data, _fields(read, len(data)), level)
     start = read.address if read.address is not None else block.address
@@ -599,6 +603,7 @@ class Forbidden:
 
         Kinds: pin_digits, pin_encoded, pin_ascii, credentials, host, label.
         """
+        items: list[tuple[Any, str | None]]
         if isinstance(value, Mapping):
             items = [(v, str(k)) for k, v in value.items()]
         elif isinstance(value, list):
@@ -808,7 +813,12 @@ def build_report(data: ReportInput) -> dict[str, Any]:
     if data.reads is not None:
         first_map = data.reads.table.block(_PHYSICAL_MAP)
         blocks = [
-            _block(read, stored, level, first_map and first_map.address)
+            _block(
+                read,
+                stored,
+                level,
+                first_map.address if first_map is not None else None,
+            )
             for read in data.reads.reads
         ]
         installer = _installer_code_index(data.reads)
@@ -817,19 +827,22 @@ def build_report(data: ReportInput) -> dict[str, Any]:
             for block in blocks:
                 if block["name"] == PIN_TABLE and block["rows"]:
                     block["entries"] = {"installer_code": installer}
-    fallback = data.reads is not None and data.reads.fallback
-    if fallback and not shown(Privacy.SECRET, level):
+    # The other model's layout the panel was read with, if any
+    fallback = (
+        data.reads.model if data.reads is not None and data.reads.fallback else None
+    )
+    if fallback is not None and not shown(Privacy.SECRET, level):
         # Read with another model's layout: its bytes may be anything
         configuration = {
             "source": "stored",
-            "read_with": data.reads.model.name,
+            "read_with": fallback.name,
             "withheld": "fallback layout",
         }
     else:
         configuration = _mask_labels(configuration_view(stored), level)
         configuration["source"] = "stored"
-        if fallback:
-            configuration["read_with"] = data.reads.model.name
+        if fallback is not None:
+            configuration["read_with"] = fallback.name
     report: dict[str, Any] = {
         "report_version": REPORT_VERSION,
         "report_id": data.report_id,

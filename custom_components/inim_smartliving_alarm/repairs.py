@@ -8,9 +8,8 @@
 """
 
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any, override
 
-from homeassistant import data_entry_flow
 from homeassistant.components.repairs import RepairsFlow
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
@@ -26,6 +25,10 @@ from .panel_config import (
     PanelUnreachable,
     async_store_panel_configuration,
 )
+
+if TYPE_CHECKING:
+    # Typed result of repair flows (Home Assistant 2026.10 and later)
+    from homeassistant.components.repairs.models import RepairsFlowResult
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -61,13 +64,13 @@ class _EntryFlow(RepairsFlow):
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
-    ) -> data_entry_flow.FlowResult:
+    ) -> "RepairsFlowResult":
         """Start with the confirmation."""
         return await self.async_step_confirm()
 
     async def async_step_confirm(
         self, user_input: dict[str, Any] | None = None
-    ) -> data_entry_flow.FlowResult:
+    ) -> "RepairsFlowResult":
         """Implemented by each flow."""
         raise NotImplementedError
 
@@ -75,9 +78,10 @@ class _EntryFlow(RepairsFlow):
 class ConfigurationChangedFlow(_EntryFlow):
     """Read the panel configuration again and reload the entry."""
 
+    @override
     async def async_step_confirm(
         self, user_input: dict[str, Any] | None = None
-    ) -> data_entry_flow.FlowResult:
+    ) -> "RepairsFlowResult":
         """Ask, then read and store the configuration."""
         entry = self._entry()
         if entry is None or entry.state is not ConfigEntryState.LOADED:
@@ -109,12 +113,15 @@ class ConfigurationChangedFlow(_EntryFlow):
 class LeftoverEntitiesFlow(_EntryFlow):
     """Remove the entities that are no longer created or updated."""
 
+    @override
     async def async_step_confirm(
         self, user_input: dict[str, Any] | None = None
-    ) -> data_entry_flow.FlowResult:
+    ) -> "RepairsFlowResult":
         """List the entities, then remove them from the entity registry."""
         entry = self._entry()
-        leftovers = [] if entry is None else issues.leftover_entities(self.hass, entry)
+        if entry is None:
+            return self.async_abort(reason="nothing_left")
+        leftovers = issues.leftover_entities(self.hass, entry)
         if not leftovers:
             return self.async_abort(reason="nothing_left")
         if user_input is not None:

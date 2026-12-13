@@ -22,6 +22,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 import logging
 import time
+from typing import cast, override
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HassJob, HomeAssistant, callback
@@ -48,6 +49,7 @@ from .const import (
     CONF_BOARD,
     CONF_EVENT_LOG_SIZE,
     DEFAULT_EVENT_LOG_SIZE,
+    DOMAIN,
     REAUTH_BOARD,
 )
 from .link_stats import FULL_READ, LinkStats
@@ -113,6 +115,9 @@ class PanelData:
 
 class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
     """Reads the Inim alarm panel's live status, group by group."""
+
+    # Always given (Home Assistant types it as optional)
+    config_entry: ConfigEntry
 
     def __init__(
         self,
@@ -222,6 +227,13 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
 
     # ------------------------------------------------------------- full read
 
+    @property
+    def has_data(self) -> bool:
+        """Whether a read has succeeded (Home Assistant types data as always
+        set, but it is None until the first read)."""
+        return cast(PanelData | None, self.data) is not None
+
+    @override
     async def _async_update_data(self) -> PanelData:
         """Read every group: the status, the dimmer levels and the new events."""
         _LOGGER.debug("Polling Inim panel (%s): every group", self.name)
@@ -235,7 +247,7 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
                 except PANEL_ERRORS as err:
                     self._note_read_error(err)
                     self.link.read_failed(FULL_READ, err)
-                    if isinstance(err, DecryptionError) and self.data is None:
+                    if isinstance(err, DecryptionError) and not self.has_data:
                         await self._check_board_credentials()
                     # Home Assistant logs the first failure and the recovery
                     raise self._failure(err) from err
@@ -251,9 +263,7 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
                 self._note_failure(started)
                 self.link.read_failed(FULL_READ, err)
                 self._log_unexpected(err)
-                raise UpdateFailed(
-                    f"Error communicating with API for {self.panel_host_port}: {err}"
-                ) from err
+                raise self._update_error(err) from err
             self.schedule.read_all(started)
             self.read_started.update(dict.fromkeys(_STATUS_GROUPS, started))
             self.link.read_ok(FULL_READ)
@@ -357,9 +367,7 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
             self._log_unexpected(err)
             self._read_failed(
                 status,
-                UpdateFailed(
-                    f"Error communicating with API for {self.panel_host_port}: {err}"
-                ),
+                self._update_error(err),
                 err,
                 now,
             )
@@ -460,7 +468,7 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
         panel acts on a change at its next check of that keypad."""
         self._writes += 1
         self._written[keypad] = (self._writes, head)
-        if self.data is None:
+        if not self.has_data:
             return
         self.data = replace(
             self.data,
@@ -533,13 +541,28 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
     def _failure(self, err: Exception) -> UpdateFailed:
         """The failure of a read the panel did not answer."""
         if isinstance(err, ConnectError):
-            in_use = " or is in use by another app" if self._board_in_use_hint else ""
             return UpdateFailed(
-                f"Cannot connect to the Inim panel at {self.panel_host_port}: the "
-                f"board can't be reached{in_use}"
+                translation_domain=DOMAIN,
+                translation_key="update_cannot_connect_in_use"
+                if self._board_in_use_hint
+                else "update_cannot_connect",
+                translation_placeholders={"address": self.panel_host_port},
             )
         return UpdateFailed(
-            f"Failed to connect to Inim panel at {self.panel_host_port} for live update"
+            translation_domain=DOMAIN,
+            translation_key="update_failed",
+            translation_placeholders={"address": self.panel_host_port},
+        )
+
+    def _update_error(self, err: Exception) -> UpdateFailed:
+        """The failure of a read that raised an unexpected error."""
+        return UpdateFailed(
+            translation_domain=DOMAIN,
+            translation_key="update_error",
+            translation_placeholders={
+                "address": self.panel_host_port,
+                "error": str(err),
+            },
         )
 
     def _note_failure(self, started: float) -> None:
@@ -618,6 +641,7 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
                 group,
             )
 
+    @override
     async def async_shutdown(self) -> None:
         """Stop the configuration check too (unload, or Home Assistant
         stopping)."""
@@ -713,8 +737,9 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
             await self.panel.identify()
         except DecryptionError as err:
             raise ConfigEntryAuthFailed(
-                f"The board at {self.panel_host_port} did not accept the user "
-                "name and password"
+                translation_domain=DOMAIN,
+                translation_key="board_auth_failed",
+                translation_placeholders={"address": self.panel_host_port},
             ) from err
         except PANEL_ERRORS:
             return
@@ -979,7 +1004,9 @@ class InimDataUpdateCoordinator(DataUpdateCoordinator[PanelData]):
             for item in imported_outputs(
                 self.config_entry.options, panel_config(self.config_entry.data)
             )
-            if is_dimmer(item) and item.address is not None
+            if is_dimmer(item)
+            and item.terminal is not None
+            and item.address is not None
         ]
         if not dimmers:
             return {}

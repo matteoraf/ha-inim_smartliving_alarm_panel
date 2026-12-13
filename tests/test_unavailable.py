@@ -63,6 +63,8 @@ async def test_entities_unavailable_while_polls_fail(
     ]
     assert len(reported) == 1
     assert reported[0].startswith("Error fetching")
+    # The failure's text, from the translations
+    assert "Failed to connect to Inim panel at" in reported[0]
 
     panel.refuse_connections = False
     await refresh(hass, entry)

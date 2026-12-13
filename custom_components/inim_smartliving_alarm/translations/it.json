@@ -372,6 +372,21 @@
       "cannot_connect_in_use": {
         "message": "Connessione alla centrale {host}:{port} fallita: la scheda non è raggiungibile o è in uso da un'altra app. La configurazione della centrale non è stata modificata."
       },
+      "update_cannot_connect": {
+        "message": "Connessione alla centrale Inim {address} fallita: la scheda non è raggiungibile"
+      },
+      "update_cannot_connect_in_use": {
+        "message": "Connessione alla centrale Inim {address} fallita: la scheda non è raggiungibile o è in uso da un'altra app"
+      },
+      "update_failed": {
+        "message": "Connessione alla centrale Inim {address} fallita durante l'aggiornamento"
+      },
+      "update_error": {
+        "message": "Errore di comunicazione con la centrale {address}: {error}"
+      },
+      "board_auth_failed": {
+        "message": "La scheda {address} non ha accettato nome utente e password"
+      },
       "invalid_panel_configuration": {
         "message": "La centrale ha restituito una configurazione incompleta o non valida ({error}). La configurazione della centrale non è stata modificata."
       },

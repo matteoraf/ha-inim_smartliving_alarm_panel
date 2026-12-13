@@ -36,7 +36,7 @@ clock's offset, the polling intervals and the open repairs. Only admins
 may call it. Nothing is read from the panel.
 """
 
-from collections.abc import Awaitable, Mapping
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components import websocket_api
@@ -194,7 +194,7 @@ def panel_entities(
     def entity(suffix: str) -> str | None:
         return entity_ids.get(suffix)
 
-    areas = []
+    areas: list[dict[str, Any]] = []
     for number in selected(options, config, CONF_AREAS):
         area = {
             "select": entity(f"area_mode_select_{number}"),
@@ -372,7 +372,7 @@ def _zone_groups(
                 "alarm_memory": entity_ids.get(f"zone_triggered_{number}"),
             }
         )
-    order = [area for area in areas if area in groups]
+    order: list[int | None] = [area for area in areas if area in groups]
     if None in groups:
         order.append(None)
     return [
@@ -674,8 +674,8 @@ async def ws_readiness_check(
             return
         key: Any = ("scenario", number)
 
-        def read() -> Awaitable[frozenset[int]]:
-            return panel.not_ready_zones(number - 1)
+        async def read() -> frozenset[int]:
+            return await panel.not_ready_zones(number - 1)
 
     elif "area_modes" in msg:
         modes = {area: _TARGET_MODES[text] for area, text in msg["area_modes"].items()}

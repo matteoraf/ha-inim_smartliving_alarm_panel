@@ -146,7 +146,7 @@ def hex_rows(
     address: int, data: bytes, masked: Iterable[MaskedRange] = ()
 ) -> list[str]:
     """Rows of 16 bytes with their address; masked bytes print as "xx"."""
-    hidden = set()
+    hidden: set[int] = set()
     for item in masked:
         hidden.update(range(item.offset, item.offset + item.length))
     rows = []

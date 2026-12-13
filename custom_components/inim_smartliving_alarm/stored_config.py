@@ -8,7 +8,7 @@ string. This module is the only one that knows the stored shape. No Home
 Assistant imports.
 """
 
-from collections.abc import Collection, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
@@ -488,7 +488,9 @@ def scenario_count(stored: Mapping[str, Any]) -> int:
 # ---------------------------------------------------------------- records
 
 
-def _decoded[T](stored: Mapping[str, Any], name: str, decode) -> T | None:
+def _decoded[T](
+    stored: Mapping[str, Any], name: str, decode: Callable[[bytes, PanelModel], T]
+) -> T | None:
     model = stored_model(stored)
     raw = raw_block(stored, name)
     if model is None or raw is None:

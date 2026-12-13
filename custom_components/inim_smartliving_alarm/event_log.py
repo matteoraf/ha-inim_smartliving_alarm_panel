@@ -7,7 +7,7 @@ integration's translations (the event_* messages). No Home Assistant
 imports.
 """
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import tzinfo
 from typing import Any, Protocol
@@ -214,7 +214,11 @@ class EventLog:
         """
         event = logged.event
         group = event_group(event.code)
-        if group is None or not (event.activation or fires_end(event.code)):
+        if (
+            group is None
+            or event.code is None
+            or not (event.activation or fires_end(event.code))
+        ):
             return None
         item = self.attributes(logged, time_zone)
         told = {key: value for key, value in item.items() if key not in _NOT_TOLD}
@@ -230,7 +234,9 @@ class EventLog:
         name = item["event"] if event.activation else f"{item['event']}{ENDED_SUFFIX}"
         return EventTrigger(group, name, told)
 
-    def _description(self, logged: LoggedEvent):
+    def _description(
+        self, logged: LoggedEvent
+    ) -> tuple[str, Callable[[EventTexts], str]]:
         """The event's key, and its description given the texts of a language."""
         event = logged.event
         kind = event_type(event.code)
@@ -358,7 +364,9 @@ class EventNames:
                 return f"Emergency key {number}"
         return f"{ref.type.name.replace('_', ' ').capitalize()} {number}"
 
-    def _decoded(self, kind: str, decode) -> list[str]:
+    def _decoded(
+        self, kind: str, decode: Callable[[Mapping[str, Any]], list[str]]
+    ) -> list[str]:
         if kind not in self._tables:
             self._tables[kind] = decode(self._config)
         return self._tables[kind]

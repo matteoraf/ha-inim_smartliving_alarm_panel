@@ -47,6 +47,13 @@ def name_item(entity: Entity, key: str, kind: str, number: int, label: str) -> N
         entity._attr_translation_placeholders = {"number": str(number)}
 
 
+def entity_label(entity: Entity, fallback: str) -> str:
+    """The entity's own name as text, for logs and notifications; the
+    fallback when it has none (an entity named after its device)."""
+    name = entity.name
+    return name if isinstance(name, str) else fallback
+
+
 class OncePerData:
     """Whether a coordinator's data is new to an entity.
 

@@ -1,0 +1,99 @@
+# Status of the rules of Home Assistant's integration quality scale
+# (https://developers.home-assistant.io/docs/core/integration-quality-scale/).
+# Every rule is listed: done, todo or exempt, with the reason for each todo
+# and exempt. tests/test_quality_scale.py checks this file.
+rules:
+  # Bronze
+  action-setup: done
+  appropriate-polling: done
+  brands: done
+  common-modules: done
+  config-flow: done
+  config-flow-test-coverage:
+    status: todo
+    comment: >-
+      Not every branch of the config flow is tested yet: the unexpected-error
+      branches of setup, reconfiguration, reauthentication and the PIN change,
+      a failed thermostat check at setup, a non-numeric option value.
+  dependency-transparency: done
+  docs-actions: done
+  docs-conditions:
+    status: exempt
+    comment: The integration provides no device conditions.
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  docs-triggers:
+    status: exempt
+    comment: >-
+      The integration provides no device triggers; its events are documented
+      with automation examples.
+  entity-event-setup: done
+  entity-unique-id: done
+  has-entity-name: done
+  runtime-data:
+    status: todo
+    comment: The entry's objects are still kept in hass.data, not in runtime_data.
+  test-before-configure: done
+  test-before-setup: done
+  unique-config-entry: done
+
+  # Silver
+  action-exceptions: done
+  config-entry-unloading: done
+  docs-configuration-parameters: done
+  docs-installation-parameters: done
+  entity-unavailable: done
+  integration-owner: done
+  log-when-unavailable: done
+  parallel-updates: done
+  reauthentication-flow: done
+  test-coverage:
+    status: todo
+    comment: >-
+      Overall line coverage is above 95 %, but a few modules are still below
+      95 %.
+
+  # Gold
+  devices: done
+  diagnostics: done
+  discovery:
+    status: todo
+    comment: >-
+      Boards are found by a network search from the setup form; Home Assistant
+      does not discover them (DHCP or zeroconf) yet.
+  discovery-update-info:
+    status: todo
+    comment: Follows discovery.
+  docs-data-update: done
+  docs-examples: done
+  docs-known-limitations: done
+  docs-supported-devices: done
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
+  dynamic-devices:
+    status: exempt
+    comment: >-
+      One device per panel; its areas, zones, scenarios and outputs are
+      entities, chosen in the options.
+  entity-category: done
+  entity-device-class: done
+  entity-disabled-by-default: done
+  entity-translations: done
+  exception-translations: done
+  icon-translations:
+    status: todo
+    comment: Icons are still set in the code, not in icons.json.
+  reconfiguration-flow: done
+  repair-issues: done
+  stale-devices:
+    status: exempt
+    comment: One device per panel, removed with its config entry.
+
+  # Platinum
+  async-dependency: done
+  inject-websession:
+    status: exempt
+    comment: The integration does not use HTTP; it talks to the board over TCP.
+  strict-typing: done

@@ -238,6 +238,7 @@ async def test_board_credentials_refused_at_setup(
     with caplog.at_level(logging.DEBUG):
         await reload(hass, entry)
     assert entry.state is ConfigEntryState.SETUP_ERROR
+    assert "did not accept the user name and password" in (entry.reason or "")
     (flow,) = reauth_flows(hass, entry)
     assert flow["step_id"] == "reauth_board"
     assert PASSWORD not in caplog.text

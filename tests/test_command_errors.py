@@ -11,7 +11,9 @@ import pytest
 
 from custom_components.inim_smartliving_alarm import utils
 from custom_components.inim_smartliving_alarm.const import (
+    CONF_PANEL_NAME,
     CONF_SCENARIO_DISARM,
+    DEFAULT_PANEL_NAME,
     DOMAIN,
     SERVICE_ALARM_RESET,
 )
@@ -372,7 +374,30 @@ async def test_disarm_without_mapped_scenario(
     with pytest.raises(ServiceValidationError) as err:
         await call(hass, entry, "alarm_control_panel", "alarm_disarm", ALARM_PANEL)
     assert err.value.translation_key == "scenario_not_mapped"
+    # The panel is named by its device name (the entity has no name of its own)
+    assert err.value.translation_placeholders == {
+        "action": "disarm",
+        "panel": entry.data.get(CONF_PANEL_NAME, DEFAULT_PANEL_NAME),
+    }
     assert not [r for r in panel.requests if r.write]
+
+
+async def test_alarm_panel_failure_names_the_panel(
+    hass: HomeAssistant, entry: ConfigEntry, panel: FakePanel
+) -> None:
+    """A refused arming from the alarm panel names the panel in the event
+    and the notification (the entity has no name of its own)."""
+    events = failed_events(hass)
+    panel.state.pins[0] = "9999"
+    with (
+        patch.object(utils.persistent_notification, "async_create") as note,
+        pytest.raises(CommandRefusedError),
+    ):
+        await call(hass, entry, "alarm_control_panel", "alarm_arm_away", ALARM_PANEL)
+    await hass.async_block_till_done()
+    name = entry.data.get(CONF_PANEL_NAME, DEFAULT_PANEL_NAME)
+    assert events[0]["entity_name"] == name
+    assert "None" not in note.call_args.args[1]
 
 
 async def test_alarm_reset_refused_resets_the_other_areas(
