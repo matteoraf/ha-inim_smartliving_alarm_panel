@@ -18,7 +18,7 @@ const STRATEGY_TAG = `ll-strategy-dashboard-${STRATEGY}`;
 const EDITOR_TAG = "inim-smartliving-strategy-editor";
 // The Dashboard page of the documentation version the manifest links to
 const DOCUMENTATION =
-  "https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/dashboard/";
+  "https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/0.6/dashboard/";
 const ALL_PANELS = "all";
 
 export const TEXTS = {
