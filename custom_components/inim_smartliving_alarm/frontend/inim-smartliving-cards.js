@@ -38,7 +38,7 @@ const DIALOG_TAG = "inim-smartliving-dialog";
 const EDITOR_TAG = "inim-smartliving-card-editor";
 // The Alarm cards page of the documentation version the manifest links to
 const DOCUMENTATION =
-  "https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/alarm-cards/";
+  "https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/0.6/alarm-cards/";
 // How long the dashboard command's reply is shared by the cards of a page
 const LAYOUT_REUSE_MS = 30000;
 
