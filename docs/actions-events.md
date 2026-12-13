@@ -324,7 +324,7 @@ The panel's reasons are `invalid_code`, `open_zones`, `code_not_enabled`, `alrea
 
 | Field | Values |
 |---|---|
-| `entry_id` | the panel's configuration entry |
+| `config_entry_id` | the panel's configuration entry |
 | `target` | what the command was for: areas, a scenario, the panel |
 | `source` | `alarm_cards`, `action` or `alarm_panel` |
 | `user_id` | the user's ID |

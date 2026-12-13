@@ -350,7 +350,7 @@ async def async_check(
     hass.bus.async_fire(
         EVENT_WRONG_CODE,
         {
-            "entry_id": entry.entry_id,
+            "config_entry_id": entry.entry_id,
             "target": target,
             "source": source,
             "user_id": user_id,
