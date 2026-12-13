@@ -930,13 +930,13 @@
 <p>Quando aggiungi una centrale, l'ultimo passaggio chiede:</p>
 <ul>
 <li><strong>Numero di eventi da conservare nel registro</strong>: quanti eventi recenti conserva il sensore del registro eventi.</li>
-<li><strong>Scenario inserimento parziale (casa), totale (fuori), notte, vacanza e Scenario disinserimento</strong>: quale dei tuoi scenari attiva la scheda <em>Pannello degli Allarmi</em> per ogni pulsante. Una modalità di inserimento senza scenario non viene proposta; il disinserimento senza scenario non riesce, con un messaggio.</li>
+<li><strong>Scenario inserimento in casa, fuori casa, notte, in vacanza e Scenario disinserimento</strong>: quale dei tuoi scenari attiva la scheda <em>Pannello degli Allarmi</em> per ogni pulsante. Una modalità di inserimento senza scenario non viene proposta; il disinserimento senza scenario non riesce, con un messaggio.</li>
 </ul>
-<p>La configurazione propone lo scenario di <strong>inserimento totale (fuori)</strong> e quello di <strong>disinserimento</strong> in base a cosa fanno i tuoi scenari alle aree che importi. Controlla la mappatura proposta e cambiala se necessario.</p>
+<p>La configurazione propone lo scenario di <strong>inserimento fuori casa</strong> e quello di <strong>disinserimento</strong> in base a cosa fanno i tuoi scenari alle aree che importi. Controlla la mappatura proposta e cambiala se necessario.</p>
 <details class="note">
-<summary>Come vengono proposti gli scenari di inserimento totale e di disinserimento</summary>
+<summary>Come vengono proposti gli scenari di inserimento fuori casa e di disinserimento</summary>
 <ul>
-<li><strong>Inserimento totale (fuori)</strong>: uno scenario importato che inserisce tutte le aree importate (prima uno che le inserisce tutte in modalità totale, poi quello con il numero più basso).</li>
+<li><strong>Inserimento fuori casa</strong>: uno scenario importato che inserisce tutte le aree importate (prima uno che le inserisce tutte in modalità totale, poi quello con il numero più basso).</li>
 <li><strong>Disinserimento</strong>: lo scenario importato con il numero più basso che disinserisce tutte le aree importate.</li>
 </ul>
 <p>Quello che uno scenario fa alle aree che non importi, o che il tuo codice utente non può comandare, non conta. Se nessuno scenario va bene, la modalità resta senza scenario. Vengono proposti solo gli scenari che importi, e non quelli che cambiano delle aree ma nessuna del tuo codice utente (verrebbero rifiutati); i campi di associazione compaiono solo se si può proporre almeno uno scenario.</p>
@@ -1033,7 +1033,7 @@
 <li>Mentre un'altra app è collegata, Home Assistant non riesce a raggiungere la scheda: le entità non sono disponibili finché l'altra app non si scollega, e i comandi inviati da Home Assistant non riescono, con un messaggio che la scheda non è raggiungibile o è usata da un'altra app. Mentre il software dell'installatore legge la programmazione della centrale (può durare circa un minuto) il log può indicare per quanto tempo la centrale non ha risposto.</li>
 <li>La lettura di Home Assistant può a volte occupare la scheda tra due connessioni del software dell'installatore. Se poi il software dell'installatore segnala un errore di connessione, riprova.</li>
 <li>La modalità si disattiva da sola dopo <strong>Disattiva la modalità aggiornamento lento dopo</strong> (60 minuti per impostazione predefinita). Impostalo a 0 per tenerla attiva finché non la disattivi tu, per esempio se usi ogni giorno l'app Inim sulla tua rete. Resta attiva, con la stessa ora di fine, quando Home Assistant si riavvia. Se un'altra app occupa la scheda mentre Home Assistant si avvia, l'integrazione all'inizio non riesce a configurarsi e riprova da sola poco dopo.</li>
-<li>Per effettuare in sicurezza la programmazione sulla centrale tramite Software, è ad ogni modo consigliabile disabilitare l'integrazione per il tempo necessario al compmletamento, in modo da assicurarsi che non vi siano interferenze.</li>
+<li>Per programmare la centrale con il software dell'installatore senza alcuna interferenza, puoi anche disabilitare l'integrazione finché non hai finito (voce della centrale, menu ⋮, <strong>Disabilita</strong>), e poi riabilitarla.</li>
 <li>I termostati vengono letti insieme al resto della centrale, a ogni lettura o a una ogni tanto: al primo multiplo dell'intervallo dell'aggiornamento lento che sia almeno pari all'intervallo <strong>Termostati</strong>.</li>
 <li>Quando si disattiva, ogni parte della centrale viene letta subito, poi agli intervalli qui sopra.</li>
 <li>Per averla attiva a orari stabiliti, usa un'automazione che accende e spegne l'interruttore.</li>
@@ -1100,14 +1100,14 @@
 <td>Quanti eventi recenti il sensore del registro eventi conserva nei suoi attributi.</td>
 </tr>
 <tr>
-<td><strong>Scenario inserimento parziale (casa)</strong></td>
+<td><strong>Scenario inserimento in casa</strong></td>
 <td>configurazione, Impostazioni generali</td>
 <td><em>Nessuno (non assegnare)</em> o uno scenario importato</td>
 <td>nessuno</td>
 <td>Lo scenario che attiva il pulsante <em>Attiva in casa</em> del pannello di allarme.</td>
 </tr>
 <tr>
-<td><strong>Scenario inserimento totale (fuori)</strong></td>
+<td><strong>Scenario inserimento fuori casa</strong></td>
 <td>configurazione, Impostazioni generali</td>
 <td>come sopra</td>
 <td>proposto</td>
@@ -1121,7 +1121,7 @@
 <td>Lo scenario che attiva il pulsante <em>Attiva notte</em> del pannello di allarme.</td>
 </tr>
 <tr>
-<td><strong>Scenario inserimento vacanza</strong></td>
+<td><strong>Scenario inserimento in vacanza</strong></td>
 <td>configurazione, Impostazioni generali</td>
 <td>come sopra</td>
 <td>nessuno</td>

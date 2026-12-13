@@ -700,6 +700,12 @@
 <li>
 <p>Il supporto del firmware 5.1 è sperimentale e limitato: non è stato provato su una centrale reale con firmware 5.1; si presume che gli stati della centrale (come la modalità programmazione), i suoi guasti e la tensione di alimentazione, e i risultati dei comandi funzionino come con il firmware 6; gli eventi liberi che ha solo il firmware 5.1 sono mostrati come da <em>Evento libero 1</em> a <em>Evento libero 14</em>; e il firmware 5.1 non ha sensori video.</p>
 </li>
+<li>
+<p>Gli utenti con restrizioni sono limitati solo in ciò che fanno loro stessi nell'interfaccia di Home Assistant: automazioni, assistenti vocali e bridge come HomeKit agiscono senza un utente, e Home Assistant non può nascondere un'entità a un solo utente, quindi vedono comunque lo stato di tutto (vedi <a href="../entities/#restricted-users">Utenti con restrizioni</a>).</p>
+</li>
+<li>
+<p>I segni <em>Non pronto</em> nelle schede di allarme sono calcolati dagli stati già letti, quindi per un momento possono differire dalla risposta della centrale; la domanda prima di un comando lo chiede alla centrale stessa (vedi <a href="../alarm-cards/#not-ready-a-prediction">Non pronto: una previsione</a>).</p>
+</li>
 </ul>
 
 

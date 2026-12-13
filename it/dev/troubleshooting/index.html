@@ -1249,6 +1249,14 @@
 <td>Il messaggio dice perché: vedi <a href="#when-the-panel-refuses-a-command">Quando la centrale rifiuta un comando</a>.</td>
 </tr>
 <tr>
+<td>Un comando viene rifiutato con <em>non consentito agli utenti con restrizioni</em></td>
+<td>L'utente ha restrizioni: vedi <a href="../options/#restricted-users">Utenti con restrizioni</a>.</td>
+</tr>
+<tr>
+<td>Un utente con restrizioni ha dimenticato il codice, o ha digitato troppi codici errati</td>
+<td>Vedi <a href="#forgot-the-code">Codice dimenticato</a> e <a href="#too-many-wrong-codes">Troppi codici errati</a>.</td>
+</tr>
+<tr>
 <td>L'inserimento viene rifiutato perché ci sono zone non pronte</td>
 <td>Chiudi o escludi le zone, oppure inserisci comunque: vedi <a href="../actions-events/#zones-not-ready">Zone non pronte</a>.</td>
 </tr>
@@ -1261,7 +1269,7 @@
 <td>Usa <strong>Rileggi la configurazione della centrale</strong>: vedi <a href="../setup/#re-reading-the-panel-configuration">Configurazione</a>.</td>
 </tr>
 <tr>
-<td>Una riparazione dice che la programmazione della centrale è cambiata, o che il suo orologio non è giusto</td>
+<td>È elencata una riparazione: la programmazione della centrale è cambiata, il suo orologio non è giusto, delle zone sono ancora escluse, un utente con restrizioni è stato rimosso</td>
 <td>Vedi <a href="#repairs">Riparazioni</a>.</td>
 </tr>
 <tr>
@@ -1386,7 +1394,7 @@
 <p>Alcune situazioni richiedono un tuo intervento. Home Assistant le elenca in <strong>Impostazioni</strong> → <strong>Sistema</strong> → <strong>Riparazioni</strong>, ciascuna con il nome della centrale; alcune si risolvono da lì con <strong>Invia</strong>. Un PIN che la centrale non accetta più viene chiesto in un modo a parte: vedi <a href="../setup/#reauthentication">Quando il PIN non viene più accettato</a>.</p>
 <h3 id="repair-configuration-changed">La programmazione della centrale è cambiata<a class="headerlink" href="#repair-configuration-changed" title="Permanent link">&para;</a></h3>
 <p>La programmazione della centrale è diversa dalla configurazione letta in precedenza da Home Assistant: la riparazione elenca cosa è diverso (nomi, zone, scenari, aree, uscite, i permessi del codice utente, periferiche abilitate, opzioni generali o firmware). Se il PIN non corrisponde più a nessun codice utente, Home Assistant chiede invece quello attuale (vedi <a href="../setup/#reauthentication">Quando il PIN non viene più accettato</a>). Finché non viene riletta, nomi, zone, scenari e uscite in Home Assistant possono non essere aggiornati.</p>
-<p>L'integrazione lo controlla da sola all'avvio (a meno che non abbia appena letto la configurazione), una volta alla settimana, al termine della modalità programmazione e dopo che la centrale non ha risposto per un po' (la centrale si riavvia dopo una modifica fatta con il software dell'installatore). Il controllo parte circa un minuto e mezzo dopo, legge la configurazione come <strong>Rileggi la configurazione della centrale</strong> (circa 50 richieste, un paio di secondi con SmartLAN/SI) e non scrive nulla sulla centrale. Mentre l'opzione di sistema <strong>Abilita il polling per gli aggiornamenti</strong> della voce è disattivata, non viene fatto né all'avvio né ogni settimana.</p>
+<p>L'integrazione lo controlla da sola all'avvio (a meno che non abbia appena letto la configurazione), una volta alla settimana, al termine della modalità programmazione e dopo che la centrale non ha risposto per un po' (la centrale si riavvia dopo una modifica fatta con il software dell'installatore). Il controllo parte circa un minuto e mezzo dopo, legge la configurazione come <strong>Rileggi la configurazione della centrale</strong> (circa 50 richieste, un paio di secondi con SmartLAN/SI) e non scrive nulla sulla centrale. Mentre l'opzione di sistema <strong>Abilita il rilevamento delle variazioni</strong> della voce è disattivata, non viene fatto né all'avvio né ogni settimana.</p>
 <ul>
 <li><strong>Cosa fare:</strong> apri la riparazione e fai clic su <strong>Invia</strong>. Home Assistant rilegge la configurazione e ricarica l'integrazione, come <strong>Rileggi la configurazione della centrale</strong> (vedi <a href="../setup/#re-reading-the-panel-configuration">Rileggere la configurazione della centrale</a>): opzioni e ID delle entità restano invariati, e aree, zone e scenari aggiunti sulla centrale compaiono, non selezionati, nelle opzioni.</li>
 <li><strong>Quando scompare:</strong> quando la configurazione viene riletta (dalla riparazione, dal pulsante o dall'azione, con <strong>Riconfigura</strong>, o quando Home Assistant chiede il PIN), oppure quando un controllo successivo non trova differenze. Fino ad allora resta anche dopo un riavvio.</li>

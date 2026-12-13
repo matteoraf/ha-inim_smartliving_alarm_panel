@@ -1295,7 +1295,7 @@
 </ul>
 <details class="note">
 <summary>Se un'area viene disinserita e reinserita in un attimo</summary>
-<p>Home Assistant vede un disinserimento quando legge le aree, ogni 2 secondi in modo predefinito (vedi <a href="../options/#polling">Aggiornamento</a>), oppure una volta per intervallo di lettura in <a href="../options/#slow-polling-mode">modalità aggiornamento lento</a>. Se un'area viene disinserita e reinserita tra due letture, il disinserimento non viene visto. Una zona non viene mai reinclusa mentre tutte le sue aree sono inserite (una zona aperta inclusa in aree inserite potrebbe far scattare un allarme), quindi resta esclusa e viene reinclusa al disinserimento successivo che Home Assistant vede.</p>
+<p>Home Assistant vede un disinserimento quando legge le aree, ogni 2 secondi per impostazione predefinita (vedi <a href="../options/#polling">Aggiornamento</a>), oppure una volta per intervallo di lettura in <a href="../options/#slow-polling-mode">modalità aggiornamento lento</a>. Se un'area viene disinserita e reinserita tra due letture, il disinserimento non viene visto. Una zona non viene mai reinclusa mentre tutte le sue aree sono inserite (una zona aperta inclusa in aree inserite potrebbe far scattare un allarme), quindi resta esclusa e viene reinclusa al disinserimento successivo che Home Assistant vede.</p>
 </details>
 <h2 id="the-event-log-on-a-dashboard">Il registro eventi in una plancia<a class="headerlink" href="#the-event-log-on-a-dashboard" title="Permanent link">&para;</a></h2>
 <p>Una scheda Markdown mostra gli ultimi eventi del <a href="../entities/#sensors">sensore del registro eventi</a>. Sostituisci <code>sensor.home_event_log</code> con l'ID del tuo sensore del registro eventi:</p>

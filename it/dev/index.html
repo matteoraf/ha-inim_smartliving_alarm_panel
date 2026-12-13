@@ -360,6 +360,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#use-cases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cosa puoi fare con l'integrazione
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#terms" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -762,6 +773,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#use-cases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cosa puoi fare con l'integrazione
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#terms" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -883,6 +905,16 @@
 <td><a href="dashboard/">Plancia</a></td>
 </tr>
 <tr>
+<td>Le schede di allarme</td>
+<td>La centrale con i suoi scenari, un'area, le zone e gli eventi, in qualsiasi plancia; ogni comando chiede prima conferma</td>
+<td><a href="alarm-cards/">Schede di allarme</a></td>
+</tr>
+<tr>
+<td>Un tablet a parete</td>
+<td>Far disinserire un utente solo dalle schede di allarme, con un codice</td>
+<td><a href="options/#restricted-users">Opzioni</a></td>
+</tr>
+<tr>
 <td>La programmazione della centrale</td>
 <td>Vedere a colpo d'occhio aree, zone, scenari, uscite e dispositivi, come li ha letti l'integrazione (amministratori)</td>
 <td><a href="configuration-view/">Vista della configurazione</a></td>
@@ -890,6 +922,15 @@
 </tbody>
 </table>
 <p>Prima di inserire un'area o attivare uno scenario, l'integrazione chiede alla centrale quali zone non sono pronte, poi rifiuta il comando oppure inserisce comunque con un avviso, come scegli tu (vedi <a href="actions-events/#zones-not-ready">Zone non pronte</a>).</p>
+<h2 id="use-cases">Cosa puoi fare con l'integrazione<a class="headerlink" href="#use-cases" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Inserire per la notte con un tocco</strong>: uno scenario <em>Notte</em> nella <a href="alarm-cards/#panel-card">scheda della centrale</a>, oppure la scheda <em>Pannello degli Allarmi</em> di Home Assistant con <em>Attiva notte</em> associato a quello scenario.</li>
+<li><strong>Inserire quando esce l'ultima persona</strong>: un'automazione sulla presenza esegue <a href="actions-events/#action-activate-scenario">Attiva scenario</a> con <code>bypass_not_ready: true</code>, così una finestra rimasta aperta viene esclusa, e <a href="actions-events/#included-again-on-disarm">reinclusa</a> quando torni a casa e disinserisci.</li>
+<li><strong>Sapere subito cosa è successo</strong>: una notifica sul telefono per ogni allarme di zona, con il nome della zona, dall'<a href="actions-events/#automations-on-the-panels-events">entità evento <em>Allarmi</em></a>, e una per una mancanza rete o una batteria inefficiente dai <a href="entities/#faults">sensori dei guasti</a>.</li>
+<li><strong>Un tablet nell'ingresso che disinserisce solo con un codice</strong>: la <a href="dashboard/">plancia dell'integrazione</a> per un <a href="options/#restricted-users">utente con restrizioni</a>, che disinserisce dalle schede di allarme con un codice e non può comandare le uscite.</li>
+<li><strong>Luci e cancelli attraverso la centrale</strong>: accendi le luci del giardino o apri il cancello collegati alle <a href="entities/#outputs">uscite</a> della centrale, oppure accendi delle luci da un'automazione quando un'area va in allarme.</li>
+<li><strong>Vedere come è programmata la centrale</strong>: i tempi delle aree, i tipi delle zone e cosa fa ogni scenario, nella <a href="configuration-view/">vista della configurazione</a>, senza il software dell'installatore.</li>
+</ul>
 <h2 id="terms">Termini usati in questo sito<a class="headerlink" href="#terms" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

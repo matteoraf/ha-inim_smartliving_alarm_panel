@@ -1226,7 +1226,7 @@
 
 <h1 id="upgrading">Aggiornare la versione<a class="headerlink" href="#upgrading" title="Permanent link">&para;</a></h1>
 <h2 id="from-05">Dalla 0.5<a class="headerlink" href="#from-05" title="Permanent link">&para;</a></h2>
-<p>Questa versione aggiunge una plancia che si costruisce da sola, quattro schede di allarme, una pagina della configurazione e <em>Inserisci con esclusione</em>. La tua voce di configurazione, gli ID delle entità e le opzioni restano come sono. Se arrivi dalla 0.4, leggi anche <a href="#from-04">Dalla 0.4</a>.</p>
+<p>Questa versione aggiunge una plancia che si costruisce da sola, quattro schede di allarme, una vista della configurazione, <em>Inserisci con esclusione</em> e gli utenti con restrizioni. La tua voce di configurazione, gli ID delle entità e le opzioni restano come sono. Se arrivi dalla 0.4, leggi anche <a href="#from-04">Dalla 0.4</a>.</p>
 <h3 id="before-you-update-from-05">Prima di aggiornare<a class="headerlink" href="#before-you-update-from-05" title="Permanent link">&para;</a></h3>
 <ol>
 <li><strong>Fai un backup di Home Assistant</strong> (<strong>Impostazioni</strong> → <strong>Sistema</strong> → <strong>Backup</strong>), soprattutto per un'anteprima o una beta (vedi <a href="../installation/#preview-versions">Versioni di anteprima</a>). Per tornare alla 0.5 non serve ripristinarlo: la voce di configurazione mantiene lo stesso formato (versione 2.2). Vedi <em>Tornare alla 0.5</em> nei dettagli qui sotto.</li>
@@ -1258,6 +1258,14 @@
 <td>Nulla; <em>controlla le automazioni</em> se agiscono su qualsiasi <code>action</code> di quell'evento senza verificare quale</td>
 </tr>
 <tr>
+<td>L'inserimento di più aree insieme (<em>Inserisci area</em> con più di un'area, o <code>area_modes</code>) conta come non pronta anche una zona di due di quelle aree, che nessun controllo della singola area elencava</td>
+<td>Nulla; con <em>Rifiuta</em>, una zona così ora blocca l'inserimento</td>
+</tr>
+<tr>
+<td>La plancia di esempio della 0.3 (<code>Examples/alarm_dashboard.yaml</code> nel repository) è stata rimossa</td>
+<td>Nulla; usa al suo posto la <a href="../dashboard/">plancia</a> dell'integrazione</td>
+</tr>
+<tr>
 <td>Quattro schede di allarme sono incluse nell'integrazione (la centrale, un'area, le zone, gli eventi), e la plancia dell'integrazione è fatta con queste schede</td>
 <td>Nulla; se vuoi, aggiungile alle tue plance</td>
 </tr>
@@ -1271,15 +1279,15 @@
 <summary>Dettagli</summary>
 <ul>
 <li><strong>Una plancia che si costruisce da sola</strong> (<a href="../dashboard/">Plancia</a>): una vista per centrale, disposta in base a ciò che hai importato nelle opzioni, che segue le opzioni quando le cambi. Non viene aggiunta da sola: aggiungila in <strong>Impostazioni</strong> → <strong>Plance</strong> → <strong>Aggiungi plancia</strong>.</li>
-<li><strong>Una pagina della configurazione</strong> (<a href="../configuration-view/">Vista della configurazione</a>): aree, zone, scenari, uscite e dispositivi della centrale come l'integrazione li ha letti, con ciò che l'integrazione sa di loro. È nella barra laterale per gli amministratori, finché almeno una centrale è configurata; mostra soltanto, e quando la apri non viene letto nulla dalla centrale.</li>
-<li><strong>Una modalità per area, e l'inserimento con esclusione</strong> (<a href="../actions-events/#arming-areas-from-automations">Inserire aree dalle automazioni</a>, <a href="../actions-events/#arm-with-bypass">Inserire con esclusione</a>): <strong>Inserisci area</strong> accetta <code>area_modes</code>, una modalità per ogni area in un solo comando. <code>bypass_not_ready: true</code> in <strong>Inserisci area</strong> o <strong>Attiva scenario</strong> esclude le zone non pronte, poi inserisce; Home Assistant ricorda quelle zone, anche dopo un riavvio, e le reinclude appena una delle loro aree viene disinserita (<a href="../actions-events/#included-again-on-disarm">Reincluse al disinserimento</a>). L'evento <code>inim_smartliving_alarm_zones_not_ready</code> riporta entrambe le cose con due nuovi valori di <code>action</code>, <code>armed_with_bypass</code> e <code>reincluded</code>: <em>controlla le automazioni</em> se agiscono su quell'evento senza verificarne l'<code>action</code>.</li>
+<li><strong>Una vista della configurazione</strong> (<a href="../configuration-view/">Vista della configurazione</a>): aree, zone, scenari, uscite e dispositivi della centrale come l'integrazione li ha letti, con ciò che l'integrazione sa di loro. È nella barra laterale per gli amministratori, finché almeno una centrale è configurata; mostra soltanto, e quando la apri non viene letto nulla dalla centrale.</li>
+<li><strong>Una modalità per area, e l'inserimento con esclusione</strong> (<a href="../actions-events/#arming-areas-from-automations">Inserire aree dalle automazioni</a>, <a href="../actions-events/#arm-with-bypass">Inserire con esclusione</a>): <strong>Inserisci area</strong> accetta <code>area_modes</code>, una modalità per ogni area in un solo comando. <code>bypass_not_ready: true</code> in <strong>Inserisci area</strong> o <strong>Attiva scenario</strong> esclude le zone non pronte, poi inserisce; Home Assistant ricorda quelle zone, anche dopo un riavvio, e le reinclude appena una delle loro aree viene disinserita (<a href="../actions-events/#included-again-on-disarm">Reincluse al disinserimento</a>). Se la centrale rifiuta di reincluderle, una riparazione le elenca (<a href="../troubleshooting/#repair-zones-still-bypassed">Zone ancora escluse dopo il disinserimento</a>). L'evento <code>inim_smartliving_alarm_zones_not_ready</code> riporta entrambe le cose con due nuovi valori di <code>action</code>, <code>armed_with_bypass</code> e <code>reincluded</code>: <em>controlla le automazioni</em> se agiscono su quell'evento senza verificarne l'<code>action</code>.</li>
 <li><strong>Quattro schede di allarme</strong> (<a href="../alarm-cards/">Schede di allarme</a>): la centrale con i suoi scenari, un'area, le zone e gli eventi della centrale. Ogni comando dalle schede chiede prima conferma; prima di inserire, la domanda indica le zone non pronte, con <em>Inserisci comunque</em> e <em>Inserisci con esclusione</em>. La plancia è fatta con queste schede, e puoi aggiungerle alle tue plance.</li>
-<li><strong>Utenti con restrizioni</strong> (<a href="../options/#restricted-users">Utenti con restrizioni</a>): un codice, controllato da Home Assistant e mai inviato alla centrale, che gli utenti che scegli digitano sulle schede di allarme; tutto il resto che potrebbero usare per disinserire per loro rifiuta il comando, e le uscite non sono disponibili. Nulla cambia finché non lo attivi. <em>Inserisci area</em>, <em>Attiva scenario</em> e <em>Reset allarme</em> hanno un nuovo campo <code>code</code>, necessario solo a quegli utenti. Nella plancia dell'integrazione, una sezione con termostati e senza uscite ora si intitola <em>Clima</em>.</li>
+<li><strong>Utenti con restrizioni</strong> (<a href="../options/#restricted-users">Utenti con restrizioni</a>): un codice, controllato da Home Assistant e mai inviato alla centrale, che gli utenti che scegli digitano sulle schede di allarme; tutto il resto che potrebbero usare per disinserire per loro rifiuta il comando, e le uscite non sono disponibili. Nulla cambia finché non lo attivi. <em>Inserisci area</em>, <em>Attiva scenario</em> e <em>Reset allarme</em> hanno un nuovo campo <code>code</code>, necessario solo a quegli utenti. Ogni codice errato genera il nuovo evento <code>inim_smartliving_alarm_wrong_code</code> (<a href="../actions-events/#event-wrong-code">Codice errato</a>), e una riparazione avvisa quando un utente con restrizioni è stato rimosso. Nella plancia dell'integrazione, una sezione con termostati e senza uscite ora si intitola <em>Clima</em>.</li>
 <li><strong>Tornare alla 0.5</strong>: la 0.5 carica la stessa voce di configurazione, quindi puoi reinstallarla senza ripristinare il backup. Prima di farlo, disinserisci le aree inserite con <em>Inserisci con esclusione</em>, o includi tu le loro zone: la 0.5 non le reinclude al disinserimento, e restano escluse. La 0.5 non ha né la plancia né le schede di allarme: le plance che le usano mostrano un errore finché non aggiorni di nuovo o non le rimuovi. La 0.5 non ha gli utenti con restrizioni: il codice viene ignorato, e quegli utenti possono di nuovo disinserire. Le zone ancora da reincludere sono conservate nello spazio di archiviazione di Home Assistant, che la 0.5 lascia com'è; se in seguito aggiorni di nuovo, una zona trovata inclusa nel frattempo viene dimenticata, e una ancora esclusa viene reinclusa appena una delle sue aree risulta disinserita, anche subito dopo l'avvio.</li>
 </ul>
 </details>
 <h2 id="from-04">Dalla 0.4<a class="headerlink" href="#from-04" title="Permanent link">&para;</a></h2>
-<p>Questa versione conserva la configurazione della centrale in un nuovo formato. I tuoi ID delle entità e le opzioni restano come sono, e la voce di configurazione viene aggiornata automaticamente. Se arrivi dalla 0.4.0b1 o dalla 0.4.0b2, leggi anche <a href="#from-040b1-or-040b2">la sezione qui sotto</a>. Se arrivi dalla 0.5.0a1, sono nuove solo le entità evento della centrale. Se aggiorni a una versione successiva alla 0.5, leggi anche <a href="#from-05">Dalla 0.5</a>.</p>
+<p>Questa versione conserva la configurazione della centrale in un nuovo formato. I tuoi ID delle entità e le opzioni restano come sono, e la voce di configurazione viene aggiornata automaticamente. Se arrivi dalla 0.4.0b1 o dalla 0.4.0b2, leggi anche <a href="#from-040b1-or-040b2">la sezione qui sotto</a>. Se arrivi dalla 0.5.0a1, sono nuove le modifiche da <em>Sei entità evento</em> in poi. Se aggiorni a una versione successiva alla 0.5, leggi anche <a href="#from-05">Dalla 0.5</a>.</p>
 <h3 id="before-you-update">Prima di aggiornare<a class="headerlink" href="#before-you-update" title="Permanent link">&para;</a></h3>
 <ol>
 <li><strong>Fai un backup di Home Assistant</strong> (<strong>Impostazioni</strong> → <strong>Sistema</strong> → <strong>Backup</strong>). <strong>Per tornare alla 0.4, ripristina quel backup</strong>: la 0.4 non carica una voce di configurazione nel nuovo formato.</li>
@@ -1510,7 +1518,7 @@
 </thead>
 <tbody>
 <tr>
-<td>Le nuove configurazioni propongono gli scenari di inserimento totale (fuori) e di disinserimento</td>
+<td>Le nuove configurazioni propongono gli scenari di inserimento fuori casa e di disinserimento</td>
 <td>Nulla: le installazioni esistenti mantengono le loro associazioni</td>
 </tr>
 <tr>
@@ -1526,7 +1534,7 @@
 <details class="note">
 <summary>Dettagli</summary>
 <ul>
-<li><strong>Le nuove configurazioni propongono gli scenari di inserimento totale (fuori) e di disinserimento</strong> in base a cosa fanno i tuoi scenari alle aree che importi. Le installazioni esistenti mantengono le loro associazioni.</li>
+<li><strong>Le nuove configurazioni propongono gli scenari di inserimento fuori casa e di disinserimento</strong> in base a cosa fanno i tuoi scenari alle aree che importi. Le installazioni esistenti mantengono le loro associazioni.</li>
 <li><strong>Gli scenari che inseriscono in modalità parziale o immediata vengono letti correttamente.</strong> L'attributo <code>area_actions_details</code> dei pulsanti degli scenari ora dice <code>total</code>, <code>partial</code> o <code>instant</code> per le aree che uno scenario inserisce (prima, <code>arm</code> per totale e <code>unknown</code> per le altre due). Uno scenario che disinserisce alcune aree e ne inserisce altre in modalità parziale o immediata veniva trattato come scenario di disinserimento, quindi se la centrale lo rifiutava, il messaggio non elencava le zone che l'avevano bloccato; ora lo fa.</li>
 <li><strong>Uno scenario bloccato da zone non pronte elenca le zone riportate dalla centrale.</strong> La notifica persistente e i <code>blocking_zones</code> dell'evento <code>inim_smartliving_alarm_scenario_activation_failed</code> ora elencano le stesse zone del messaggio di errore, comprese le zone a riposo che la centrale considera non pronte (per esempio le zone ritardate), ognuna con <code>status</code> <code>not_ready</code>. Prima elencavano solo le zone in allarme o in manomissione, e potevano dire che non era stata trovata nessuna zona.</li>
 </ul>
