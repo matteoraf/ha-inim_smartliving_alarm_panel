@@ -2,7 +2,7 @@
 
 ## Dalla 0.4 { #from-04 }
 
-Questa versione conserva la configurazione della centrale in un nuovo formato. I tuoi ID delle entità e le opzioni restano come sono, e la voce di configurazione viene aggiornata automaticamente. Se arrivi dalla 0.4.0b1 o dalla 0.4.0b2, leggi anche [la sezione qui sotto](#from-040b1-or-040b2). Se arrivi dalla 0.5.0a1, sono nuove solo le entità evento della centrale.
+Questa versione conserva la configurazione della centrale in un nuovo formato. I tuoi ID delle entità e le opzioni restano come sono, e la voce di configurazione viene aggiornata automaticamente. Se arrivi dalla 0.4.0b1 o dalla 0.4.0b2, leggi anche [la sezione qui sotto](#from-040b1-or-040b2). Se arrivi dalla 0.5.0a1, sono nuove le modifiche da *Sei entità evento* in poi.
 
 ### Prima di aggiornare { #before-you-update }
 

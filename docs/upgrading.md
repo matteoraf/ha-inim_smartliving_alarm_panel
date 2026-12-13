@@ -2,7 +2,7 @@
 
 ## From 0.4 { #from-04 }
 
-This version keeps the panel configuration in a new format. Your entity IDs and options stay as they are, and your configuration entry is updated automatically. Coming from 0.4.0b1 or 0.4.0b2, read also [the section below](#from-040b1-or-040b2). Coming from 0.5.0a1, only the panel's event entities are new.
+This version keeps the panel configuration in a new format. Your entity IDs and options stay as they are, and your configuration entry is updated automatically. Coming from 0.4.0b1 or 0.4.0b2, read also [the section below](#from-040b1-or-040b2). Coming from 0.5.0a1, the changes from *Six event entities* on are new.
 
 ### Before you update { #before-you-update }
 
