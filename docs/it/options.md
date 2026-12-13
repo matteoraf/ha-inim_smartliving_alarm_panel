@@ -7,13 +7,13 @@ Le opzioni stabiliscono come l'integrazione legge la tua centrale e cosa fa quan
 Quando aggiungi una centrale, l'ultimo passaggio chiede:
 
 *   **Numero di eventi da conservare nel registro**: quanti eventi recenti conserva il sensore del registro eventi.
-*   **Scenario inserimento parziale (casa), totale (fuori), notte, vacanza e Scenario disinserimento**: quale dei tuoi scenari attiva la scheda *Pannello degli Allarmi* per ogni pulsante. Una modalità di inserimento senza scenario non viene proposta; il disinserimento senza scenario non riesce, con un messaggio.
+*   **Scenario inserimento in casa, fuori casa, notte, in vacanza e Scenario disinserimento**: quale dei tuoi scenari attiva la scheda *Pannello degli Allarmi* per ogni pulsante. Una modalità di inserimento senza scenario non viene proposta; il disinserimento senza scenario non riesce, con un messaggio.
 
-La configurazione propone lo scenario di **inserimento totale (fuori)** e quello di **disinserimento** in base a cosa fanno i tuoi scenari alle aree che importi. Controlla la mappatura proposta e cambiala se necessario.
+La configurazione propone lo scenario di **inserimento fuori casa** e quello di **disinserimento** in base a cosa fanno i tuoi scenari alle aree che importi. Controlla la mappatura proposta e cambiala se necessario.
 
-??? note "Come vengono proposti gli scenari di inserimento totale e di disinserimento"
+??? note "Come vengono proposti gli scenari di inserimento fuori casa e di disinserimento"
 
-    *   **Inserimento totale (fuori)**: uno scenario importato che inserisce tutte le aree importate (prima uno che le inserisce tutte in modalità totale, poi quello con il numero più basso).
+    *   **Inserimento fuori casa**: uno scenario importato che inserisce tutte le aree importate (prima uno che le inserisce tutte in modalità totale, poi quello con il numero più basso).
     *   **Disinserimento**: lo scenario importato con il numero più basso che disinserisce tutte le aree importate.
 
     Quello che uno scenario fa alle aree che non importi, o che il tuo codice utente non può comandare, non conta. Se nessuno scenario va bene, la modalità resta senza scenario. Vengono proposti solo gli scenari che importi, e non quelli che cambiano delle aree ma nessuna del tuo codice utente (verrebbero rifiutati); i campi di associazione compaiono solo se si può proporre almeno uno scenario.
@@ -90,7 +90,7 @@ Con una scheda SmartLAN/SI, la pagina del dispositivo della centrale ha un inter
 *   Mentre un'altra app è collegata, Home Assistant non riesce a raggiungere la scheda: le entità non sono disponibili finché l'altra app non si scollega, e i comandi inviati da Home Assistant non riescono, con un messaggio che la scheda non è raggiungibile o è usata da un'altra app. Mentre il software dell'installatore legge la programmazione della centrale (può durare circa un minuto) il log può indicare per quanto tempo la centrale non ha risposto.
 *   La lettura di Home Assistant può a volte occupare la scheda tra due connessioni del software dell'installatore. Se poi il software dell'installatore segnala un errore di connessione, riprova.
 *   La modalità si disattiva da sola dopo **Disattiva la modalità aggiornamento lento dopo** (60 minuti per impostazione predefinita). Impostalo a 0 per tenerla attiva finché non la disattivi tu, per esempio se usi ogni giorno l'app Inim sulla tua rete. Resta attiva, con la stessa ora di fine, quando Home Assistant si riavvia. Se un'altra app occupa la scheda mentre Home Assistant si avvia, l'integrazione all'inizio non riesce a configurarsi e riprova da sola poco dopo.
-*   Per effettuare in sicurezza la programmazione sulla centrale tramite Software, è ad ogni modo consigliabile disabilitare l'integrazione per il tempo necessario al compmletamento, in modo da assicurarsi che non vi siano interferenze.
+*   Per programmare la centrale con il software dell'installatore senza alcuna interferenza, puoi anche disabilitare l'integrazione finché non hai finito (voce della centrale, menu ⋮, **Disabilita**), e poi riabilitarla.
 *   I termostati vengono letti insieme al resto della centrale, a ogni lettura o a una ogni tanto: al primo multiplo dell'intervallo dell'aggiornamento lento che sia almeno pari all'intervallo **Termostati**.
 *   Quando si disattiva, ogni parte della centrale viene letta subito, poi agli intervalli qui sopra.
 *   Per averla attiva a orari stabiliti, usa un'automazione che accende e spegne l'interruttore.
@@ -146,10 +146,10 @@ Tutti gli altri funzionano come prima e non hanno mai bisogno del codice: il tuo
 | Opzione | Dove | Valori | Predefinito | Cosa fa |
 |---|---|---|---|---|
 | **Numero di eventi da conservare nel registro** | configurazione, Impostazioni generali | da 1 a 100 | 50 | Quanti eventi recenti il sensore del registro eventi conserva nei suoi attributi. |
-| **Scenario inserimento parziale (casa)** | configurazione, Impostazioni generali | *Nessuno (non assegnare)* o uno scenario importato | nessuno | Lo scenario che attiva il pulsante *Attiva in casa* del pannello di allarme. |
-| **Scenario inserimento totale (fuori)** | configurazione, Impostazioni generali | come sopra | proposto | Lo scenario che attiva il pulsante *Attiva fuori casa* del pannello di allarme. |
+| **Scenario inserimento in casa** | configurazione, Impostazioni generali | *Nessuno (non assegnare)* o uno scenario importato | nessuno | Lo scenario che attiva il pulsante *Attiva in casa* del pannello di allarme. |
+| **Scenario inserimento fuori casa** | configurazione, Impostazioni generali | come sopra | proposto | Lo scenario che attiva il pulsante *Attiva fuori casa* del pannello di allarme. |
 | **Scenario inserimento notte** | configurazione, Impostazioni generali | come sopra | nessuno | Lo scenario che attiva il pulsante *Attiva notte* del pannello di allarme. |
-| **Scenario inserimento vacanza** | configurazione, Impostazioni generali | come sopra | nessuno | Lo scenario che attiva il pulsante *Attiva in vacanza* del pannello di allarme. |
+| **Scenario inserimento in vacanza** | configurazione, Impostazioni generali | come sopra | nessuno | Lo scenario che attiva il pulsante *Attiva in vacanza* del pannello di allarme. |
 | **Scenario disinserimento** | configurazione, Impostazioni generali | come sopra | proposto | Lo scenario che attiva il pulsante *Disattiva* del pannello di allarme. |
 | **Modalità di inserimento predefinita delle aree** | Impostazioni generali | *Totale*, *Parziale*, *Immediata* | *Totale* | La modalità in cui l'interruttore di un'area inserisce quando viene acceso. Il selettore della modalità di inserimento di ogni area offre tutte le modalità. |
 | **Modalità di inserimento per area** | un passaggio a sé | *Usa la predefinita*, *Totale*, *Parziale*, *Immediata*, per ogni area | *Usa la predefinita* | Una modalità diversa per gli interruttori di singole aree. |

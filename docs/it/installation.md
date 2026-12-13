@@ -72,6 +72,8 @@ Il pulsante apre il repository nel Marketplace con Home Assistant 2026.11 o succ
 
 Poi [aggiungi la tua centrale](setup.md#adding-a-panel).
 
+Per rimuoverla in seguito, vedi [Rimuovere una centrale](setup.md#removing-a-panel).
+
 ## Versioni pre-release { #preview-versions }
 
 Le versioni come `0.4.0a1` (anteprima) o `0.4.0b1` (beta) sono pubblicate come *pre-release* su GitHub. Vengono proposte solo a chi le chiede.

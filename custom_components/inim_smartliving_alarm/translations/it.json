@@ -15,6 +15,9 @@
           "description": "Schede trovate nella sottorete di Home Assistant e non ancora configurate: {count}. Scegline una; il suo indirizzo viene inserito nella pagina successiva.",
           "data": {
             "found_board": "Scheda"
+          },
+          "data_description": {
+            "found_board": "Le schede che hanno risposto nella sottorete di Home Assistant, con il loro indirizzo e tipo."
           }
         },
         "discover_none": {
@@ -36,8 +39,10 @@
             "panel_name": "Nome centrale"
           },
           "data_description": {
+            "host": "L'indirizzo IP della scheda, per esempio 192.168.1.100.",
             "port": "5004, se non è stata cambiata nelle impostazioni della scheda.",
-            "pin": "Un codice utente della centrale (da 1 a 6 cifre). I comandi vengono inviati con questo codice, che deve quindi avere le aree da comandare."
+            "pin": "Un codice utente della centrale (da 1 a 6 cifre). I comandi vengono inviati con questo codice, che deve quindi avere le aree da comandare.",
+            "panel_name": "Il nome della centrale in Home Assistant, per esempio Casa; gli ID delle entità iniziano con questo nome."
           }
         },
         "smartlan_g": {
@@ -52,10 +57,12 @@
             "panel_name": "Nome centrale"
           },
           "data_description": {
+            "host": "L'indirizzo IP della scheda, per esempio 192.168.1.100.",
             "port": "La porta impostata nella scheda (il software dell'installatore propone 5004).",
             "username": "Il nome utente della pagina web della scheda; insieme alla password cifra la connessione.",
             "password": "La password della pagina web della scheda.",
-            "pin": "Un codice utente della centrale (da 1 a 6 cifre). I comandi vengono inviati con questo codice, che deve quindi avere le aree da comandare."
+            "pin": "Un codice utente della centrale (da 1 a 6 cifre). I comandi vengono inviati con questo codice, che deve quindi avere le aree da comandare.",
+            "panel_name": "Il nome della centrale in Home Assistant, per esempio Casa; gli ID delle entità iniziano con questo nome."
           }
         },
         "items": {
@@ -67,6 +74,9 @@
               "description": "Le aree della centrale.",
               "data": {
                 "areas": "Aree da importare"
+              },
+              "data_description": {
+                "areas": "Ogni area selezionata ha il suo interruttore, il selettore della modalità di inserimento e i sensori."
               }
             },
             "zones": {
@@ -74,6 +84,9 @@
               "description": "Le zone della centrale: sono elencati solo i terminali programmati come zone.",
               "data": {
                 "zones": "Zone da importare"
+              },
+              "data_description": {
+                "zones": "Ogni zona selezionata ha i suoi sensori e il suo interruttore per inclusione/esclusione."
               }
             },
             "scenarios": {
@@ -81,6 +94,9 @@
               "description": "Gli scenari della centrale.",
               "data": {
                 "scenarios": "Scenari da importare"
+              },
+              "data_description": {
+                "scenarios": "Ogni scenario selezionato ha il suo pulsante e il suo sensore 'Attivo'; le modalità di attivazione del pannello di allarme di Home Assistant possono usare solo questi."
               }
             },
             "outputs": {
@@ -88,6 +104,9 @@
               "description": "Le uscite che il tuo codice utente può comandare: le uscite su terminale e le uscite fisse O1-O3. Sono selezionate per te solo le uscite che l'installatore ha indicato come uscite domotiche: un'uscita può comandare una sirena, una serratura o un cancello, quindi seleziona solo quelle che vuoi comandare da Home Assistant. Un'uscita su una delle prime tre posizioni dei terminali della centrale non si può comandare a distanza e non è elencata.",
               "data": {
                 "outputs": "Uscite da importare"
+              },
+              "data_description": {
+                "outputs": "Ogni uscita selezionata ha un interruttore, o una luce per un dimmer, che agisce sul dispositivo reale."
               }
             },
             "thermostats": {
@@ -95,6 +114,9 @@
               "description": "Le tastiere abilitate, per il termostato di ciascuna. Sono già selezionate le tastiere che rilevano la temperatura ambiente. Il termostato di una tastiera ha le sue entità anche se non è in uso: togli la selezione a quelli che non vuoi.",
               "data": {
                 "thermostats": "Termostati da importare"
+              },
+              "data_description": {
+                "thermostats": "Ogni termostato selezionato ha un'entità clima e un sensore di temperatura."
               }
             }
           }
@@ -104,11 +126,19 @@
           "description": "Imposta le opzioni iniziali. Potranno essere modificate in seguito dalla pagina di configurazione dell'integrazione.",
           "data": {
             "event_log_size": "Numero di eventi da conservare nel registro",
-            "scenario_arm_home": "Scenario inserimento parziale (casa)",
-            "scenario_arm_away": "Scenario inserimento totale (fuori)",
+            "scenario_arm_home": "Scenario inserimento in casa",
+            "scenario_arm_away": "Scenario inserimento fuori casa",
             "scenario_arm_night": "Scenario inserimento notte",
-            "scenario_arm_vacation": "Scenario inserimento vacanza",
+            "scenario_arm_vacation": "Scenario inserimento in vacanza",
             "scenario_disarm": "Scenario disinserimento"
+          },
+          "data_description": {
+            "event_log_size": "Quanti eventi recenti della centrale conserva il sensore Registro eventi, da 1 a 100.",
+            "scenario_arm_home": "Lo scenario che esegue 'Attiva in casa' sul pannello di allarme; con Nessuno, la modalità non viene offerta.",
+            "scenario_arm_away": "Lo scenario che esegue 'Attiva fuori casa' sul pannello di allarme; con Nessuno, la modalità non viene offerta.",
+            "scenario_arm_night": "Lo scenario che esegue 'Attiva notte' sul pannello di allarme; con Nessuno, la modalità non viene offerta.",
+            "scenario_arm_vacation": "Lo scenario che esegue 'Attiva in vacanza' sul pannello di allarme; con Nessuno, la modalità non viene offerta.",
+            "scenario_disarm": "Lo scenario che esegue 'Disattiva': scegline uno che disinserisce tutte le aree, altrimenti la centrale disinserita non risulta disinserita."
           }
         },
         "reconfigure": {
@@ -122,6 +152,9 @@
             "pin": "Codice PIN"
           },
           "data_description": {
+            "host": "L'indirizzo IP della scheda; un indirizzo usato da un'altra centrale viene rifiutato.",
+            "port": "La porta TCP della scheda: 5004, se non è stata cambiata dall'installatore.",
+            "username": "Il nome utente della pagina web della scheda.",
             "password": "Lascia vuoto per mantenere la password attuale.",
             "pin": "Lascia vuoto per mantenere il PIN attuale."
           }
@@ -131,6 +164,9 @@
           "description": "La centrale {panel_name} non accetta più il PIN salvato in Home Assistant: il suo codice utente potrebbe essere stato cambiato o cancellato sulla centrale. Inserisci il PIN di un codice utente della centrale. Fino ad allora le entità continuano ad aggiornarsi, ma i comandi vengono rifiutati.",
           "data": {
             "pin": "Codice PIN"
+          },
+          "data_description": {
+            "pin": "Il PIN di un codice utente della centrale, da 1 a 6 cifre."
           }
         },
         "reauth_board": {
@@ -142,6 +178,8 @@
             "pin": "Codice PIN"
           },
           "data_description": {
+            "username": "Il nome utente attuale della pagina web della scheda.",
+            "password": "La password attuale della pagina web della scheda.",
             "pin": "Lascia vuoto per mantenere il PIN attuale."
           }
         }
@@ -188,6 +226,9 @@
               "description": "Le aree della centrale.",
               "data": {
                 "areas": "Aree da importare"
+              },
+              "data_description": {
+                "areas": "Ogni area selezionata ha il suo interruttore, il selettore della modalità di inserimento e i sensori."
               }
             },
             "zones": {
@@ -195,6 +236,9 @@
               "description": "Le zone della centrale: sono elencati solo i terminali programmati come zone.",
               "data": {
                 "zones": "Zone da importare"
+              },
+              "data_description": {
+                "zones": "Ogni zona selezionata ha i suoi sensori e il suo interruttore per inclusione/esclusione."
               }
             },
             "scenarios": {
@@ -202,6 +246,9 @@
               "description": "Gli scenari della centrale.",
               "data": {
                 "scenarios": "Scenari da importare"
+              },
+              "data_description": {
+                "scenarios": "Ogni scenario selezionato ha il suo pulsante e il suo sensore 'Attivo'; le modalità di attivazione del pannello di allarme di Home Assistant possono usare solo questi."
               }
             },
             "outputs": {
@@ -209,6 +256,9 @@
               "description": "Le uscite che il tuo codice utente può comandare: le uscite su terminale e le uscite fisse O1-O3. Sono selezionate per te solo le uscite che l'installatore ha indicato come uscite domotiche: un'uscita può comandare una sirena, una serratura o un cancello, quindi seleziona solo quelle che vuoi comandare da Home Assistant. Un'uscita su una delle prime tre posizioni dei terminali della centrale non si può comandare a distanza e non è elencata.",
               "data": {
                 "outputs": "Uscite da importare"
+              },
+              "data_description": {
+                "outputs": "Ogni uscita selezionata ha un interruttore, o una luce per un dimmer, che agisce sul dispositivo reale."
               }
             },
             "thermostats": {
@@ -216,6 +266,9 @@
               "description": "Le tastiere abilitate, per il termostato di ciascuna. Sono già selezionate le tastiere che rilevano la temperatura ambiente. Il termostato di una tastiera ha le sue entità anche se non è in uso: togli la selezione a quelli che non vuoi.",
               "data": {
                 "thermostats": "Termostati da importare"
+              },
+              "data_description": {
+                "thermostats": "Ogni termostato selezionato ha un'entità clima e un sensore di temperatura."
               }
             }
           }
@@ -226,20 +279,26 @@
         },
         "general": {
           "title": "Impostazioni generali",
-          "description": "Modifica le impostazioni per la tua integrazione Inim.\n\nI comandi vengono inviati con il codice utente **{user_code}**, che controlla queste aree: {user_areas}.",
+          "description": "Le impostazioni dell'integrazione per questa centrale.\n\nI comandi vengono inviati con il codice utente **{user_code}**, che controlla queste aree: {user_areas}.",
           "data": {
             "pin": "Nuovo codice PIN",
             "event_log_size": "Numero di eventi da conservare nel registro",
-            "scenario_arm_home": "Scenario inserimento parziale (casa)",
-            "scenario_arm_away": "Scenario inserimento totale (fuori)",
+            "scenario_arm_home": "Scenario inserimento in casa",
+            "scenario_arm_away": "Scenario inserimento fuori casa",
             "scenario_arm_night": "Scenario inserimento notte",
-            "scenario_arm_vacation": "Scenario inserimento vacanza",
+            "scenario_arm_vacation": "Scenario inserimento in vacanza",
             "scenario_disarm": "Scenario disinserimento",
             "area_switches_default_arm_mode": "Modalità di inserimento predefinita delle aree",
             "zones_not_ready": "Quando le zone non sono pronte"
           },
           "data_description": {
             "pin": "Lascia vuoto per mantenere il PIN attuale.",
+            "event_log_size": "Quanti eventi recenti della centrale conserva il sensore Registro eventi, da 1 a 100.",
+            "scenario_arm_home": "Lo scenario che esegue 'Attiva in casa' sul pannello di allarme; con Nessuno, la modalità non viene offerta.",
+            "scenario_arm_away": "Lo scenario che esegue 'Attiva fuori casa' sul pannello di allarme; con Nessuno, la modalità non viene offerta.",
+            "scenario_arm_night": "Lo scenario che esegue 'Attiva notte' sul pannello di allarme; con Nessuno, la modalità non viene offerta.",
+            "scenario_arm_vacation": "Lo scenario che esegue 'Attiva in vacanza' sul pannello di allarme; con Nessuno, la modalità non viene offerta.",
+            "scenario_disarm": "Lo scenario che esegue 'Disattiva': scegline uno che disinserisce tutte le aree, altrimenti la centrale disinserita non risulta disinserita.",
             "area_switches_default_arm_mode": "Modalità usata quando si accende un interruttore area, a meno che la sua area non abbia una modalità propria in Modalità di inserimento per area. Il selettore della modalità di inserimento di ogni area imposta qualsiasi modalità.",
             "zones_not_ready": "Prima di inserire aree o attivare uno scenario, la centrale indica quali zone non sono pronte. Rifiuta: non viene inviato nulla e un errore elenca le zone. Inserisci comunque: il comando viene inviato e una notifica elenca le zone, che possono far scattare un allarme. In entrambi i casi l'evento inim_smartliving_alarm_zones_not_ready le elenca."
           }
@@ -836,7 +895,7 @@
         "message": "inserire in casa"
       },
       "notification_action_arm_night": {
-        "message": "inserire notte"
+        "message": "inserire in modalità notte"
       },
       "notification_action_arm_vacation": {
         "message": "inserire in vacanza"
@@ -1407,7 +1466,7 @@
     "services": {
       "alarm_reset": {
         "name": "Reset allarme",
-        "description": "Azzera ogni area della centrale Inim che ha memorie allarmi o manomissioni.",
+        "description": "Fa il reset delle memorie allarmi e manomissioni di ogni area della centrale Inim che ne ha.",
         "fields": {
           "code": {
             "name": "Codice",

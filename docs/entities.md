@@ -211,7 +211,7 @@ The events and their keys are in the sensor's attributes: open the sensor, then 
     |---|---|
     | `event_log` | the recent events, newest first (see below) |
     | `event_log_count_current` | how many events are in `event_log` now |
-    | `event_log_size_configured` | the **Number of Events to store in log** option |
+    | `event_log_size_configured` | the **Number of events to keep in the log** option |
     | `latest_event_description` | the newest event's description, in English |
     | `latest_event_timestamp` | the newest event's time |
 

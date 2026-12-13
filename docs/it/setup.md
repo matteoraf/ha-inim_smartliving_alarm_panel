@@ -1,6 +1,6 @@
 # Configurazione { #setup }
 
-Questa pagina spiega come aggiungere la tua centrale a Home Assistant, come cambiarne in seguito i dati di connessione e come rileggerne la configurazione dopo una modifica sulla centrale.
+Questa pagina spiega come aggiungere la tua centrale a Home Assistant, come cambiarne in seguito i dati di connessione, come rileggerne la configurazione dopo una modifica sulla centrale e come rimuoverla.
 
 ## Aggiungere una centrale { #adding-a-panel }
 
@@ -80,7 +80,7 @@ L'integrazione contatta la centrale con i nuovi dati, ne rilegge la configurazio
 
     *   Se la centrale non è raggiungibile, viene mostrato un errore e non cambia nulla.
     *   Un indirizzo già usato da un'altra centrale configurata viene rifiutato, e così un PIN che non corrisponde a nessun codice utente della centrale.
-    *   Il tipo di scheda (SmartLAN/SI o SmartLAN/G) non si può cambiare qui: per farlo, rimuovi l'integrazione e aggiungila di nuovo.
+    *   Il tipo di scheda (SmartLAN/SI o SmartLAN/G) non si può cambiare qui: per farlo, rimuovi la centrale (vedi [Rimuovere una centrale](#removing-a-panel)) e aggiungila di nuovo.
 
 ## Quando il PIN non viene più accettato { #reauthentication }
 
@@ -111,3 +111,48 @@ L'integrazione controlla anche da sola se la programmazione della centrale corri
     *   Le tue opzioni non cambiano e gli ID delle entità restano gli stessi; i nomi delle entità seguono i nuovi nomi della centrale. Un'eccezione: una tastiera abilitata dopo l'ultima lettura che rileva la temperatura ambiente ha il suo termostato già selezionato; i termostati che hai deselezionato restano deselezionati.
     *   Nemmeno le aree, zone e scenari che importi cambiano: una zona cablata in seguito o un nuovo scenario compare, non selezionato, nelle opzioni in **Aree, zone, scenari, uscite e termostati**.
     *   Se la centrale non è raggiungibile, o è in programmazione, viene mostrato un errore e la configurazione salvata viene mantenuta: in programmazione, riprova al termine della programmazione.
+
+## Rimuovere una centrale { #removing-a-panel }
+
+La rimozione di una centrale da Home Assistant non ha alcun impatto sulla centrale, che mantiene la sua programmazione e le sue aree restano inserite o disinserite come sono.
+
+1.  **Includi prima le zone escluse da *Inserisci con esclusione***, se qualcuna è ancora esclusa: una volta rimossa la centrale, Home Assistant non le reinclude più al disinserimento. La scheda della centrale le elenca in *Zone escluse*, segnate *reinclusa al disinserimento*.
+2.  Vai in **Impostazioni** → **Dispositivi e servizi** e apri **Inim SmartLiving Alarm**.
+3.  Apri il menu (⋮) della voce della tua centrale e scegli **Elimina**. Fai lo stesso per ogni centrale.
+
+Cosa viene rimosso con la centrale:
+
+*   Il dispositivo della centrale e le sue entità, con i nomi e gli ID delle entità che hai dato loro. Automazioni, script e plance che le usano non le trovano più.
+*   Le sue opzioni, i suoi utenti con restrizioni e il loro codice, e le sue riparazioni.
+*   La pagina **Inim SmartLiving** nella barra laterale, quando non resta nessuna centrale.
+
+Cosa resta finché non lo rimuovi tu:
+
+*   **La plancia dell'integrazione**: indica che nessuna centrale è caricata, o che la sua centrale non è più configurata. Eliminala in **Impostazioni** → **Plance**.
+*   **Le schede di allarme nelle tue plance**: toglile da quelle plance.
+*   **Automazioni e script** che usano le azioni o gli eventi dell'integrazione.
+
+### Rimuovere i file dell'integrazione { #removing-the-files }
+
+Quando non resta nessuna centrale, rimuovi l'integrazione stessa:
+
+=== "Marketplace (2026.11 o successivo)"
+
+    Quando elimini l'ultima centrale, Home Assistant chiede *Disinstallare anche Inim SmartLiving Alarm?*: scegli **Disinstalla**. Altrimenti:
+
+    1.  Vai in **Impostazioni** → **Marketplace** e apri **Inim SmartLiving Alarm**.
+    2.  Scegli **Disinstalla**.
+    3.  Riavvia Home Assistant.
+
+=== "HACS (da 2026.1 a 2026.10)"
+
+    1.  In HACS, apri **Inim SmartLiving Alarm**.
+    2.  Apri il menu (⋮) e scegli **Rimuovi**.
+    3.  Riavvia Home Assistant.
+
+=== "Manuale"
+
+    1.  Elimina la cartella `inim_smartliving_alarm` dalla tua cartella `config/custom_components`.
+    2.  Riavvia Home Assistant.
+
+Dopo il riavvio, la plancia dell'integrazione, e ogni plancia con le sue schede, mostra un errore finché non le rimuovi.

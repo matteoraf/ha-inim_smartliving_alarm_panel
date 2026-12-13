@@ -247,7 +247,7 @@ test("sirens and calls: asked with the dashboard's texts", () => {
 test("Italian confirmation", () => {
   const panel = demoPanel();
   const model = confirmation(arm({ 1: "total" }), panel, it, { zones: [1, 3] });
-  assert.equal(model.title, "Inserire Ground floor in modo totale?");
+  assert.equal(model.title, "Inserire Ground floor in modalità totale?");
   assert.deepEqual(model.buttons.map((button) => button.label), [
     "Annulla",
     "Inserisci comunque",
@@ -672,7 +672,7 @@ test("Italian event days and how", () => {
   assert.equal(days[1].rows[0].how, "Da remoto");
   assert.equal(
     eventDetails(EVENTS[3], demoPanel(), options, it).rows.find((row) => row.label === "Come").value,
-    "Da remoto: app, cloud o Home Assistant"
+    "Da remoto: app, cloud, Home Assistant o software dell'installatore"
   );
   assert.equal(
     eventDetails(EVENTS[3], demoPanel(), options, it).rows.find((row) => row.label === "Dove"),

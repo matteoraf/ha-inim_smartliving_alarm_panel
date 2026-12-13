@@ -1,6 +1,6 @@
 # Setup { #setup }
 
-This page shows how to add your panel to Home Assistant, how to change its connection details later, and how to read its configuration again after a change on the panel.
+This page shows how to add your panel to Home Assistant, how to change its connection details later, how to read its configuration again after a change on the panel, and how to remove it.
 
 ## Adding a panel { #adding-a-panel }
 
@@ -24,7 +24,7 @@ After [installing](installation.md#installing) the integration and restarting Ho
 
     ![Choosing the areas, zones, scenarios, outputs and thermostats](images/setup-items.webp){ width="560" }
 
-7.  Set the **Initial Options**: how many events to keep and which scenarios the alarm panel card uses. See [Options](options.md#initial-options).
+7.  Set the **Initial options**: how many events to keep and which scenarios the alarm panel card uses. See [Options](options.md#initial-options).
 
     ![The initial options](images/setup-initial-options.webp){ width="480" }
 
@@ -37,8 +37,8 @@ After [installing](installation.md#installing) the integration and restarting Ho
 | **Host** | both boards | The board's IP address, for example `192.168.1.100`. |
 | **Port** | both boards | The board's TCP port: 5004 unless it was changed in the board's settings. |
 | **Board user name** and **Board password** | SmartLAN/G only | The user name and password of the board's web page. The board encrypts the connection with them. |
-| **PIN Code** | both boards | A user PIN of the panel, 1 to 6 digits. Commands are sent with it, so it needs the areas you want to control. |
-| **Panel Name** | optional | The name of the panel in Home Assistant, for example `Home`. Entity IDs start with it. |
+| **PIN code** | both boards | A user PIN of the panel, 1 to 6 digits. Commands are sent with it, so it needs the areas you want to control. |
+| **Panel name** | optional | The name of the panel in Home Assistant, for example `Home`. Entity IDs start with it. |
 
 ### What the items step lists { #what-the-items-step-lists }
 
@@ -80,7 +80,7 @@ The integration contacts the panel with the new details, reads its configuration
 
     *   If the panel cannot be reached, an error is shown and nothing is changed.
     *   An address already used by another configured panel is refused, and so is a PIN that does not match any user code of the panel.
-    *   The board type (SmartLAN/SI or SmartLAN/G) cannot be changed here: remove the integration and add it again for that.
+    *   The board type (SmartLAN/SI or SmartLAN/G) cannot be changed here: remove the panel (see [Removing a panel](#removing-a-panel)) and add it again for that.
 
 ## When the PIN is no longer accepted { #reauthentication }
 
@@ -111,3 +111,48 @@ The integration also checks by itself whether the panel's programming still matc
     *   Your options are not changed, and entity IDs stay the same; entity names follow the new names from the panel. One exception: a keypad enabled since the last read that reports a room temperature gets its thermostat ticked; the thermostats you unticked stay unticked.
     *   The areas, zones and scenarios you import are not changed either: a zone wired later or a new scenario is listed, unticked, in the options under **Areas, zones, scenarios, outputs and thermostats**.
     *   If the panel cannot be reached, or it is in programming mode, an error is shown and the stored configuration is kept: in programming mode, try again when programming has ended.
+
+## Removing a panel { #removing-a-panel }
+
+Removing a panel from Home Assistant sends nothing to the panel: it keeps its programming, and its areas stay armed or disarmed as they are.
+
+1.  **Include the zones bypassed by *Arm with bypass*** first, if some are still bypassed: once the panel is removed, Home Assistant no longer includes them again on disarm. The panel card lists them under *Bypassed zones*, marked *included again on disarm*.
+2.  Go to **Settings** → **Devices & services** and open **Inim SmartLiving Alarm**.
+3.  Open the menu (⋮) of your panel's entry and choose **Delete**. Do the same for each panel.
+
+What goes with it:
+
+*   The panel's device and its entities, with the names and entity IDs you gave them. Automations, scripts and dashboards that use them no longer find them.
+*   Its options, its restricted users and their code, and its repairs.
+*   The **Inim SmartLiving** page in the sidebar, once no panel is left.
+
+What stays until you remove it yourself:
+
+*   **The integration's dashboard**: it shows that no panel is loaded, or that its panel is no longer set up. Delete it under **Settings** → **Dashboards**.
+*   **The alarm cards on your own dashboards**: remove them from those dashboards.
+*   **Automations and scripts** that use the integration's actions or events.
+
+### Removing the integration's files { #removing-the-files }
+
+Once no panel is left, remove the integration itself:
+
+=== "Marketplace (2026.11 or later)"
+
+    When you delete the last panel, Home Assistant asks *Also uninstall Inim SmartLiving Alarm?*: choose **Uninstall**. Otherwise:
+
+    1.  Go to **Settings** → **Marketplace** and open **Inim SmartLiving Alarm**.
+    2.  Choose **Uninstall**.
+    3.  Restart Home Assistant.
+
+=== "HACS (2026.1 to 2026.10)"
+
+    1.  In HACS, open **Inim SmartLiving Alarm**.
+    2.  Open the menu (⋮) and choose **Remove**.
+    3.  Restart Home Assistant.
+
+=== "Manual"
+
+    1.  Delete the `inim_smartliving_alarm` folder from your `config/custom_components` folder.
+    2.  Restart Home Assistant.
+
+After the restart, the integration's dashboard, and any dashboard with its cards, shows an error until you remove them.
