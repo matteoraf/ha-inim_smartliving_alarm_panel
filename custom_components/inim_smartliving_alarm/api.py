@@ -12,9 +12,9 @@ never logged or kept.
 """
 
 import asyncio
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import AsyncIterator, Callable, Collection, Iterable, Mapping
 import contextlib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import logging
 import time
 
@@ -26,9 +26,11 @@ from .protocol.commands import (
     activate_scenario,
     arm_areas,
     bypass_zone,
+    clear_call_queue,
     encode_pin,
     reset_alarm_memory,
     set_output,
+    stop_sirens,
 )
 from .protocol.config import (
     FIXED_OUTPUT_RECORD_LENGTH,
@@ -55,11 +57,18 @@ from .protocol.config import (
     label_address,
     refuses_arming_when_not_ready,
 )
-from .protocol.errors import ProtocolError
+from .protocol.errors import ProtocolError, UnsupportedPanelError, UnsupportedReason
 from .protocol.events import (
     EVENT_RECORD_LENGTH,
+    PanelEvent,
+    decode_event_pointers,
+    decode_event_record,
     event_address,
+    events_written_since,
+    indexes_to_read,
+    newest_indexes,
     normalized_event_record,
+    ring_restarted,
 )
 from .protocol.frames import (
     active_scenario_request,
@@ -77,21 +86,25 @@ from .protocol.model import (
     LABEL_LENGTH,
     PERIPHERALS_ADDRESS,
     SCENARIOS,
+    SMARTLIVING_1050_FW6,
     FirmwareInfo,
     PanelModel,
     model_for_or_fallback,
     parse_model_string,
 )
 from .protocol.report_layout import ReportBlock, ReportTable, Space, table_for
+from .protocol.smartlan import BOARD_SMARTLAN_G, BOARD_SMARTLAN_SI, decode_si_reply
 from .protocol.status import (
     OUTPUT_DETAIL_LENGTH,
     AreaStatus,
+    Faults,
     PanelState,
     ZoneInclusion,
     ZoneMemory,
     ZoneState,
     decode_active_scenario,
     decode_area_status,
+    decode_faults,
     decode_not_ready_zones,
     decode_output_level,
     decode_panel_state,
@@ -99,9 +112,41 @@ from .protocol.status import (
     decode_zone_memory,
     decode_zone_states,
 )
-from .transport.base import PanelTransport, Priority, Session, TransportError
+from .protocol.thermostat import (
+    HEAD_LENGTH as THERMOSTAT_HEAD_LENGTH,
+    KEYPAD_STATUS,
+    KEYPAD_STATUS_LENGTH,
+    TEMPERATURE_LENGTH,
+    ThermostatHead,
+    ThermostatMode,
+    ThermostatSetting,
+    decode_head,
+    decode_setpoint,
+    decode_temperature,
+    decode_thermostats_on,
+    encode_setpoint,
+    setting_write,
+    temperature_request,
+    thermostat_address,
+    weekly_offset,
+)
+from .transport.base import (
+    PanelTransport,
+    Priority,
+    Session,
+    TransportError,
+)
+from .transport.smartlan_g import SmartLanGTransport
+from .transport.smartlan_si import SmartLanSiTransport
 
 _LOGGER = logging.getLogger(__name__)
+
+# Errors of a read or command that did not reach a result: the panel not
+# reachable, a reply not understood, a panel without a profile, a value out
+# of range
+PANEL_ERRORS = (TransportError, ProtocolError, UnsupportedPanelError, ValueError)
+# Events read at most in one go
+MAX_EVENTS_PER_READ = 50
 
 # After accepting a command the panel needs a moment before its status shows
 # the change (measured on a 1050: still old after 88 ms, new after 218 ms)
@@ -133,6 +178,15 @@ class NotReadyError(Exception):
         self.zones = zones
         self.scenario = scenario
         self.areas = areas
+
+
+class ThermostatNotSetError(Exception):
+    """The panel did not keep a thermostat setting that was written."""
+
+    def __init__(self, keypad: int) -> None:
+        """keypad is 0-based."""
+        super().__init__(f"the thermostat of keypad {keypad + 1} kept another value")
+        self.keypad = keypad
 
 
 class ProgrammingModeError(Exception):
@@ -177,6 +231,28 @@ class EventRecord:
 
 
 @dataclass(frozen=True, slots=True)
+class LoggedEvent:
+    """One event of the panel's log, at its ring index."""
+
+    index: int
+    raw: bytes  # as read from the panel
+    event: PanelEvent
+
+
+@dataclass(frozen=True, slots=True)
+class EventBatch:
+    """Events read in one go, newest first, and the newest event's index."""
+
+    events: tuple[LoggedEvent, ...]
+    latest_index: int | None  # None when the log is empty
+    # The log started again since the index asked for (it was cleared): the
+    # events are its newest ones, not those written since that index
+    restarted: bool = False
+    # Events written since that index but not read: more than the limit
+    skipped: int = 0
+
+
+@dataclass(frozen=True, slots=True)
 class PanelConfiguration:
     """The panel's programming that the integration needs.
 
@@ -197,6 +273,7 @@ class PanelConfiguration:
     expander_labels: Labels
     timer_labels: Labels
     siren_labels: Labels
+    phone_labels: Labels  # the names of the phone numbers, never the numbers
     peripherals: Peripherals
     peripherals_raw: bytes
     general_options_raw: bytes
@@ -218,6 +295,9 @@ class PanelConfiguration:
     user_output_mask: bytes
     # Extra output options (L + 3 bytes); empty where the address is not known
     extra_output_options: bytes
+    # The record of the PIN's user code, without its PIN (empty if the PIN
+    # matches none)
+    user_code_record: bytes = b""
 
 
 @dataclass(slots=True)
@@ -333,9 +413,167 @@ class PanelStatus:
     zone_states: tuple[ZoneState, ...]
     zone_inclusion: ZoneInclusion
     zone_memory: ZoneMemory
-    active_scenario: int | None  # 0-based; None when no scenario matches
+    # 0-based; None when no scenario matches the areas' state (the panel
+    # reports a value that is not a scenario), and only then
+    active_scenario: int | None
     panel_state: PanelState | None  # None when the panel's model is not known
     raw: Mapping[int, bytes]  # reply data by register
+    # Faults and supply voltage, read with the state flags; None likewise
+    faults: Faults | None = None
+    raw_active_scenario: bytes = b""  # the active scenario as reported
+    # The selected keypads' thermostats, by 0-based keypad
+    thermostats: Mapping[int, "ThermostatState"] = field(default_factory=dict)
+
+    @property
+    def scenario_matches(self) -> bool:
+        """Whether the areas' state matches a scenario."""
+        return self.active_scenario is not None
+
+
+# The live status read in parts, one per polling group. Each part replaces
+# its fields (and its registers' bytes) in an earlier PanelStatus.
+
+
+@dataclass(frozen=True, slots=True)
+class ZoneReading:
+    """Zone states and zone memory (alarm and tamper memories, outputs)."""
+
+    zone_states: tuple[ZoneState, ...]
+    zone_memory: ZoneMemory
+    raw: Mapping[int, bytes]
+
+    def apply(self, status: PanelStatus) -> PanelStatus:
+        """The status with these zone states and memory."""
+        return replace(
+            status,
+            zone_states=self.zone_states,
+            zone_memory=self.zone_memory,
+            raw={**status.raw, **self.raw},
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class AreaReading:
+    """Area status and the active scenario, read together."""
+
+    areas: AreaStatus
+    active_scenario: int | None
+    raw_active_scenario: bytes
+    raw: Mapping[int, bytes]
+
+    def apply(self, status: PanelStatus) -> PanelStatus:
+        """The status with these areas and active scenario."""
+        return replace(
+            status,
+            areas=self.areas,
+            active_scenario=self.active_scenario,
+            raw_active_scenario=self.raw_active_scenario,
+            raw={**status.raw, **self.raw},
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class InclusionReading:
+    """Zone inclusion and test."""
+
+    zone_inclusion: ZoneInclusion
+    raw: Mapping[int, bytes]
+
+    def apply(self, status: PanelStatus) -> PanelStatus:
+        """The status with this zone inclusion."""
+        return replace(
+            status,
+            zone_inclusion=self.zone_inclusion,
+            raw={**status.raw, **self.raw},
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class PanelStateReading:
+    """The faults register: the panel state flags, the faults and the
+    supply voltage; None when the panel's model is not known."""
+
+    panel_state: PanelState | None
+    raw: Mapping[int, bytes]
+    faults: Faults | None = None
+
+    def apply(self, status: PanelStatus) -> PanelStatus:
+        """The status with these flags and faults."""
+        return replace(
+            status,
+            panel_state=self.panel_state,
+            faults=self.faults,
+            raw={**status.raw, **self.raw},
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class ThermostatState:
+    """A keypad's thermostat as last read."""
+
+    head: ThermostatHead  # mode, season, manual setpoint, daily program
+    # This hour's weekly setpoint, read only in the weekly program
+    weekly_setpoint: float | None
+    # Whether it is heating or cooling now; None where the panel cannot tell
+    on: bool | None
+    # The room temperature; None when not read or not a room temperature
+    temperature: float | None
+
+
+@dataclass(frozen=True, slots=True)
+class ThermostatReading:
+    """The selected keypads' thermostats.
+
+    temperature_failed: the keypads (0-based) whose temperature read got
+    no answer, or none that could be read, this time.
+    """
+
+    thermostats: Mapping[int, ThermostatState]
+    temperature_failed: frozenset[int] = frozenset()
+
+    def apply(self, status: PanelStatus) -> PanelStatus:
+        """The status with these thermostats."""
+        return replace(status, thermostats=self.thermostats)
+
+
+StatusReading = (
+    ZoneReading | AreaReading | InclusionReading | PanelStateReading | ThermostatReading
+)
+
+
+def _zone_reading(raw: Mapping[int, bytes], model: PanelModel) -> ZoneReading:
+    return ZoneReading(
+        zone_states=decode_zone_states(raw[reg.ZONE_STATE], model),
+        zone_memory=decode_zone_memory(raw[reg.ZONE_MEMORY], model),
+        raw={key: raw[key] for key in (reg.ZONE_STATE, reg.ZONE_MEMORY)},
+    )
+
+
+def _area_reading(raw: Mapping[int, bytes], model: PanelModel) -> AreaReading:
+    return AreaReading(
+        areas=decode_area_status(raw[reg.AREA_STATUS], model),
+        active_scenario=decode_active_scenario(raw[reg.ACTIVE_SCENARIO], model),
+        raw_active_scenario=raw[reg.ACTIVE_SCENARIO],
+        raw={key: raw[key] for key in (reg.AREA_STATUS, reg.ACTIVE_SCENARIO)},
+    )
+
+
+def _inclusion_reading(raw: Mapping[int, bytes], model: PanelModel) -> InclusionReading:
+    return InclusionReading(
+        zone_inclusion=decode_zone_inclusion(raw[reg.ZONE_INCLUSION], model),
+        raw={reg.ZONE_INCLUSION: raw[reg.ZONE_INCLUSION]},
+    )
+
+
+def _panel_state_reading(raw: Mapping[int, bytes]) -> PanelStateReading:
+    faults = raw.get(reg.FAULTS)
+    if faults is None:
+        return PanelStateReading(panel_state=None, raw={})
+    return PanelStateReading(
+        panel_state=_panel_state(faults),
+        raw={reg.FAULTS: faults},
+        faults=decode_faults(faults),
+    )
 
 
 class SmartLivingPanel:
@@ -377,9 +615,14 @@ class SmartLivingPanel:
         self.user_code_index: int | None = None
         self.user_code: UserCode | None = None
         self._user_output_mask = b""
+        self._user_code_record = b""
         # The state flags are read only from models with a profile: other
         # firmware may lay out the faults register differently
         self.reads_panel_state = False
+        # The panel refused the last command for its PIN (result 1); cleared
+        # by an accepted command or a re-check that finds the PIN
+        self.pin_refused = False
+        self.pin_refusals = 0  # commands refused for the PIN since start
 
     @property
     def firmware(self) -> FirmwareInfo:
@@ -403,6 +646,49 @@ class SmartLivingPanel:
     async def close(self) -> None:
         """Close the connection."""
         await self.transport.close()
+
+    async def board_reply(self) -> bytes | None:
+        """The SmartLAN/SI board's reply to FIND, read over TCP.
+
+        None for another board, when the board cannot be reached or is in
+        use, or when the reply is not a FIND reply. The reply holds the
+        board's credentials when they are set: never log or store it.
+        """
+        if not isinstance(self.transport, SmartLanSiTransport):
+            return None
+        try:
+            reply = await self.transport.board_reply()
+        except TransportError:
+            return None
+        return reply if decode_si_reply(reply) is not None else None
+
+    async def release(self) -> None:
+        """Close the connection once the current request is done.
+
+        For a board that accepts one client at a time: another app can
+        connect until the next request, which connects again.
+        """
+        await self.transport.close()
+
+    def set_shared(self, shared: bool) -> None:
+        """Share the board with other apps, or hold its connection as usual.
+
+        Shared: one connection attempt with a short timeout (a board in use
+        ignores a new connection, so a request fails in seconds), and the
+        connection is closed shortly after the last request, whatever it
+        was.
+        """
+        self.transport.shared = shared
+
+    @contextlib.asynccontextmanager
+    async def released(self) -> AsyncIterator[None]:
+        """Hold this panel's requests and free its connection meanwhile.
+
+        For another client that must reach the same board, which may accept
+        only one connection; the panel reconnects on its next request.
+        """
+        async with self.transport.released():
+            yield
 
     # ---------------------------------------------------------- identification
 
@@ -428,17 +714,30 @@ class SmartLivingPanel:
                 model.name,
             )
 
+        await self._find_user_code(session, model)
+        if not self.user_code_found:
+            _LOGGER.warning(
+                "The PIN does not match any user code of the panel; "
+                "commands will be refused"
+            )
+        self._firmware, self._model = firmware, model
+        self._model_string = data
+        self.reads_panel_state = known
+        return model
+
+    async def _find_user_code(self, session: Session, model: PanelModel) -> None:
+        """Find the PIN's user code in the PIN table and read its record.
+
+        The table is a sensitive read: never logged, and not kept.
+        """
         table = await session.read_eeprom(
             model.pin_table, model.pin_table_length, sensitive=True
         )
         index = find_code_index(table, self._pin, model)
         del table
         code = None
+        output_mask = record = b""
         if index is None:
-            _LOGGER.warning(
-                "The PIN does not match any user code of the panel; "
-                "commands will be refused"
-            )
             areas = frozenset(range(1, model.areas + 1))
         else:
             record = await session.read_eeprom(
@@ -447,25 +746,45 @@ class SmartLivingPanel:
             )
             code = decode_code_record(record, model)
             areas = code.areas
-            self._user_output_mask = code_output_mask(record, model)
-        self._firmware, self._model = firmware, model
-        self._model_string = data
+            output_mask = code_output_mask(record, model)
         self._user_areas = areas
+        self._user_output_mask = output_mask
+        self._user_code_record = record
         self.user_code_found = index is not None
         self.user_code_index, self.user_code = index, code
-        self.reads_panel_state = known
-        return model
+
+    async def refresh_user_code(self) -> bool:
+        """Look the PIN up again in the PIN table; whether it matches a code.
+
+        The same two reads as when the panel is identified (the PIN table,
+        then the code's record): the user code's number, areas and outputs
+        are updated. A PIN found clears pin_refused.
+        """
+        async with self.transport.session() as session:
+            model = await self._identify(session)
+            await self._find_user_code(session, model)
+        if self.user_code_found:
+            self.pin_refused = False
+        return self.user_code_found
 
     # ----------------------------------------------------------- configuration
 
     async def read_configuration(self) -> PanelConfiguration:
         """Read labels, enabled peripherals, terminals, zones and scenarios.
 
-        Raises ProgrammingModeError if the panel is in programming mode
-        before or after the reads, as the configuration may be changing.
+        The PIN is looked up again (as when the panel is identified, which
+        a first session does already), so that the configuration holds the
+        current record of its user code. Raises ProgrammingModeError if the
+        panel is in programming mode before or after the reads, as the
+        configuration may be changing.
         """
         async with self.transport.session() as session:
+            identified = self._model is not None
             model = await self._identify(session)
+            if identified:
+                await self._find_user_code(session, model)
+                if self.user_code_found:
+                    self.pin_refused = False
             await self._check_not_programming(session)
             pointers = await session.read_ram(reg.LABELS_AREAS, _LABEL_POINTERS_LENGTH)
 
@@ -489,6 +808,7 @@ class SmartLivingPanel:
             expander_labels = await labels(reg.LABELS_EXPANDERS, model.expanders)
             timer_labels = await labels(reg.LABELS_TIMERS, model.timers)
             siren_labels = await labels(reg.LABELS_SIRENS, model.sirens)
+            phone_labels = await labels(reg.LABELS_PHONES, model.phone_numbers)
             fixed_output_labels = await labels(reg.LABELS_FIXED_OUTPUTS, FIXED_OUTPUTS)
             # The enabled peripherals and the general options, in one go
             setup_block = await session.read_eeprom(
@@ -539,6 +859,7 @@ class SmartLivingPanel:
             expander_labels=expander_labels,
             timer_labels=timer_labels,
             siren_labels=siren_labels,
+            phone_labels=phone_labels,
             peripherals=decode_peripherals(peripherals, model),
             peripherals_raw=peripherals,
             general_options_raw=general_options,
@@ -560,6 +881,7 @@ class SmartLivingPanel:
             fixed_output_records=fixed_outputs,
             user_output_mask=self._user_output_mask,
             extra_output_options=extra_output_options,
+            user_code_record=self._user_code_record,
         )
 
     # ------------------------------------------------------------------ status
@@ -568,29 +890,88 @@ class SmartLivingPanel:
         """Read areas, zones, the active scenario and the state flags in one go."""
         async with self.transport.session() as session:
             model = await self._identify(session)
-            raw: dict[int, bytes] = {}
-            for register, length in (
-                (reg.AREA_STATUS, model.area_status_length),
-                (reg.ZONE_STATE, model.zone_state_length),
-                (reg.ZONE_INCLUSION, model.zone_inclusion_length),
-                (reg.ZONE_MEMORY, model.zone_memory_length),
-            ):
-                raw[register] = await session.read(read_ram(register, length), length)
-            raw[reg.ACTIVE_SCENARIO] = await session.read(
-                active_scenario_request(area_mask(self._user_areas)), 1
+            raw = await self._read_registers(
+                session,
+                model,
+                (reg.AREA_STATUS, reg.ZONE_STATE, reg.ZONE_INCLUSION, reg.ZONE_MEMORY),
             )
-            if self.reads_panel_state:
-                raw[reg.FAULTS] = await session.read_ram(reg.FAULTS, reg.FAULTS_LENGTH)
-        faults = raw.get(reg.FAULTS)
+            raw.update(await self._read_active_scenario(session))
+            raw.update(await self._read_faults(session))
+        areas = _area_reading(raw, model)
+        zones = _zone_reading(raw, model)
+        panel_state = _panel_state_reading(raw)
         return PanelStatus(
-            areas=decode_area_status(raw[reg.AREA_STATUS], model),
-            zone_states=decode_zone_states(raw[reg.ZONE_STATE], model),
-            zone_inclusion=decode_zone_inclusion(raw[reg.ZONE_INCLUSION], model),
-            zone_memory=decode_zone_memory(raw[reg.ZONE_MEMORY], model),
-            active_scenario=decode_active_scenario(raw[reg.ACTIVE_SCENARIO], model),
-            panel_state=None if faults is None else _panel_state(faults),
+            areas=areas.areas,
+            zone_states=zones.zone_states,
+            zone_inclusion=_inclusion_reading(raw, model).zone_inclusion,
+            zone_memory=zones.zone_memory,
+            active_scenario=areas.active_scenario,
+            panel_state=panel_state.panel_state,
             raw=raw,
+            raw_active_scenario=areas.raw_active_scenario,
+            faults=panel_state.faults,
         )
+
+    async def read_zones(self) -> ZoneReading:
+        """Read the zone states and the zone memory."""
+        async with self.transport.session() as session:
+            model = await self._identify(session)
+            raw = await self._read_registers(
+                session, model, (reg.ZONE_STATE, reg.ZONE_MEMORY)
+            )
+        return _zone_reading(raw, model)
+
+    async def read_areas(self) -> AreaReading:
+        """Read the area status and the active scenario."""
+        async with self.transport.session() as session:
+            model = await self._identify(session)
+            raw = await self._read_registers(session, model, (reg.AREA_STATUS,))
+            raw.update(await self._read_active_scenario(session))
+        return _area_reading(raw, model)
+
+    async def read_zone_inclusion(self) -> InclusionReading:
+        """Read the zone inclusion and test flags."""
+        async with self.transport.session() as session:
+            model = await self._identify(session)
+            raw = await self._read_registers(session, model, (reg.ZONE_INCLUSION,))
+        return _inclusion_reading(raw, model)
+
+    async def read_panel_state(self) -> PanelStateReading:
+        """Read the faults register: state flags, faults and supply voltage
+        (nothing on a panel without a profile)."""
+        async with self.transport.session() as session:
+            await self._identify(session)
+            raw = await self._read_faults(session)
+        return _panel_state_reading(raw)
+
+    async def _read_registers(
+        self, session: Session, model: PanelModel, registers: Iterable[int]
+    ) -> dict[int, bytes]:
+        """Read status registers, each with the model's length."""
+        lengths = {
+            reg.AREA_STATUS: model.area_status_length,
+            reg.ZONE_STATE: model.zone_state_length,
+            reg.ZONE_INCLUSION: model.zone_inclusion_length,
+            reg.ZONE_MEMORY: model.zone_memory_length,
+        }
+        raw: dict[int, bytes] = {}
+        for register in registers:
+            length = lengths[register]
+            raw[register] = await session.read(read_ram(register, length), length)
+        return raw
+
+    async def _read_active_scenario(self, session: Session) -> dict[int, bytes]:
+        """The active scenario for the user code's areas (1 byte)."""
+        data = await session.read(
+            active_scenario_request(area_mask(self._user_areas)), 1
+        )
+        return {reg.ACTIVE_SCENARIO: data}
+
+    async def _read_faults(self, session: Session) -> dict[int, bytes]:
+        """The faults register, only on a panel with a profile of its own."""
+        if not self.reads_panel_state:
+            return {}
+        return {reg.FAULTS: await session.read_ram(reg.FAULTS, reg.FAULTS_LENGTH)}
 
     async def _not_ready_for_areas(
         self, session: Session, modes: Mapping[int, ArmMode]
@@ -622,6 +1003,158 @@ class SmartLivingPanel:
         )
         return decode_not_ready_zones(data, model)
 
+    # ------------------------------------------------------------ thermostats
+
+    async def probe_thermostats(self, keypads: Iterable[int]) -> frozenset[int]:
+        """The keypads (0-based) whose thermostat can be used.
+
+        A keypad counts when its room temperature read answers with a room
+        temperature; a keypad whose read fails (no answer, or one that
+        cannot be read) does not. Each keypad is read in a session of its
+        own, so that a keypad that does not answer holds the connection for
+        that one request only. Nothing on a panel without a profile of
+        its own.
+        """
+        found: set[int] = set()
+        for keypad in sorted(set(keypads)):
+            async with self.transport.session() as session:
+                model = await self._identify(session)
+                if not self.reads_panel_state:
+                    return frozenset()
+                if not 0 <= keypad < model.keypads:
+                    continue
+                try:
+                    data = await session.read(
+                        temperature_request(keypad, model, self.transport.dialect),
+                        TEMPERATURE_LENGTH,
+                    )
+                except PANEL_ERRORS as err:
+                    # No answer, or not one that can be read: no thermostat
+                    _LOGGER.debug("Keypad %s: no temperature (%s)", keypad + 1, err)
+                    continue
+            if decode_temperature(data) is not None:
+                found.add(keypad)
+        return frozenset(found)
+
+    async def read_thermostats(
+        self,
+        keypads: Iterable[int],
+        *,
+        hour: int,
+        weekday: int,
+        skip_temperature: Collection[int] = (),
+    ) -> ThermostatReading:
+        """Read the thermostats of these keypads (0-based).
+
+        Per keypad: the first 27 bytes of its block, the weekly setpoint
+        for this hour and weekday (0 = Sunday) when it follows the weekly
+        program, and its room temperature unless in skip_temperature. A
+        temperature read that fails (no answer, or one that cannot be read)
+        leaves the temperature unknown and does not fail the reading. On
+        firmware 6 the keypad status block also says which thermostats are
+        calling now. Nothing on a panel without a profile of its own.
+
+        The keypad status block is read in a short session of its own, then
+        each keypad in one of its own, so that a keypad that does not answer
+        keeps a waiting command out for that keypad only.
+        """
+        wanted = sorted(set(keypads))
+        failed: set[int] = set()
+        states: dict[int, ThermostatState] = {}
+        async with self.transport.session() as session:
+            model = await self._identify(session)
+            if not self.reads_panel_state or not wanted:
+                return ThermostatReading({})
+            on: frozenset[int] | None = None
+            if model.keypad_status:
+                on = decode_thermostats_on(
+                    await session.read_ram(KEYPAD_STATUS, KEYPAD_STATUS_LENGTH), model
+                )
+        dialect = self.transport.dialect
+        for keypad in wanted:
+            async with self.transport.session() as session:
+                address = thermostat_address(model, keypad)
+                head = decode_head(
+                    await session.read_eeprom(address, THERMOSTAT_HEAD_LENGTH)
+                )
+                weekly = None
+                if head.mode is ThermostatMode.WEEKLY:
+                    raw = await session.read_eeprom(
+                        address + weekly_offset(hour, weekday), 1
+                    )
+                    weekly = decode_setpoint(raw[0])
+                temperature = None
+                if keypad not in skip_temperature:
+                    try:
+                        temperature = decode_temperature(
+                            await session.read(
+                                temperature_request(keypad, model, dialect),
+                                TEMPERATURE_LENGTH,
+                            )
+                        )
+                    except PANEL_ERRORS as err:
+                        # Unanswered or unreadable: unknown, the rest is read
+                        _LOGGER.debug(
+                            "Keypad %s: temperature not read (%s)", keypad + 1, err
+                        )
+                        failed.add(keypad)
+                states[keypad] = ThermostatState(
+                    head=head,
+                    weekly_setpoint=weekly,
+                    on=None if on is None else keypad in on,
+                    temperature=temperature,
+                )
+        return ThermostatReading(states, frozenset(failed))
+
+    async def set_thermostat(
+        self,
+        keypad: int,
+        *,
+        season: int | None = None,
+        setpoint: float | None = None,
+        mode: int | None = None,
+    ) -> ThermostatHead:
+        """Change a keypad's (0-based) thermostat: season, manual setpoint
+        (degrees Celsius) and regulation mode, each when given.
+
+        The settings that already hold the value asked for are not written.
+        The others are written one byte each, season first and mode last,
+        then the block is read back: ThermostatNotSetError if the panel did
+        not keep a value. Refused (ProgrammingModeError) while the panel is
+        in programming mode, and on a panel without a profile of its own.
+        Returns the first 27 bytes of the block as read back.
+        """
+        raw_setpoint = None if setpoint is None else encode_setpoint(setpoint)
+        async with self.transport.session(Priority.COMMAND) as session:
+            model = await self._identify(session)
+            if not self.reads_panel_state:
+                raise UnsupportedPanelError(
+                    "thermostats need the panel's own model profile",
+                    UnsupportedReason.FIRMWARE,
+                )
+            address = thermostat_address(model, keypad)
+            await self._check_not_programming(session)
+            current = await session.read_eeprom(address, len(ThermostatSetting))
+            asked = (
+                (ThermostatSetting.SEASON, season),
+                (ThermostatSetting.SETPOINT, raw_setpoint),
+                (ThermostatSetting.MODE, mode),
+            )
+            writes = [
+                (setting, int(value))
+                for setting, value in asked
+                if value is not None and current[setting] != int(value)
+            ]
+            for setting, value in writes:
+                frame, payload = setting_write(
+                    model, keypad, setting, value, self.transport.dialect
+                )
+                await session.write(frame, payload)
+            data = await session.read_eeprom(address, THERMOSTAT_HEAD_LENGTH)
+        if any(data[setting] != value for setting, value in writes):
+            raise ThermostatNotSetError(keypad)
+        return decode_head(data)
+
     async def read_ram(self, address: int, length: int) -> bytes:
         """Read RAM (in parts if needed)."""
         async with self.transport.session() as session:
@@ -648,6 +1181,48 @@ class SmartLivingPanel:
                 event_address(index, model), EVENT_RECORD_LENGTH
             )
         return EventRecord(raw, normalized_event_record(raw, model))
+
+    async def read_events(
+        self,
+        *,
+        count: int | None = None,
+        after: int | None = None,
+        limit: int = MAX_EVENTS_PER_READ,
+    ) -> EventBatch:
+        """The newest count events, or those written after a ring index.
+
+        At most limit events, newest first. A record that cannot be read
+        ends the read: the events read until then are returned. If the log
+        started again since that index (it was cleared), its newest events
+        up to limit are returned, marked restarted. Raises if the ring
+        pointers cannot be read.
+        """
+        data = await self.read_ram(reg.EVENT_POINTERS, reg.EVENT_POINTERS_LENGTH)
+        model = self.model
+        pointers = decode_event_pointers(data, model)
+        newest = newest_indexes(pointers, model, 1)
+        events: list[LoggedEvent] = []
+        restarted = after is not None and ring_restarted(pointers, model, after, limit)
+        if restarted:
+            count, after = limit, None
+        skipped = 0
+        if after is not None:
+            skipped = max(0, events_written_since(pointers, model, after) - limit)
+        indexes = indexes_to_read(
+            pointers, model, count=count, after=after, limit=limit
+        )
+        for index in indexes:
+            try:
+                read = await self.read_event_record(index)
+            except PANEL_ERRORS as err:
+                _LOGGER.info("Stopped reading events at %s: %s", index, err)
+                break
+            events.append(
+                LoggedEvent(index, read.raw, decode_event_record(read.raw, model))
+            )
+        return EventBatch(
+            tuple(events), newest[0] if newest else None, restarted, skipped
+        )
 
     # ---------------------------------------------------------- system report
 
@@ -814,6 +1389,17 @@ class SmartLivingPanel:
             lambda model: reset_alarm_memory(self._pin, areas, model)
         )
 
+    async def stop_sirens(self) -> CommandResult:
+        """Reset the alarm of every area the user code may use.
+
+        The vendor's "stop sirens": ending the alarms turns the sirens off.
+        """
+        return await self._command(lambda _model: stop_sirens(self._pin))
+
+    async def clear_call_queue(self) -> CommandResult:
+        """Clear the queue of telephone calls the panel has still to make."""
+        return await self._command(lambda _model: clear_call_queue(self._pin))
+
     async def bypass_zone(
         self, slot: int, *, bypass: bool, second_zone: bool = False
     ) -> CommandResult:
@@ -896,6 +1482,11 @@ class SmartLivingPanel:
         """
         await self._check_not_programming(session)
         result = await session.command(command)
+        if result.ok:
+            self.pin_refused = False
+        elif result.reason == "invalid_code":
+            self.pin_refused = True
+            self.pin_refusals += 1
         await self._check_not_programming(session, sent=True)
         if result.ok and self.command_settle > 0:
             await asyncio.sleep(self.command_settle)  # still holding the session
@@ -940,3 +1531,33 @@ def _panel_state(faults: bytes) -> PanelState:
     """The panel state flags, read with the faults register."""
     start = reg.PANEL_STATE_OFFSET
     return decode_panel_state(faults[start : start + reg.PANEL_STATE_LENGTH])
+
+
+def create_panel(
+    host: str,
+    port: int,
+    pin: str,
+    *,
+    board: str = BOARD_SMARTLAN_SI,
+    username: str = "",
+    password: str = "",
+    **options: float,
+) -> SmartLivingPanel:
+    """A panel behind a SmartLAN/SI or SmartLAN/G board.
+
+    User name and password are the SmartLAN/G board's (they derive its
+    encryption key). Options are the transport's (timeouts, pauses). Panels
+    without a profile of their own (models other than those supported,
+    firmware below 6) are handled with the SmartLiving 1050's layout, with a
+    warning.
+    """
+    transport: PanelTransport
+    if board == BOARD_SMARTLAN_G:
+        transport = SmartLanGTransport(
+            host, port, username=username, password=password, **options
+        )
+    elif board == BOARD_SMARTLAN_SI:
+        transport = SmartLanSiTransport(host, port, **options)
+    else:
+        raise ValueError(f"unknown board type: {board}")
+    return SmartLivingPanel(transport, pin, fallback_model=SMARTLIVING_1050_FW6)

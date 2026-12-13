@@ -90,6 +90,8 @@ COMMANDS = {
     "reset": lambda panel: panel.reset_alarm_memory(frozenset({4})),
     "bypass": lambda panel: panel.bypass_zone(17, bypass=True),
     "scenario": lambda panel: panel.activate_scenario(2, check_ready=False),
+    "stop sirens": lambda panel: panel.stop_sirens(),
+    "clear call queue": lambda panel: panel.clear_call_queue(),
 }
 
 

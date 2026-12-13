@@ -16,8 +16,13 @@ from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
-from custom_components.inim_smartliving_alarm import diagnostics, report_crypto
-from custom_components.inim_smartliving_alarm.const import DATA_API_CLIENT, DOMAIN
+from custom_components.inim_smartliving_alarm import diagnostics, issues, report_crypto
+from custom_components.inim_smartliving_alarm.config_check import CheckTrigger
+from custom_components.inim_smartliving_alarm.const import (
+    DATA_COORDINATOR,
+    DATA_PANEL,
+    DOMAIN,
+)
 from custom_components.inim_smartliving_alarm.diagnostics import (
     PRIVATE_COPY,
     SNAPSHOT_LIFETIME,
@@ -26,13 +31,25 @@ from custom_components.inim_smartliving_alarm.diagnostics import (
     async_set_level,
     report_state,
 )
+from custom_components.inim_smartliving_alarm.protocol.commands import (
+    ArmMode,
+    arm_areas,
+    encode_pin,
+)
+from custom_components.inim_smartliving_alarm.protocol.errors import ProtocolError
 from custom_components.inim_smartliving_alarm.protocol.masking import Level
+from custom_components.inim_smartliving_alarm.protocol.model import (
+    SMARTLIVING_1050_FW6 as SL1050,
+)
 from custom_components.inim_smartliving_alarm.report_state import (
     async_drop_report_state,
 )
 
-from .fake_panel import FakePanel
-from .fake_panel.discovery import si_reply
+from .fake_panel import TRANSPORT_G, FakePanel, const as c
+from .fake_panel.discovery import g_reply, si_reply
+from .test_config_flow import OPTIONS, board_form, pick_items, submit, unload_all
+from .test_panel_clock import VALID_CODE, set_panel_clock
+from .test_panel_events import log, refresh
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
@@ -331,10 +348,231 @@ async def test_report_while_the_entry_is_not_loaded(
 ) -> None:
     """Without the entry's client a connection of its own reads the panel."""
     data = hass.data[DOMAIN][entry.entry_id]
-    client = data[DATA_API_CLIENT]
-    await client.close()  # the board takes one client
-    monkeypatch.delitem(data, DATA_API_CLIENT)
+    panel = data[DATA_PANEL]
+    await panel.close()  # the board takes one client
+    monkeypatch.delitem(data, DATA_PANEL)
     report = await async_get_config_entry_diagnostics(hass, entry)
     assert report["blocks"]
     assert report["errors"] == []
-    monkeypatch.setitem(data, DATA_API_CLIENT, client)
+    monkeypatch.setitem(data, DATA_PANEL, panel)
+
+
+async def test_full_reports_say_how_the_board_was_read(
+    hass: HomeAssistant, entry: ConfigEntry, private_key: bytes, clock
+) -> None:
+    """The board's reply source survives the change of level: the encrypted
+    report, its Redacted view and the readable copy all say "tcp"."""
+    async_set_level(hass, entry.entry_id, Level.FULL)
+    with patch.object(diagnostics.persistent_notification, "async_create"):
+        first = await async_get_config_entry_diagnostics(hass, entry)
+    plain = json.loads(
+        report_crypto.decrypt(
+            first["encrypted"],
+            private_key,
+            report_id=first["report_id"],
+            level="full",
+        )
+    )
+    assert plain["board"]["source"] == "tcp"
+    assert first["redacted_view"]["board"]["source"] == "tcp"
+    second = await async_get_config_entry_diagnostics(hass, entry)
+    assert second["board"]["source"] == "tcp"
+
+
+async def test_smartlan_g_downloads_hold_no_credentials(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    private_key: bytes,
+    clock,
+) -> None:
+    """A SmartLAN/G entry's Redacted and Full reports, the board answering
+    over UDP only: neither holds the user name or the password."""
+    username, password = "g-user-7314", "g-pass-5521"
+    fake = FakePanel(transport=TRANSPORT_G, username=username, password=password)
+    await fake.start()
+    try:
+        flow_id = await board_form(hass, "smartlan_g")
+        result = await submit(
+            hass,
+            flow_id,
+            {
+                "host": fake.host,
+                "port": fake.port,
+                "username": username,
+                "password": password,
+                "pin": "1234",
+                "panel_name": "Panel G",
+            },
+        )
+        await pick_items(hass, flow_id, result)
+        entry = (await submit(hass, flow_id, OPTIONS))["result"]
+
+        async def reply(host: str, board: str, *args, **kwargs) -> bytes:
+            return g_reply(fake, "Panel G")
+
+        monkeypatch.setattr(diagnostics, "async_board_reply", reply)
+
+        redacted = json.dumps(await async_get_config_entry_diagnostics(hass, entry))
+        async_set_level(hass, entry.entry_id, Level.FULL)
+        with patch.object(diagnostics.persistent_notification, "async_create"):
+            first = await async_get_config_entry_diagnostics(hass, entry)
+        full = report_crypto.decrypt(
+            first["encrypted"], private_key, report_id=first["report_id"], level="full"
+        ).decode()
+        readable = json.dumps(await async_get_config_entry_diagnostics(hass, entry))
+        assert json.loads(full)["level"] == "full"
+        for report in (redacted, json.dumps(first), full, readable):
+            assert username not in report
+            assert password not in report
+        assert fake.protocol_errors == []
+    finally:
+        await unload_all(hass)
+        await fake.stop()
+
+
+# ------------------------------------------------------------------ repairs
+
+
+async def test_report_holds_the_repairs_side(
+    hass: HomeAssistant, entry: ConfigEntry, panel: FakePanel
+) -> None:
+    """Issues raised, the PIN's and the configuration's checks, the panel
+    clock and slow polling mode; no PIN, host or label among them."""
+
+    coordinator = hass.data[DOMAIN][entry.entry_id][DATA_COORDINATOR]
+    report = await async_get_config_entry_diagnostics(hass, entry)
+    integration = report["integration"]
+    assert integration["repairs"] == {"issues": [], "reauth_in_progress": False}
+    assert integration["pin_check"]["found"] is True
+    assert integration["pin_check"]["number"] == 1
+    assert integration["pin_check"]["reason"] == "setup"
+    assert integration["pin_check"]["refusals"] == 0
+    assert integration["configuration_check"] is None
+    assert integration["panel_clock"] is None
+    assert integration["runtime"] == {
+        "slow_polling": False,
+        "slow_polling_until": None,
+        "polling_turned_off": False,
+    }
+
+    panel.state.labels[c.RAM_LABELS_AREAS][0] = "Changed"
+    with patch(
+        "custom_components.inim_smartliving_alarm.config_check._checked_recently",
+        return_value=False,
+    ):
+        await coordinator.config_check.async_check(CheckTrigger.WEEKLY)
+    set_panel_clock(panel, timedelta(minutes=-10))
+    log(panel, VALID_CODE)
+    log(panel, VALID_CODE)
+    await refresh(hass, entry)
+    report = await async_get_config_entry_diagnostics(hass, entry)
+    integration = report["integration"]
+    assert [i["issue"] for i in integration["repairs"]["issues"]] == [
+        issues.CONFIGURATION_CHANGED,
+        issues.PANEL_CLOCK,
+    ]
+    assert integration["configuration_check"]["result"] == "changed"
+    assert integration["configuration_check"]["changed"] == ["area_labels"]
+    assert integration["panel_clock"]["verdict"] == "behind"
+    assert 590 < integration["panel_clock"]["offset_s"] < 610
+    assert report["errors"] == []
+    text = json.dumps(integration)
+    assert entry.data["host"] not in text
+    assert "Changed" not in text
+    assert not re.search(rf"(?<![0-9]){entry.data['pin']}(?![0-9])", text)
+
+
+async def test_report_of_an_entry_not_loaded_names_its_issues(
+    hass: HomeAssistant, entry: ConfigEntry
+) -> None:
+
+    issues.async_report_leftover_entities(hass, entry, 2)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    report = await async_get_config_entry_diagnostics(hass, entry)
+    assert report["integration"]["repairs"]["issues"][0]["issue"] == (
+        "leftover_entities"
+    )
+    assert "pin_check" not in report["integration"]
+    assert await hass.config_entries.async_setup(entry.entry_id)
+
+
+async def test_report_shows_the_user_code_permissions(
+    hass: HomeAssistant, entry: ConfigEntry
+) -> None:
+    """Numbers and flags of the user code, never its PIN."""
+    report = await async_get_config_entry_diagnostics(hass, entry)
+    assert report["panel"]["user_code"] == {
+        "found": True,
+        "number": 1,
+        "areas": list(range(1, 11)),
+        "type": "master",
+        "remote_access": False,
+        "enabling_timer": None,
+        "outputs": [51, 52, 53],  # O1-O3 on a 1050
+    }
+
+
+def _texts(value) -> list[str]:
+    """Every string in a value, keys included (numbers are never PINs to
+    the report's own check)."""
+    if isinstance(value, dict):
+        return [t for k, v in value.items() for t in (str(k), *_texts(v))]
+    if isinstance(value, list):
+        return [t for v in value for t in _texts(v)]
+    return [value] if isinstance(value, str) else []
+
+
+@pytest.mark.parametrize("level", list(Level))
+async def test_link_figures_after_failures(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    panel: FakePanel,
+    private_key: bytes,
+    clock,
+    level: Level,
+) -> None:
+    """After a poll that failed and a command with a wrong acknowledgement,
+    every level holds the reads since loading, the reply-time bands and the
+    last failed requests; the report's check keeps them, and they hold no
+    host and no PIN."""
+    coordinator = hass.data[DOMAIN][entry.entry_id][DATA_COORDINATOR]
+    transport = coordinator.panel.transport
+    transport.read_reply_timeout = 0.2
+    panel.drop_replies = 2
+    await refresh(hass, entry)  # fails: the entities become unavailable
+    await refresh(hass, entry)  # goes through
+    pin = entry.data["pin"]
+    panel.corrupt_replies = 1
+    with pytest.raises(ProtocolError):
+        await transport.command(arm_areas(pin, {3: ArmMode.AWAY}, SL1050))
+
+    if level is not Level.REDACTED:
+        async_set_level(hass, entry.entry_id, level)
+        await async_get_config_entry_diagnostics(hass, entry)  # encrypted
+    report = await async_get_config_entry_diagnostics(hass, entry)
+    assert report["level"] == str(level)
+    assert report["errors"] == []
+    link = report["integration"]["link"]
+    stats = report["transport"]["stats"]
+    assert link["groups"]["full"] == {"ok": 2, "failed": 1}
+    assert link["unavailable"]["count"] == 1
+    [period] = link["unavailable"]["last"]
+    assert (period["group"], period["error"]) == ("full", "no_reply")
+    assert isinstance(period["seconds"], float)
+    assert link["unavailable_now"] is False
+    assert stats["counters"]["repeated_reads_failed"] == 1
+    assert sum(stats["reply_times"].values()) > 0
+    assert [f["error"] for f in stats["last_failures"]] == [
+        "timeout",
+        "timeout",
+        "wrong_ack",
+    ]
+    assert "** ** ** ** ** **" in stats["last_failures"][-1]["request"]
+    assert all("reply" not in f for f in stats["last_failures"])
+    texts = _texts({"link": link, "stats": stats})
+    encoded = encode_pin(pin)
+    for text in texts:
+        assert entry.data["host"] not in text
+        assert not re.search(rf"(?<![0-9]){pin}(?![0-9])", text)
+        assert encoded.hex() not in text.lower()
+        assert encoded.hex(" ") not in text.lower()

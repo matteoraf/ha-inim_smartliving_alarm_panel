@@ -59,8 +59,8 @@
           }
         },
         "items": {
-          "title": "Areas, zones, scenarios and outputs",
-          "description": "Choose what to import from {panel_name}. Each one ticked gets its entities. Proposed: the zones that belong to an area, the areas of those zones and the scenarios that change an area; the outputs the installer marked as home automation outputs. You can change this later in the integration's options.\n\n**Found on the panel**\n- Keypads: {keypads}\n- Readers: {readers}\n- Expanders: {expanders}\n- Sirens: {sirens}",
+          "title": "Areas, zones, scenarios, outputs and thermostats",
+          "description": "Choose what to import from {panel_name}. Each one ticked gets its entities. Proposed: the zones that belong to one of your user code's areas, those areas and the scenarios that change one of them; the outputs the installer marked as home automation outputs; the keypads that report a room temperature, for their thermostat. You can change this later in the integration's options.\n\nYour user code may operate areas {user_areas}. Areas and zones outside it get their sensors, but their switches refuse; scenarios that change none of its areas get no button.\n\n**Found on the panel**\n- Keypads: {keypads}\n- Readers: {readers}\n- Expanders: {expanders}\n- Sirens: {sirens}",
           "sections": {
             "areas": {
               "name": "Areas",
@@ -89,6 +89,13 @@
               "data": {
                 "outputs": "Outputs to import"
               }
+            },
+            "thermostats": {
+              "name": "Thermostats",
+              "description": "The enabled keypads, for the thermostat each one has. The keypads that report a room temperature are ticked for you. A keypad's thermostat gets its entities even when it is not in use: untick the ones you don't want.",
+              "data": {
+                "thermostats": "Thermostats to import"
+              }
             }
           }
         },
@@ -96,7 +103,6 @@
           "title": "Initial Options",
           "description": "Set the initial options for your Inim Alarm integration. These can be changed later from the integration's configuration page.",
           "data": {
-            "polling_interval": "Polling Interval (seconds)",
             "event_log_size": "Number of Events to store in log",
             "scenario_arm_home": "Arm Home Scenario",
             "scenario_arm_away": "Arm Away Scenario",
@@ -119,11 +125,30 @@
             "password": "Leave empty to keep the current password.",
             "pin": "Leave empty to keep the current PIN."
           }
+        },
+        "reauth_pin": {
+          "title": "Enter the current PIN",
+          "description": "The panel {panel_name} no longer accepts the PIN stored in Home Assistant: its user code may have been changed or deleted on the panel. Enter the PIN of a user code of the panel. Until then the entities keep updating, but commands are refused.",
+          "data": {
+            "pin": "PIN Code"
+          }
+        },
+        "reauth_board": {
+          "title": "Enter the board's user name and password",
+          "description": "The SmartLAN/G board of {panel_name} no longer accepts the user name and password stored in Home Assistant, so the panel can't be read. Enter the current ones.",
+          "data": {
+            "username": "Board user name",
+            "password": "Board password",
+            "pin": "PIN Code"
+          },
+          "data_description": {
+            "pin": "Leave empty to keep the current PIN."
+          }
         }
       },
       "error": {
         "cannot_connect": "Failed to connect. Please check the Host and Port (and, for SmartLAN/G, the user name and password) and ensure the panel is reachable and no other client is connected to it.",
-        "auth_failed": "Authentication failed. Please check your connection.",
+        "auth_failed": "The SmartLAN/G board did not accept the user name and password while the panel configuration was read. Please check them.",
         "invalid_panel_response": "Received an invalid response from the panel. Please check your connection and configuration.",
         "validation_error_detail": "A validation error occurred while fetching initial data from the panel.",
         "unknown": "An unknown error occurred. Please check the logs for more details.",
@@ -137,7 +162,8 @@
       },
       "abort": {
         "already_configured": "This Inim Alarm panel is already configured.",
-        "reconfigure_successful": "The connection details were updated and the integration was reloaded."
+        "reconfigure_successful": "The connection details were updated and the integration was reloaded.",
+        "reauth_successful": "The new details were accepted and the integration was reloaded."
       }
     },
     "options": {
@@ -146,14 +172,15 @@
           "title": "Inim SmartLiving Alarm Options",
           "description": "Choose what to change.",
           "menu_options": {
-            "items": "Areas, zones, scenarios and outputs",
+            "items": "Areas, zones, scenarios, outputs and thermostats",
             "area_switches": "Area switches arm mode per area",
-            "general": "General settings"
+            "general": "General settings",
+            "polling": "Polling"
           }
         },
         "items": {
-          "title": "Areas, zones, scenarios and outputs",
-          "description": "Choose what to import. Entities of the items you untick are removed; ticking them again brings them back. Zones wired later and new scenarios are not ticked by themselves: tick them here after re-reading the panel configuration.\n\n**Found on the panel**\n- Keypads: {keypads}\n- Readers: {readers}\n- Expanders: {expanders}\n- Sirens: {sirens}",
+          "title": "Areas, zones, scenarios, outputs and thermostats",
+          "description": "Choose what to import. Entities of the items you untick are removed; ticking them again brings them back. Zones wired later and new scenarios are not ticked by themselves: tick them here after re-reading the panel configuration.\n\nYour user code may operate areas {user_areas}. Areas and zones outside it get their sensors, but their switches refuse; scenarios that change none of its areas get no button.\n\n**Found on the panel**\n- Keypads: {keypads}\n- Readers: {readers}\n- Expanders: {expanders}\n- Sirens: {sirens}",
           "sections": {
             "areas": {
               "name": "Areas",
@@ -182,6 +209,13 @@
               "data": {
                 "outputs": "Outputs to import"
               }
+            },
+            "thermostats": {
+              "name": "Thermostats",
+              "description": "The enabled keypads, for the thermostat each one has. The keypads that report a room temperature are ticked for you. A keypad's thermostat gets its entities even when it is not in use: untick the ones you don't want.",
+              "data": {
+                "thermostats": "Thermostats to import"
+              }
             }
           }
         },
@@ -194,7 +228,6 @@
           "description": "Adjust the settings for your Inim Alarm integration.\n\nCommands are sent with the user code **{user_code}**, which controls these areas: {user_areas}.",
           "data": {
             "pin": "New PIN Code",
-            "polling_interval": "Polling Interval (seconds)",
             "event_log_size": "Number of Events to store in log",
             "scenario_arm_home": "Arm Home Scenario",
             "scenario_arm_away": "Arm Away Scenario",
@@ -209,11 +242,35 @@
             "area_switches_default_arm_mode": "Mode used when an area switch is turned on, unless its area has its own mode under Area switches arm mode per area. The arming mode select of each area sets any mode.",
             "zones_not_ready": "Before arming areas or activating a scenario, the panel is asked which zones are not ready. Refuse: nothing is sent and an error lists the zones. Arm anyway: the command is sent and a notification lists the zones, which can trigger an alarm. Either way the inim_smartliving_alarm_zones_not_ready event lists them."
           }
+        },
+        "polling": {
+          "title": "Polling",
+          "description": "How often each part of the panel's state is read, in seconds. Shorter intervals show changes sooner and keep the board busier. After a command sent from Home Assistant, every part is read at once.\n\nWhile Home Assistant reads the panel at these intervals, it keeps its connection to the board open. The SmartLAN/SI board accepts one local client at a time, so other apps on your network cannot connect to it meanwhile. To let them connect, turn on Slow polling mode on the panel's device page: Home Assistant then reads the whole panel at the slow polling interval and closes its connection after each read.",
+          "data": {
+            "poll_interval_zones": "Zones and outputs",
+            "poll_interval_areas": "Areas and active scenario",
+            "poll_interval_inclusion": "Zone bypass and dimmer levels",
+            "poll_interval_events": "Event log",
+            "poll_interval_faults": "Panel state",
+            "poll_interval_thermostats": "Thermostats",
+            "slow_polling_interval": "Reading interval in slow polling mode",
+            "slow_polling_duration": "Turn off slow polling mode after"
+          },
+          "data_description": {
+            "poll_interval_zones": "Zone sensors, alarm and tamper memories, output switches and lights.",
+            "poll_interval_areas": "Alarm panel, area switches and sensors, arming mode selects, active scenario sensors.",
+            "poll_interval_inclusion": "Zone included switches, the zones' test attribute and the brightness of dimmers.",
+            "poll_interval_events": "Event log sensor.",
+            "poll_interval_faults": "Programming mode, fault, panel tamper, installer enabled and supply voltage sensors.",
+            "poll_interval_thermostats": "Thermostats and keypad temperature sensors. In slow polling mode they are read with the rest of the panel, at the first multiple of the slow polling interval that is at least this long.",
+            "slow_polling_interval": "While slow polling mode is on, Home Assistant reads the whole panel at this interval and closes its connection after each read, so other apps can connect to the board in between.",
+            "slow_polling_duration": "Slow polling mode turns itself off after this many minutes. 0 keeps it on until you turn it off."
+          }
         }
       },
       "error": {
         "cannot_connect": "Failed to connect. Please check the Host and Port (and, for SmartLAN/G, the user name and password) and ensure the panel is reachable and no other client is connected to it.",
-        "auth_failed": "Authentication failed. Please check your connection.",
+        "auth_failed": "The SmartLAN/G board did not accept the user name and password while the panel configuration was read. Please check them.",
         "invalid_panel_response": "Received an invalid response from the panel. Please check your connection and configuration.",
         "validation_error_detail": "A validation error occurred while fetching initial data from the panel.",
         "unknown": "An unknown error occurred. Please check the logs for more details.",
@@ -229,7 +286,10 @@
     },
     "exceptions": {
       "cannot_connect": {
-        "message": "Failed to connect to the panel at {host}:{port}. The panel configuration was not changed."
+        "message": "Failed to connect to the panel at {host}:{port}: the board can't be reached. The panel configuration was not changed."
+      },
+      "cannot_connect_in_use": {
+        "message": "Failed to connect to the panel at {host}:{port}: the board can't be reached or is in use by another app. The panel configuration was not changed."
       },
       "invalid_panel_configuration": {
         "message": "The panel returned an incomplete or invalid configuration ({error}). The panel configuration was not changed."
@@ -243,6 +303,363 @@
       "command_failed": {
         "message": "The command for {target} could not be completed: {error}"
       },
+      "event_zone_alarm": {
+        "message": "Zone alarm"
+      },
+      "event_terminal_tamper": {
+        "message": "Terminal tamper"
+      },
+      "event_area_alarm": {
+        "message": "Area alarm"
+      },
+      "event_perimeter_alarm": {
+        "message": "Perimeter alarm"
+      },
+      "event_area_tamper": {
+        "message": "Area tamper"
+      },
+      "event_zone_bypassed": {
+        "message": "Zone bypassed"
+      },
+      "event_real_time_zone": {
+        "message": "Real-time zone"
+      },
+      "event_area_not_ready_to_arm": {
+        "message": "Area not ready to arm"
+      },
+      "event_area_away_arm_request": {
+        "message": "Area away arm request"
+      },
+      "event_area_stay_arm_request": {
+        "message": "Area stay arm request"
+      },
+      "event_area_armed_in_away_mode": {
+        "message": "Area armed in away mode"
+      },
+      "event_area_armed_in_stay_mode": {
+        "message": "Area armed in stay mode"
+      },
+      "event_area_disarmed": {
+        "message": "Area disarmed"
+      },
+      "event_area_alarm_memory_reset": {
+        "message": "Area alarm memory reset"
+      },
+      "event_area_exit_time": {
+        "message": "Area exit time"
+      },
+      "event_area_entry_time": {
+        "message": "Area entry time"
+      },
+      "event_area_pre_arm_time": {
+        "message": "Area pre-arm time"
+      },
+      "event_overtime_request": {
+        "message": "Overtime request"
+      },
+      "event_chime_on_area": {
+        "message": "Chime on area"
+      },
+      "event_forced_area_arming": {
+        "message": "Forced area arming"
+      },
+      "event_area_failed_to_arm": {
+        "message": "Area failed to arm"
+      },
+      "event_valid_user_code": {
+        "message": "Valid user code"
+      },
+      "event_valid_key": {
+        "message": "Valid key"
+      },
+      "event_valid_code_at_keypad": {
+        "message": "Valid code at keypad"
+      },
+      "event_valid_key_at_reader": {
+        "message": "Valid key at reader"
+      },
+      "event_valid_code_on_area": {
+        "message": "Valid code on area"
+      },
+      "event_valid_key_on_area": {
+        "message": "Valid key on area"
+      },
+      "event_failed_call": {
+        "message": "Failed call"
+      },
+      "event_timer_event": {
+        "message": "Timer event"
+      },
+      "event_thermostat_on": {
+        "message": "Thermostat on"
+      },
+      "event_scenario_activated": {
+        "message": "Scenario activated"
+      },
+      "event_programmable_event": {
+        "message": "Programmable event"
+      },
+      "event_emergency_key": {
+        "message": "Emergency key"
+      },
+      "event_panic": {
+        "message": "Panic"
+      },
+      "event_periodic_event": {
+        "message": "Periodic event"
+      },
+      "event_open_panel_tamper": {
+        "message": "Open panel tamper"
+      },
+      "event_dislodged_panel_tamper": {
+        "message": "Dislodged panel tamper"
+      },
+      "event_zone_fuse_fault": {
+        "message": "Zone fuse fault"
+      },
+      "event_ibus_fuse_fault": {
+        "message": "IBUS fuse fault"
+      },
+      "event_battery_failure": {
+        "message": "Battery failure"
+      },
+      "event_mains_failure": {
+        "message": "Mains failure"
+      },
+      "event_expander_tamper": {
+        "message": "Expander tamper"
+      },
+      "event_keypad_tamper": {
+        "message": "Keypad tamper"
+      },
+      "event_reader_tamper": {
+        "message": "Reader tamper"
+      },
+      "event_siren_tamper": {
+        "message": "Siren tamper"
+      },
+      "event_nexus_tamper": {
+        "message": "Nexus tamper"
+      },
+      "event_livpwr100_tamper": {
+        "message": "LIVPWR100 tamper"
+      },
+      "event_video_sensor_tamper": {
+        "message": "Video sensor tamper"
+      },
+      "event_expander_loss": {
+        "message": "Expander loss"
+      },
+      "event_keypad_loss": {
+        "message": "Keypad loss"
+      },
+      "event_reader_loss": {
+        "message": "Reader loss"
+      },
+      "event_siren_loss": {
+        "message": "Siren loss"
+      },
+      "event_nexus_loss": {
+        "message": "Nexus loss"
+      },
+      "event_livpwr100_loss": {
+        "message": "LIVPWR100 loss"
+      },
+      "event_video_sensor_loss": {
+        "message": "Video sensor loss"
+      },
+      "event_radio_jamming": {
+        "message": "Radio jamming"
+      },
+      "event_low_battery_wireless_zone": {
+        "message": "Low battery wireless zone"
+      },
+      "event_wireless_zone_loss": {
+        "message": "Wireless zone loss"
+      },
+      "event_valid_installer_code": {
+        "message": "Valid installer code"
+      },
+      "event_invalid_code": {
+        "message": "Invalid code"
+      },
+      "event_false_key": {
+        "message": "False key"
+      },
+      "event_nexus_fault": {
+        "message": "Nexus fault"
+      },
+      "event_telephone_line_down": {
+        "message": "Telephone line down"
+      },
+      "event_date_and_time_lost": {
+        "message": "Date and time lost"
+      },
+      "event_call_queue_full": {
+        "message": "Call queue full"
+      },
+      "event_successful_call": {
+        "message": "Successful call"
+      },
+      "event_programming_mode": {
+        "message": "Programming mode"
+      },
+      "event_ongoing_call": {
+        "message": "Ongoing call"
+      },
+      "event_failed_to_send_sms_text_message": {
+        "message": "Failed to send SMS text message"
+      },
+      "event_output_fault": {
+        "message": "Output fault"
+      },
+      "event_credit_running_low": {
+        "message": "Credit running low"
+      },
+      "event_date_and_time_changed": {
+        "message": "Date and time changed"
+      },
+      "event_battery_internal_resistance": {
+        "message": "Battery internal resistance"
+      },
+      "event_shorted_battery": {
+        "message": "Shorted battery"
+      },
+      "event_battery_disconnected": {
+        "message": "Battery disconnected"
+      },
+      "event_power_supply_overload": {
+        "message": "Power supply overload"
+      },
+      "event_power_supply_overheating": {
+        "message": "Power supply overheating"
+      },
+      "event_ground_fault": {
+        "message": "Ground fault"
+      },
+      "event_overvoltage_output_1": {
+        "message": "Overvoltage output 1"
+      },
+      "event_overvoltage_output_2": {
+        "message": "Overvoltage output 2"
+      },
+      "event_overvoltage_output_3": {
+        "message": "Overvoltage output 3"
+      },
+      "event_overvoltage_bus": {
+        "message": "Overvoltage BUS"
+      },
+      "event_low_voltage_output_1": {
+        "message": "Low voltage output 1"
+      },
+      "event_low_voltage_output_2": {
+        "message": "Low voltage output 2"
+      },
+      "event_low_voltage_output_3": {
+        "message": "Low voltage output 3"
+      },
+      "event_low_voltage_output_bus": {
+        "message": "Low voltage output BUS"
+      },
+      "event_short_circuit_output_1": {
+        "message": "Short circuit output 1"
+      },
+      "event_short_circuit_output_2": {
+        "message": "Short circuit output 2"
+      },
+      "event_short_circuit_output_3": {
+        "message": "Short circuit output 3"
+      },
+      "event_short_circuit_output_bus": {
+        "message": "Short circuit output BUS"
+      },
+      "event_output_overload_1": {
+        "message": "Output overload 1"
+      },
+      "event_output_overload_2": {
+        "message": "Output overload 2"
+      },
+      "event_output_overload_3": {
+        "message": "Output overload 3"
+      },
+      "event_output_overload_bus": {
+        "message": "Output overload BUS"
+      },
+      "event_communication_with_the_power_supply_failed": {
+        "message": "Communication with the power supply failed"
+      },
+      "event_ongoing_call_on_number_1": {
+        "message": "Ongoing call on number 1"
+      },
+      "event_ongoing_call_on_number_15": {
+        "message": "Ongoing call on number 15"
+      },
+      "event_data_sync_between_panel_and_ip2rx": {
+        "message": "Data sync between panel and IP2RX"
+      },
+      "event_ip_connection_lost": {
+        "message": "IP connection lost"
+      },
+      "event_gprs_connection_lost": {
+        "message": "GPRS connection lost"
+      },
+      "event_sia_ip_polling_failed": {
+        "message": "SIA-IP polling failed"
+      },
+      "event_onvif_camera_2_alarm": {
+        "message": "ONVIF camera 2 alarm"
+      },
+      "event_onvif_camera_3_alarm": {
+        "message": "ONVIF camera 3 alarm"
+      },
+      "event_onvif_camera_4_alarm": {
+        "message": "ONVIF camera 4 alarm"
+      },
+      "event_onvif_camera_5_alarm": {
+        "message": "ONVIF camera 5 alarm"
+      },
+      "event_free_event_1": {
+        "message": "Free event 1"
+      },
+      "event_free_event_2": {
+        "message": "Free event 2"
+      },
+      "event_free_event_3": {
+        "message": "Free event 3"
+      },
+      "event_free_event_4": {
+        "message": "Free event 4"
+      },
+      "event_free_event_5": {
+        "message": "Free event 5"
+      },
+      "event_free_event_6": {
+        "message": "Free event 6"
+      },
+      "event_free_event_7": {
+        "message": "Free event 7"
+      },
+      "event_free_event_8": {
+        "message": "Free event 8"
+      },
+      "event_free_event_9": {
+        "message": "Free event 9"
+      },
+      "event_ended": {
+        "message": "{event} (ended)"
+      },
+      "event_unknown": {
+        "message": "Unknown event (code {code})"
+      },
+      "event_detector_dusty": {
+        "message": "Detector dusty"
+      },
+      "event_free": {
+        "message": "Free event {number}"
+      },
+      "thermostat_not_set": {
+        "message": "{target}: the panel did not keep the new setting. Try again; if it keeps happening, check the thermostat on the keypad."
+      },
       "zones_not_ready": {
         "message": "{target} was not armed because these zones are not ready: {zones}. Close or bypass them, or set \"When zones are not ready\" to arm anyway in the integration's options."
       },
@@ -255,8 +672,38 @@
       "panel_programming_config": {
         "message": "The panel is in programming mode, so its configuration was not read. Try again when programming has ended. The panel configuration was not changed."
       },
+      "auth_failed_config": {
+        "message": "The SmartLAN/G board did not accept the user name and password, so the panel configuration was not read. Enter the current ones with Reconfigure. The panel configuration was not changed."
+      },
+      "change_names": {
+        "message": "names"
+      },
+      "change_zones": {
+        "message": "zones"
+      },
+      "change_scenarios": {
+        "message": "scenarios"
+      },
+      "change_areas": {
+        "message": "areas"
+      },
+      "change_outputs": {
+        "message": "outputs"
+      },
+      "change_user_code": {
+        "message": "the user code's permissions"
+      },
+      "change_devices": {
+        "message": "enabled devices"
+      },
+      "change_general_options": {
+        "message": "general options"
+      },
+      "change_firmware": {
+        "message": "firmware"
+      },
       "refused_invalid_code": {
-        "message": "The panel did not accept the PIN for {target}. The PIN may have been changed or deleted on the panel: enter the current one with Reconfigure."
+        "message": "The panel did not accept the PIN for {target}. The PIN may have been changed or deleted on the panel: enter the current one when Home Assistant asks for it, or with Reconfigure."
       },
       "refused_open_zones": {
         "message": "The panel refused to arm {target}: it does not allow arming while zones are not ready."
@@ -279,8 +726,11 @@
       "refused_cannot_be_bypassed": {
         "message": "The panel refused the command for {target}: the zone cannot be bypassed."
       },
+      "not_in_user_code": {
+        "message": "User code {user_code} may not operate {target}, so nothing was sent."
+      },
       "refused_no_areas": {
-        "message": "The panel refused the command for {target}: the zone belongs to no area."
+        "message": "The panel refused the command for {target}: none of the zone's areas is in the user code."
       },
       "refused_double_zone_error": {
         "message": "The panel refused the command for {target}: double zone error."
@@ -304,10 +754,10 @@
         "message": "{title} is not loaded, so the command cannot be sent."
       },
       "area_not_imported": {
-        "message": "Areas {areas} are not imported from {title}. Import them in the integration's options, under Areas, zones, scenarios and outputs."
+        "message": "Areas {areas} are not imported from {title}. Import them in the integration's options, under Areas, zones, scenarios, outputs and thermostats."
       },
       "scenario_not_imported": {
-        "message": "Scenario {scenario} is not imported from {title}. Import it in the integration's options, under Areas, zones, scenarios and outputs."
+        "message": "Scenario {scenario} is not imported from {title}. Import it in the integration's options, under Areas, zones, scenarios, outputs and thermostats."
       },
       "notification_system_report_title": {
         "message": "Inim system report ready"
@@ -417,17 +867,348 @@
       }
     },
     "entity": {
+      "event": {
+        "events_alarms": {
+          "name": "Alarms",
+          "state_attributes": {
+            "event_type": {
+              "state": {
+                "zone_alarm": "Zone alarm",
+                "zone_alarm_ended": "Zone alarm (ended)",
+                "area_alarm": "Area alarm",
+                "area_alarm_ended": "Area alarm (ended)",
+                "perimeter_alarm": "Perimeter alarm",
+                "perimeter_alarm_ended": "Perimeter alarm (ended)",
+                "emergency_key": "Emergency key",
+                "panic": "Panic",
+                "onvif_camera_2_alarm": "ONVIF camera 2 alarm",
+                "onvif_camera_3_alarm": "ONVIF camera 3 alarm",
+                "onvif_camera_4_alarm": "ONVIF camera 4 alarm",
+                "onvif_camera_5_alarm": "ONVIF camera 5 alarm"
+              }
+            }
+          }
+        },
+        "events_tamper": {
+          "name": "Tamper",
+          "state_attributes": {
+            "event_type": {
+              "state": {
+                "terminal_tamper": "Terminal tamper",
+                "terminal_tamper_ended": "Terminal tamper (ended)",
+                "area_tamper": "Area tamper",
+                "area_tamper_ended": "Area tamper (ended)",
+                "open_panel_tamper": "Open panel tamper",
+                "open_panel_tamper_ended": "Open panel tamper (ended)",
+                "dislodged_panel_tamper": "Dislodged panel tamper",
+                "dislodged_panel_tamper_ended": "Dislodged panel tamper (ended)",
+                "expander_tamper": "Expander tamper",
+                "expander_tamper_ended": "Expander tamper (ended)",
+                "keypad_tamper": "Keypad tamper",
+                "keypad_tamper_ended": "Keypad tamper (ended)",
+                "reader_tamper": "Reader tamper",
+                "reader_tamper_ended": "Reader tamper (ended)",
+                "siren_tamper": "Siren tamper",
+                "siren_tamper_ended": "Siren tamper (ended)",
+                "nexus_tamper": "Nexus tamper",
+                "nexus_tamper_ended": "Nexus tamper (ended)",
+                "livpwr100_tamper": "LIVPWR100 tamper",
+                "livpwr100_tamper_ended": "LIVPWR100 tamper (ended)",
+                "video_sensor_tamper": "Video sensor tamper",
+                "video_sensor_tamper_ended": "Video sensor tamper (ended)"
+              }
+            }
+          }
+        },
+        "events_faults": {
+          "name": "Faults",
+          "state_attributes": {
+            "event_type": {
+              "state": {
+                "zone_fuse_fault": "Zone fuse fault",
+                "zone_fuse_fault_ended": "Zone fuse fault (ended)",
+                "ibus_fuse_fault": "IBUS fuse fault",
+                "ibus_fuse_fault_ended": "IBUS fuse fault (ended)",
+                "battery_failure": "Battery failure",
+                "battery_failure_ended": "Battery failure (ended)",
+                "mains_failure": "Mains failure",
+                "mains_failure_ended": "Mains failure (ended)",
+                "expander_loss": "Expander loss",
+                "expander_loss_ended": "Expander loss (ended)",
+                "keypad_loss": "Keypad loss",
+                "keypad_loss_ended": "Keypad loss (ended)",
+                "reader_loss": "Reader loss",
+                "reader_loss_ended": "Reader loss (ended)",
+                "siren_loss": "Siren loss",
+                "siren_loss_ended": "Siren loss (ended)",
+                "nexus_loss": "Nexus loss",
+                "nexus_loss_ended": "Nexus loss (ended)",
+                "livpwr100_loss": "LIVPWR100 loss",
+                "livpwr100_loss_ended": "LIVPWR100 loss (ended)",
+                "video_sensor_loss": "Video sensor loss",
+                "video_sensor_loss_ended": "Video sensor loss (ended)",
+                "radio_jamming": "Radio jamming",
+                "radio_jamming_ended": "Radio jamming (ended)",
+                "low_battery_wireless_zone": "Low battery wireless zone",
+                "low_battery_wireless_zone_ended": "Low battery wireless zone (ended)",
+                "wireless_zone_loss": "Wireless zone loss",
+                "wireless_zone_loss_ended": "Wireless zone loss (ended)",
+                "nexus_fault": "Nexus fault",
+                "nexus_fault_ended": "Nexus fault (ended)",
+                "telephone_line_down": "Telephone line down",
+                "telephone_line_down_ended": "Telephone line down (ended)",
+                "date_and_time_lost": "Date and time lost",
+                "date_and_time_lost_ended": "Date and time lost (ended)",
+                "call_queue_full": "Call queue full",
+                "call_queue_full_ended": "Call queue full (ended)",
+                "output_fault": "Output fault",
+                "output_fault_ended": "Output fault (ended)",
+                "detector_dusty": "Detector dusty",
+                "detector_dusty_ended": "Detector dusty (ended)",
+                "battery_internal_resistance": "Battery internal resistance",
+                "battery_internal_resistance_ended": "Battery internal resistance (ended)",
+                "shorted_battery": "Shorted battery",
+                "shorted_battery_ended": "Shorted battery (ended)",
+                "battery_disconnected": "Battery disconnected",
+                "battery_disconnected_ended": "Battery disconnected (ended)",
+                "power_supply_overload": "Power supply overload",
+                "power_supply_overload_ended": "Power supply overload (ended)",
+                "power_supply_overheating": "Power supply overheating",
+                "power_supply_overheating_ended": "Power supply overheating (ended)",
+                "ground_fault": "Ground fault",
+                "ground_fault_ended": "Ground fault (ended)",
+                "overvoltage_output_1": "Overvoltage output 1",
+                "overvoltage_output_1_ended": "Overvoltage output 1 (ended)",
+                "overvoltage_output_2": "Overvoltage output 2",
+                "overvoltage_output_2_ended": "Overvoltage output 2 (ended)",
+                "overvoltage_output_3": "Overvoltage output 3",
+                "overvoltage_output_3_ended": "Overvoltage output 3 (ended)",
+                "overvoltage_bus": "Overvoltage BUS",
+                "overvoltage_bus_ended": "Overvoltage BUS (ended)",
+                "low_voltage_output_1": "Low voltage output 1",
+                "low_voltage_output_1_ended": "Low voltage output 1 (ended)",
+                "low_voltage_output_2": "Low voltage output 2",
+                "low_voltage_output_2_ended": "Low voltage output 2 (ended)",
+                "low_voltage_output_3": "Low voltage output 3",
+                "low_voltage_output_3_ended": "Low voltage output 3 (ended)",
+                "low_voltage_output_bus": "Low voltage output BUS",
+                "low_voltage_output_bus_ended": "Low voltage output BUS (ended)",
+                "short_circuit_output_1": "Short circuit output 1",
+                "short_circuit_output_1_ended": "Short circuit output 1 (ended)",
+                "short_circuit_output_2": "Short circuit output 2",
+                "short_circuit_output_2_ended": "Short circuit output 2 (ended)",
+                "short_circuit_output_3": "Short circuit output 3",
+                "short_circuit_output_3_ended": "Short circuit output 3 (ended)",
+                "short_circuit_output_bus": "Short circuit output BUS",
+                "short_circuit_output_bus_ended": "Short circuit output BUS (ended)",
+                "output_overload_1": "Output overload 1",
+                "output_overload_1_ended": "Output overload 1 (ended)",
+                "output_overload_2": "Output overload 2",
+                "output_overload_2_ended": "Output overload 2 (ended)",
+                "output_overload_3": "Output overload 3",
+                "output_overload_3_ended": "Output overload 3 (ended)",
+                "output_overload_bus": "Output overload BUS",
+                "output_overload_bus_ended": "Output overload BUS (ended)",
+                "communication_with_the_power_supply_failed": "Communication with the power supply failed",
+                "communication_with_the_power_supply_failed_ended": "Communication with the power supply failed (ended)",
+                "ip_connection_lost": "IP connection lost",
+                "ip_connection_lost_ended": "IP connection lost (ended)",
+                "gprs_connection_lost": "GPRS connection lost",
+                "gprs_connection_lost_ended": "GPRS connection lost (ended)",
+                "sia_ip_polling_failed": "SIA-IP polling failed",
+                "sia_ip_polling_failed_ended": "SIA-IP polling failed (ended)"
+              }
+            }
+          }
+        },
+        "events_arming": {
+          "name": "Arming",
+          "state_attributes": {
+            "event_type": {
+              "state": {
+                "area_not_ready_to_arm": "Area not ready to arm",
+                "area_away_arm_request": "Area away arm request",
+                "area_stay_arm_request": "Area stay arm request",
+                "area_armed_in_away_mode": "Area armed in away mode",
+                "area_armed_in_stay_mode": "Area armed in stay mode",
+                "area_disarmed": "Area disarmed",
+                "forced_area_arming": "Forced area arming",
+                "area_alarm_memory_reset": "Area alarm memory reset",
+                "overtime_request": "Overtime request",
+                "area_failed_to_arm": "Area failed to arm",
+                "scenario_activated": "Scenario activated"
+              }
+            }
+          }
+        },
+        "events_bypass": {
+          "name": "Bypass",
+          "state_attributes": {
+            "event_type": {
+              "state": {
+                "zone_bypassed": "Zone bypassed",
+                "zone_bypassed_ended": "Zone bypassed (ended)"
+              }
+            }
+          }
+        },
+        "events_access": {
+          "name": "Access",
+          "state_attributes": {
+            "event_type": {
+              "state": {
+                "valid_user_code": "Valid user code",
+                "valid_key": "Valid key",
+                "valid_code_at_keypad": "Valid code at keypad",
+                "valid_key_at_reader": "Valid key at reader",
+                "valid_code_on_area": "Valid code on area",
+                "valid_key_on_area": "Valid key on area",
+                "valid_installer_code": "Valid installer code",
+                "invalid_code": "Invalid code",
+                "false_key": "False key",
+                "programming_mode": "Programming mode",
+                "programming_mode_ended": "Programming mode (ended)"
+              }
+            }
+          }
+        }
+      },
       "binary_sensor": {
+        "zone": {
+          "name": "Zone {number} ({label})"
+        },
+        "zone_unnamed": {
+          "name": "Zone {number}"
+        },
+        "zone_alarm_memory": {
+          "name": "Zone {number} alarm memory ({label})"
+        },
+        "zone_alarm_memory_unnamed": {
+          "name": "Zone {number} alarm memory"
+        },
+        "zone_tamper": {
+          "name": "Zone {number} tamper ({label})"
+        },
+        "zone_tamper_unnamed": {
+          "name": "Zone {number} tamper"
+        },
+        "area_alarm": {
+          "name": "Area {number} alarm ({label})"
+        },
+        "area_alarm_unnamed": {
+          "name": "Area {number} alarm"
+        },
+        "area_tamper": {
+          "name": "Area {number} tamper ({label})"
+        },
+        "area_tamper_unnamed": {
+          "name": "Area {number} tamper"
+        },
+        "area_alarm_memory": {
+          "name": "Area {number} alarm memory ({label})"
+        },
+        "area_alarm_memory_unnamed": {
+          "name": "Area {number} alarm memory"
+        },
+        "scenario_active": {
+          "name": "Scenario {number} active ({label})"
+        },
+        "scenario_active_unnamed": {
+          "name": "Scenario {number} active"
+        },
         "programming_mode": {
           "name": "Programming mode"
+        },
+        "fault": {
+          "name": "Fault"
+        },
+        "zone_fuse_fault": {
+          "name": "Zone fuse fault"
+        },
+        "ibus_fuse_fault": {
+          "name": "IBUS fuse fault"
+        },
+        "battery_failure": {
+          "name": "Battery failure"
+        },
+        "mains_failure": {
+          "name": "Mains failure"
+        },
+        "telephone_line_down": {
+          "name": "Telephone line down"
+        },
+        "radio_jamming": {
+          "name": "Radio jamming"
+        },
+        "low_battery_wireless_zone": {
+          "name": "Low battery wireless zone"
+        },
+        "wireless_zone_loss": {
+          "name": "Wireless zone loss"
+        },
+        "gsm_fault": {
+          "name": "GSM fault"
+        },
+        "detector_dusty": {
+          "name": "Detector dusty"
+        },
+        "zone_fault": {
+          "name": "Zone fault"
+        },
+        "siren_fault": {
+          "name": "Siren fault"
+        },
+        "tamper_or_device_loss": {
+          "name": "Tamper or device loss"
+        },
+        "power_supply_fault": {
+          "name": "Power supply fault"
+        },
+        "ip_connection_lost": {
+          "name": "IP connection lost"
+        },
+        "panel_open": {
+          "name": "Panel open"
+        },
+        "panel_dislodged": {
+          "name": "Panel dislodged"
+        },
+        "installer_enabled": {
+          "name": "Installer enabled"
         },
         "refuses_arming_not_ready": {
           "name": "Refuses arming with zones not ready"
         }
       },
+      "button": {
+        "scenario_activate": {
+          "name": "Activate scenario {number} ({label})"
+        },
+        "scenario_activate_unnamed": {
+          "name": "Activate scenario {number}"
+        },
+        "reread_panel_configuration": {
+          "name": "Re-read panel configuration"
+        },
+        "stop_sirens": {
+          "name": "Stop sirens and reset alarms"
+        },
+        "clear_call_queue": {
+          "name": "Clear call queue"
+        }
+      },
       "select": {
         "area_arming_mode": {
-          "name": "Area {area} arming mode",
+          "name": "Area {number} arming mode ({label})",
+          "state": {
+            "disarmed": "Disarmed",
+            "armed_total": "Armed total",
+            "armed_partial": "Armed partial",
+            "armed_instant": "Armed instant"
+          }
+        },
+        "area_arming_mode_unnamed": {
+          "name": "Area {number} arming mode",
           "state": {
             "disarmed": "Disarmed",
             "armed_total": "Armed total",
@@ -445,19 +1226,105 @@
         }
       },
       "sensor": {
+        "event_log": {
+          "name": "Event log"
+        },
+        "active_scenario": {
+          "name": "Active scenario"
+        },
+        "firmware_version": {
+          "name": "Firmware version"
+        },
+        "system_type": {
+          "name": "System type"
+        },
         "peripherals": {
           "name": "Peripherals"
         },
         "user_code": {
-          "name": "User code"
+          "name": "User code",
+          "state_attributes": {
+            "number": {
+              "name": "Number"
+            },
+            "areas": {
+              "name": "Areas"
+            },
+            "type": {
+              "name": "Type"
+            },
+            "timer": {
+              "name": "Timer"
+            },
+            "outputs": {
+              "name": "Outputs"
+            }
+          }
+        },
+        "supply_voltage": {
+          "name": "Supply voltage"
+        },
+        "keypad_temperature": {
+          "name": "Keypad {number} temperature ({label})"
+        },
+        "keypad_temperature_unnamed": {
+          "name": "Keypad {number} temperature"
         }
       },
       "switch": {
+        "area": {
+          "name": "Area {number} ({label})"
+        },
+        "area_unnamed": {
+          "name": "Area {number}"
+        },
+        "zone_included": {
+          "name": "Zone {number} included ({label})"
+        },
+        "zone_included_unnamed": {
+          "name": "Zone {number} included"
+        },
+        "slow_polling": {
+          "name": "Slow polling mode",
+          "state_attributes": {
+            "until": {
+              "name": "Until"
+            }
+          }
+        },
         "terminal_output": {
           "name": "Output {number}"
         },
         "fixed_output": {
           "name": "O{number}"
+        }
+      },
+      "climate": {
+        "thermostat": {
+          "name": "Thermostat {number} ({label})",
+          "state_attributes": {
+            "preset_mode": {
+              "state": {
+                "manual": "Manual",
+                "daily": "Daily program",
+                "weekly": "Weekly program",
+                "antifreeze": "Antifreeze"
+              }
+            }
+          }
+        },
+        "thermostat_unnamed": {
+          "name": "Thermostat {number}",
+          "state_attributes": {
+            "preset_mode": {
+              "state": {
+                "manual": "Manual",
+                "daily": "Daily program",
+                "weekly": "Weekly program",
+                "antifreeze": "Antifreeze"
+              }
+            }
+          }
         }
       },
       "light": {
@@ -529,6 +1396,48 @@
       "unsupported_panel": {
         "title": "{title}: panel not supported",
         "description": "{title} is a panel this integration has no memory layout for yet ({panel}). It keeps running as before, read with the SmartLiving 1050's layout, so names, zones, scenarios and the event log may be wrong. A new setup of such a panel is refused. Please report it on GitHub with the model and firmware."
+      },
+      "configuration_changed": {
+        "title": "{title}: the panel's programming has changed",
+        "fix_flow": {
+          "step": {
+            "confirm": {
+              "title": "Read the panel configuration again",
+              "description": "The programming of {title} differs from the configuration Home Assistant read earlier ({changes}). Until it is read again, names, zones, scenarios and outputs in Home Assistant may be out of date.\n\nHome Assistant reads the configuration of {title} again and reloads the integration, as the **Re-read panel configuration** button does. Your options and entity IDs stay as they are; areas, zones and scenarios added on the panel are listed, unticked, in the options."
+            }
+          },
+          "error": {
+            "cannot_connect": "The panel can't be reached now. Try again later.",
+            "panel_programming": "The panel is in programming mode. Try again when programming has ended.",
+            "auth_failed": "The SmartLAN/G board did not accept the user name and password.",
+            "invalid_panel_configuration": "The panel's reply could not be read. Try again later."
+          },
+          "abort": {
+            "entry_not_loaded": "The integration for this panel is not running."
+          }
+        }
+      },
+      "panel_clock_behind": {
+        "title": "{title}: the panel's clock is behind",
+        "description": "The clock of {title} is about {offset} behind Home Assistant's, judging from the times of the events it logs. The panel runs its timers, timed scenarios and thermostat programs on its own clock, and its event log shows its times. Set the panel's date and time from a keypad (user menu, if your code is allowed to) or ask your installer, and check that the panel's automatic daylight saving option and Home Assistant's time zone match where you are. This message goes away by itself once the panel logs events at the right time."
+      },
+      "panel_clock_ahead": {
+        "title": "{title}: the panel's clock is ahead",
+        "description": "The clock of {title} is about {offset} ahead of Home Assistant's, judging from the times of the events it logs. The panel runs its timers, timed scenarios and thermostat programs on its own clock, and its event log shows its times. Set the panel's date and time from a keypad (user menu, if your code is allowed to) or ask your installer, and check that the panel's automatic daylight saving option and Home Assistant's time zone match where you are. This message goes away by itself once the panel logs events at the right time."
+      },
+      "leftover_entities": {
+        "title": "{title}: entities that are no longer updated",
+        "fix_flow": {
+          "step": {
+            "confirm": {
+              "title": "Remove the entities",
+              "description": "{count} entities of {title} are no longer updated: they belong to terminals that are not zones on the panel (unused or output terminals, created by an earlier version), to scenarios that change none of the user code's areas, or to outputs the user code may no longer switch.\n\nThese entities are removed from Home Assistant: {entities}. Automations, scripts and dashboards that use them will no longer find them. Nothing is sent to the panel. You can also delete them yourself under Settings → Devices & services → Entities."
+            }
+          },
+          "abort": {
+            "nothing_left": "These entities have already been removed."
+          }
+        }
       }
     }
   }

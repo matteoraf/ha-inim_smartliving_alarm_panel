@@ -37,6 +37,7 @@ from custom_components.inim_smartliving_alarm.transport.smartlan_g import (
     encrypted_length,
 )
 
+from .conftest import wait_until
 from .fake_panel import FakePanel
 from .fake_panel.server import SPACE_EEPROM, TRANSPORT_G
 
@@ -168,7 +169,7 @@ async def test_replies_at_the_block_boundary(
 ) -> None:
     """15 data bytes fit one block and 16 need two; nothing more is awaited."""
     server, link = await _scripted_read(reply)
-    link.reply_timeout = 1
+    link.read_reply_timeout = 1
     try:
         assert await link.read(read_ram(reg.MODEL_STRING, length), length) == bytes(
             range(length)
@@ -239,8 +240,9 @@ async def test_cancelled_read_closes_the_connection(
     # The late reply is still on its way on the first connection
     g_panel.single_client = False
     g_panel.reply_delay = 0.2
+    start = len(g_panel.requests)
     task = asyncio.create_task(transport.read(MODEL, 12))
-    await asyncio.sleep(0.05)
+    await wait_until(lambda: len(g_panel.requests) > start)  # the reply is late
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
         await task
@@ -300,7 +302,7 @@ async def test_reads_return_exactly_the_data(
     transport: SmartLanGTransport, g_panel: FakePanel, length: int
 ) -> None:
     """Every length, including n % 16 == 15, gives n bytes without waiting longer."""
-    transport.reply_timeout = 1
+    transport.read_reply_timeout = 1
     address = SL1050.zone_records
     async with transport.session() as session:
         data = await session.read_eeprom(address, length)
@@ -327,7 +329,7 @@ async def test_wrong_credentials(g_panel: FakePanel) -> None:
         g_panel.port,
         username=USERNAME,
         password="wrong",
-        reply_timeout=0.2,
+        read_reply_timeout=0.2,
         reconnect_pause=0.01,
     )
     try:
@@ -337,6 +339,45 @@ async def test_wrong_credentials(g_panel: FakePanel) -> None:
         await link.close()
     assert g_panel.requests == []
     assert g_panel.protocol_errors
+
+
+# ------------------------------------------------------------ lost replies
+
+
+async def test_read_repeated_after_a_lost_reply(
+    transport: SmartLanGTransport, g_panel: FakePanel
+) -> None:
+    """A read left without a reply is sent again on a new connection."""
+    transport.read_reply_timeout = 0.2
+    g_panel.drop_replies = 1
+    assert await transport.read(MODEL, 12) == b"6.07 01050  "
+    assert len(g_panel.requests) == 2
+    assert transport.connections_opened == 2
+    assert transport.stats.counters["reads_repeated_after_timeout"] == 1
+
+
+async def test_read_fails_after_two_lost_replies(
+    transport: SmartLanGTransport, g_panel: FakePanel
+) -> None:
+    """A read is repeated only once."""
+    transport.read_reply_timeout = 0.2
+    g_panel.drop_replies = 2
+    with pytest.raises(ReplyTimeout):
+        await transport.read(MODEL, 12)
+    assert len(g_panel.requests) == 2
+    assert transport.stats.counters["reads_repeated_after_timeout"] == 1
+
+
+async def test_write_with_a_lost_ack_is_never_repeated(
+    transport: SmartLanGTransport, g_panel: FakePanel
+) -> None:
+    """A command whose acknowledgement is lost is reported, not sent again."""
+    transport.reply_timeout = 0.2
+    g_panel.drop_replies = 1
+    with pytest.raises(ReplyTimeout):
+        await transport.command(arm_areas("1234", {3: ArmMode.AWAY}, SL1050))
+    assert [request.write for request in g_panel.requests] == [True]
+    assert transport.stats.counters["reads_repeated_after_timeout"] == 0
 
 
 # ------------------------------------------------------------------ logging

@@ -2,14 +2,19 @@
 
 from collections.abc import Mapping
 import contextlib
+from dataclasses import dataclass
 import logging
 from typing import Any
 
 from homeassistant import config_entries
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResult, section
 import homeassistant.helpers.config_validation as cv
 from homeassistant.helpers.selector import (
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -20,11 +25,11 @@ from homeassistant.helpers.selector import (
 )
 import voluptuous as vol
 
+from .api import PANEL_ERRORS, create_panel
+from .attribute_values import SWITCH_ARM_MODE_OPTIONS
+from .config_check import async_configuration_stored
 from .const import (
     AREA_SWITCH_USE_DEFAULT,
-    ARM_MODE_INSTANT,
-    ARM_MODE_PARTIAL,
-    ARM_MODE_TOTAL,
     BOARD_SMARTLAN_G,
     BOARD_SMARTLAN_SI,
     CONF_AREA_SWITCH_ARM_MODE_BY_AREA,
@@ -38,7 +43,6 @@ from .const import (
     CONF_PANEL_NAME,
     CONF_PASSWORD,
     CONF_PIN,
-    CONF_POLLING_INTERVAL,
     CONF_PORT,
     CONF_SCENARIO_ARM_AWAY,
     CONF_SCENARIO_ARM_HOME,
@@ -46,27 +50,28 @@ from .const import (
     CONF_SCENARIO_ARM_VACATION,
     CONF_SCENARIO_DISARM,
     CONF_SCENARIOS,
+    CONF_THERMOSTATS,
     CONF_USERNAME,
     CONF_ZONES,
     CONF_ZONES_NOT_READY,
-    DATA_API_CLIENT,
     DATA_INITIAL_PANEL_CONFIG,
+    DATA_PANEL,
     DEFAULT_AREA_SWITCHES_ARM_MODE,
     DEFAULT_EVENT_LOG_SIZE,
     DEFAULT_PANEL_NAME,
-    DEFAULT_POLLING_INTERVAL,
     DEFAULT_PORT,
     DEFAULT_ZONES_NOT_READY,
     DOMAIN,
+    REAUTH_BOARD,
     SYSTEM_MAX_EVENT_LOG_SIZE,
     ZONES_NOT_READY_REFUSE,
     ZONES_NOT_READY_WARN,
 )
 from .discovery import DiscoveredBoard, DiscoveryError, discover
-from .legacy import create_client
 from .notifications import Texts, async_texts
-from .panel_config import async_fetch_panel_configuration
+from .panel_config import SetupError, async_fetch_panel_configuration
 from .peripherals import peripheral_placeholders
+from .polling import GROUPS, SLOW_POLLING_DURATION, SLOW_POLLING_INTERVAL, GroupSpec
 from .protocol.errors import (
     DecryptionError,
     InvalidPinError,
@@ -76,22 +81,31 @@ from .protocol.errors import (
 from .protocol.model import model_for
 from .selection import (
     AVAILABLE,
+    OPT_IN_KEYS,
     SELECTION_KEYS,
-    area_label,
-    area_names,
+    available_thermostats,
     mapped_scenarios,
     numbers,
+    operable_areas,
+    operable_scenarios,
     output_label,
     outputs_shown,
-    scenario_label,
-    scenario_names,
+    panel_config,
     selected,
     suggested_mappings,
     suggested_selection,
+)
+from .stored_config import (
+    area_label,
+    area_names,
+    keypad_names,
+    scenario_label,
+    scenario_names,
     zone_names,
 )
+from .thermostats import with_new_keypads
 from .transport.base import TransportError
-from .user_code import user_code_placeholders
+from .user_code import stored_user_areas_placeholder, user_code_placeholders
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -114,22 +128,28 @@ _ERROR_KEYS = frozenset(
 
 
 def _error_key(err: ValueError) -> str:
-    return str(err) if str(err) in _ERROR_KEYS else "validation_error_detail"
+    """The form's error key: a setup error's own, else a general one."""
+    key = err.key if isinstance(err, SetupError) else None
+    return key if key in _ERROR_KEYS else "validation_error_detail"
 
 
 async def _validate_for_entry(
     hass: HomeAssistant,
     entry: config_entries.ConfigEntry,
     data: Mapping[str, Any],
+    *,
+    keypad_check: "KeypadCheck | None" = None,
 ) -> dict[str, Any]:
     """Check an entry's new connection details, as at setup.
 
     A loaded entry holds the board's only connection: it is paused
     meanwhile. Raises as _validate_connection_and_fetch_initial_config.
     """
-    running = hass.data.get(DOMAIN, {}).get(entry.entry_id, {}).get(DATA_API_CLIENT)
+    running = hass.data.get(DOMAIN, {}).get(entry.entry_id, {}).get(DATA_PANEL)
     async with running.released() if running is not None else contextlib.nullcontext():
-        return await _validate_connection_and_fetch_initial_config(hass, data)
+        return await _validate_connection_and_fetch_initial_config(
+            hass, data, keypad_check=keypad_check
+        )
 
 
 # Secrets of an entry: never sent back to a form, shown as password fields
@@ -163,18 +183,24 @@ def _connection_schema(
 
 
 async def _validate_connection_and_fetch_initial_config(
-    hass: HomeAssistant, data: Mapping[str, Any]
+    hass: HomeAssistant,
+    data: Mapping[str, Any],
+    *,
+    keypad_check: "KeypadCheck | None" = None,
 ) -> dict[str, Any]:
     """Check the panel with these connection details and read its configuration.
 
-    Raises ConnectionError if the panel cannot be reached and ValueError
-    (with an error key) if it is refused: firmware older than 5.1, a model
+    Raises ConnectionError if the panel cannot be reached and SetupError
+    (with the form's error key) if it is refused: firmware older than 5.1, a model
     without its own layout, a PIN that matches no user code, a panel in
     programming mode, or a configuration that cannot be read.
+
+    Given a KeypadCheck, the enabled keypads are then checked for a
+    thermostat (see KeypadCheck).
     """
     board = data.get(CONF_BOARD, BOARD_SMARTLAN_SI)
     try:
-        api = create_client(
+        panel = create_panel(
             data[CONF_HOST],
             data[CONF_PORT],
             data[CONF_PIN],
@@ -183,15 +209,15 @@ async def _validate_connection_and_fetch_initial_config(
             password=data.get(CONF_PASSWORD, ""),
         )
     except InvalidPinError as err:
-        raise ValueError("invalid_pin_format") from err
+        raise SetupError("invalid_pin_format") from err
     try:
         try:
-            firmware = await api.panel.identify()
+            firmware = await panel.identify()
         except TransportError as err:
             raise ConnectionError(str(err)) from err
         except DecryptionError as err:
             # A SmartLAN/G reply that does not decrypt: wrong credentials
-            raise ValueError("invalid_auth") from err
+            raise SetupError("invalid_auth") from err
         except ProtocolError as err:
             # The reply decrypted (or needs no decryption) but has the wrong
             # form. On SmartLAN/G a wrong password may, rarely, decrypt to
@@ -199,7 +225,7 @@ async def _validate_connection_and_fetch_initial_config(
             _LOGGER.error(
                 "Unexpected reply from %s:%s: %s", data[CONF_HOST], data[CONF_PORT], err
             )
-            raise ValueError(
+            raise SetupError(
                 "invalid_board_reply"
                 if board == BOARD_SMARTLAN_G
                 else "invalid_panel_response"
@@ -208,12 +234,32 @@ async def _validate_connection_and_fetch_initial_config(
             model_for(firmware)
         except UnsupportedPanelError as err:
             _LOGGER.warning("Not set up: %s", err)
-            raise ValueError(f"unsupported_{err.reason}") from err
-        if not api.panel.user_code_found:
-            raise ValueError("invalid_pin")
-        return await async_fetch_panel_configuration(hass, api)
+            raise SetupError(f"unsupported_{err.reason}") from err
+        if not panel.user_code_found:
+            raise SetupError("invalid_pin")
+        config = await async_fetch_panel_configuration(hass, panel)
+        if keypad_check is not None:
+            keypads = [number - 1 for number in available_thermostats(config)]
+            try:
+                found = await panel.probe_thermostats(keypads)
+            except PANEL_ERRORS as err:
+                _LOGGER.info("The keypads were not checked for a thermostat: %s", err)
+            else:
+                keypad_check.keypads = sorted(keypad + 1 for keypad in found)
+        return config
     finally:
-        await api.close()  # the board may accept only one connection
+        await panel.close()  # the board may accept only one connection
+
+
+@dataclass
+class KeypadCheck:
+    """The keypads (1-based) whose room temperature read answered at setup.
+
+    None when they could not be checked: the entry checks them at its first
+    start instead.
+    """
+
+    keypads: list[int] | None = None
 
 
 # Per kind of item: the panel's labels and the word for an unnamed one
@@ -228,6 +274,11 @@ def _item_label(config: Mapping[str, Any], key: str, number: int) -> str:
     """How an item is listed: its number and the panel's label."""
     if key == CONF_OUTPUTS:
         return output_label(config, number)
+    if key == CONF_THERMOSTATS:
+        names = keypad_names(config)
+        if number <= len(names) and names[number - 1]:
+            return f"{number} - {names[number - 1]}"
+        return f"Keypad {number}"
     names_of, kind = _ITEM_FORMS[key]
     names = names_of(config)
     if number <= len(names) and names[number - 1]:
@@ -238,11 +289,12 @@ def _item_label(config: Mapping[str, Any], key: str, number: int) -> str:
 def _items_schema(
     config: Mapping[str, Any], chosen: Mapping[str, list[int]]
 ) -> vol.Schema:
-    """The areas, zones, scenarios and outputs of the panel to tick.
+    """The areas, zones, scenarios, outputs and thermostats to tick.
 
     One collapsible section of checkboxes per kind, so that what is left
     out stays in view; the outputs' section only when there are outputs
-    the user code can switch.
+    the user code can switch, the thermostats' only when keypads are
+    enabled.
     """
     fields: dict[Any, Any] = {}
     for key in SELECTION_KEYS:
@@ -250,7 +302,7 @@ def _items_schema(
             SelectOptionDict(value=str(number), label=_item_label(config, key, number))
             for number in AVAILABLE[key](config)
         ]
-        if key == CONF_OUTPUTS and not options:
+        if key in OPT_IN_KEYS and not options:
             continue
         checkboxes = SelectSelector(
             SelectSelectorConfig(
@@ -258,8 +310,9 @@ def _items_schema(
             )
         )
         suggested = [str(number) for number in chosen[key]]
-        # Outputs came later: a form sent without their section ticks none
-        marker = vol.Optional if key == CONF_OUTPUTS else vol.Required
+        # Outputs and thermostats came later: a form sent without their
+        # section ticks none
+        marker = vol.Optional if key in OPT_IN_KEYS else vol.Required
         fields[marker(key)] = section(
             vol.Schema(
                 {
@@ -334,8 +387,8 @@ def _board_label(board: DiscoveredBoard) -> str:
 class InimAlarmConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Inim Alarm."""
 
-    VERSION = 1
-    MINOR_VERSION = 5
+    VERSION = 2
+    MINOR_VERSION = 2
 
     def __init__(self) -> None:
         """Start with no data (kept per flow, between the steps)."""
@@ -435,8 +488,11 @@ class InimAlarmConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
             try:
                 _LOGGER.info("Validating Inim Alarm connection for: %s", host)
+                keypad_check = KeypadCheck()
                 initial_panel_config = (
-                    await _validate_connection_and_fetch_initial_config(self.hass, data)
+                    await _validate_connection_and_fetch_initial_config(
+                        self.hass, data, keypad_check=keypad_check
+                    )
                 )
             except ConnectionError:
                 _LOGGER.warning("Connection failed for %s", host)
@@ -453,6 +509,7 @@ class InimAlarmConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 errors["base"] = "unknown"
             else:
                 self._flow_data[DATA_INITIAL_PANEL_CONFIG] = initial_panel_config
+                self._flow_data[CONF_THERMOSTATS] = keypad_check.keypads
                 _LOGGER.info("Inim Alarm connection validated for %s", host)
                 return await self.async_step_items()
 
@@ -473,32 +530,44 @@ class InimAlarmConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         Proposed: what the panel shows in use (see suggested_selection).
         """
         config = self._flow_data[DATA_INITIAL_PANEL_CONFIG]
+        checked = self._flow_data.get(CONF_THERMOSTATS)
         if user_input is not None:
-            self._flow_data["selection"] = _chosen_items(user_input)
+            chosen = _chosen_items(user_input)
+            if checked is None and not chosen[CONF_THERMOSTATS]:
+                # Not checked and none ticked: checked at the first start
+                del chosen[CONF_THERMOSTATS]
+            self._flow_data["selection"] = chosen
             return await self.async_step_initial_options()
+        suggested = suggested_selection(config)
+        if checked is not None:
+            suggested[CONF_THERMOSTATS] = checked
         return self.async_show_form(
             step_id="items",
-            data_schema=_items_schema(config, suggested_selection(config)),
+            data_schema=_items_schema(config, suggested),
             description_placeholders={
                 "panel_name": self._flow_data["user_input_step1"].get(
                     CONF_PANEL_NAME, DEFAULT_PANEL_NAME
                 ),
                 **peripheral_placeholders(config),
+                **stored_user_areas_placeholder(config),
             },
         )
 
     async def async_step_initial_options(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Handle the last step: polling, events and scenario mappings."""
+        """Handle the last step: events and scenario mappings."""
         errors: dict[str, str] = {}
         step1_data = self._flow_data["user_input_step1"]
         initial_config_data = self._flow_data[DATA_INITIAL_PANEL_CONFIG]
         selection = self._flow_data["selection"]
 
-        # Modes can be mapped to the imported scenarios only
+        # Modes can be mapped to the imported scenarios that change one of
+        # the user code's areas only
         scenario_choices = _scenario_choices(
-            initial_config_data, selection[CONF_SCENARIOS], await async_texts(self.hass)
+            initial_config_data,
+            operable_scenarios(initial_config_data, selection[CONF_SCENARIOS]),
+            await async_texts(self.hass),
         )
 
         if user_input is not None:
@@ -516,7 +585,6 @@ class InimAlarmConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 final_data_for_entry[CONF_PASSWORD] = step1_data[CONF_PASSWORD]
 
             final_options_for_entry = {
-                CONF_POLLING_INTERVAL: user_input[CONF_POLLING_INTERVAL],
                 **selection,
                 CONF_EVENT_LOG_SIZE: min(
                     user_input[CONF_EVENT_LOG_SIZE], SYSTEM_MAX_EVENT_LOG_SIZE
@@ -539,12 +607,8 @@ class InimAlarmConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 title=title, data=final_data_for_entry, options=final_options_for_entry
             )
 
-        # Schema for this step, using defaults from step1 if available for limits/polling
+        # Schema for this step
         initial_options_schema_dict = {
-            vol.Optional(
-                CONF_POLLING_INTERVAL,
-                default=step1_data.get(CONF_POLLING_INTERVAL, DEFAULT_POLLING_INTERVAL),
-            ): vol.All(vol.Coerce(int), vol.Range(min=5, max=300)),
             vol.Optional(CONF_EVENT_LOG_SIZE, default=DEFAULT_EVENT_LOG_SIZE): vol.All(
                 vol.Coerce(int), vol.Range(min=1, max=SYSTEM_MAX_EVENT_LOG_SIZE)
             ),
@@ -619,9 +683,13 @@ class InimAlarmConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             ):
                 return self.async_abort(reason="already_configured")
 
+            keypad_check = KeypadCheck()
             try:
                 initial_panel_config = await _validate_for_entry(
-                    self.hass, entry, {CONF_BOARD: board, **details}
+                    self.hass,
+                    entry,
+                    {CONF_BOARD: board, **details},
+                    keypad_check=keypad_check,
                 )
             except ConnectionError:
                 _LOGGER.warning("Connection failed for %s:%s", host, port)
@@ -633,18 +701,13 @@ class InimAlarmConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 _LOGGER.exception("Unexpected error reconfiguring %s:%s", host, port)
                 errors["base"] = "unknown"
             else:
-                # A changed entry is reloaded by its update listener; reload an
-                # unchanged one here so that the flow always ends with one reload.
-                if not self.hass.config_entries.async_update_entry(
+                self._store_checked(
                     entry,
+                    details,
+                    initial_panel_config,
+                    keypad_check,
                     unique_id=unique_id,
-                    data={
-                        **entry.data,
-                        **details,
-                        DATA_INITIAL_PANEL_CONFIG: initial_panel_config,
-                    },
-                ):
-                    self.hass.config_entries.async_schedule_reload(entry.entry_id)
+                )
                 return self.async_abort(reason="reconfigure_successful")
 
         return self.async_show_form(
@@ -660,6 +723,140 @@ class InimAlarmConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             errors=errors,
             description_placeholders={"panel_name": entry.title},
         )
+
+    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> FlowResult:
+        """The stored secrets no longer work: ask for the current ones.
+
+        The PIN when the panel no longer accepts it; the SmartLAN/G board's
+        user name and password when its replies cannot be decrypted (the
+        entry could not be set up, or its reads keep failing).
+        """
+        entry = self._get_reauth_entry()
+        board = entry.data.get(CONF_BOARD, BOARD_SMARTLAN_SI)
+        if board == BOARD_SMARTLAN_G and (
+            entry_data.get(REAUTH_BOARD) or entry.state is not ConfigEntryState.LOADED
+        ):
+            return await self.async_step_reauth_board()
+        return await self.async_step_reauth_pin()
+
+    async def async_step_reauth_pin(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Ask for the PIN of a user code of the panel."""
+        entry = self._get_reauth_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            errors = await self._async_reauthenticate(
+                entry, {CONF_PIN: user_input[CONF_PIN]}
+            )
+            if not errors:
+                return self.async_abort(reason="reauth_successful")
+        return self.async_show_form(
+            step_id="reauth_pin",
+            data_schema=vol.Schema({vol.Required(CONF_PIN): _secret_field()}),
+            errors=errors,
+            description_placeholders={"panel_name": entry.title},
+        )
+
+    async def async_step_reauth_board(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Ask for the SmartLAN/G board's user name and password (and the
+        PIN, which may be left empty to keep the stored one)."""
+        entry = self._get_reauth_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            details = {
+                CONF_USERNAME: user_input[CONF_USERNAME],
+                CONF_PASSWORD: user_input[CONF_PASSWORD],
+            }
+            if user_input.get(CONF_PIN):
+                details[CONF_PIN] = user_input[CONF_PIN]
+            errors = await self._async_reauthenticate(entry, details)
+            if not errors:
+                return self.async_abort(reason="reauth_successful")
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_USERNAME): str,
+                vol.Required(CONF_PASSWORD): _secret_field(),
+                vol.Optional(CONF_PIN): _secret_field(),
+            }
+        )
+        return self.async_show_form(
+            step_id="reauth_board",
+            data_schema=self.add_suggested_values_to_schema(
+                schema,
+                {CONF_USERNAME: (user_input or entry.data).get(CONF_USERNAME, "")},
+            ),
+            errors=errors,
+            description_placeholders={"panel_name": entry.title},
+        )
+
+    async def _async_reauthenticate(
+        self, entry: config_entries.ConfigEntry, secrets: Mapping[str, Any]
+    ) -> dict[str, str]:
+        """Check the entry with new secrets, as Reconfigure does, and store
+        them with the configuration read; the form's errors (none: done).
+
+        Host and port stay as they are, so the unique ID does not change.
+        """
+        details = {**entry.data, **secrets}
+        details.pop(DATA_INITIAL_PANEL_CONFIG, None)
+        where = f"{details[CONF_HOST]}:{details[CONF_PORT]}"
+        keypad_check = KeypadCheck()
+        try:
+            config = await _validate_for_entry(
+                self.hass, entry, details, keypad_check=keypad_check
+            )
+        except ConnectionError:
+            _LOGGER.warning("Connection failed for %s", where)
+            return {"base": "cannot_connect"}
+        except ValueError as vex:
+            _LOGGER.warning("Validation error for %s: %s", where, vex)
+            return {"base": _error_key(vex)}
+        except Exception:
+            _LOGGER.exception("Unexpected error reauthenticating %s", where)
+            return {"base": "unknown"}
+        self._store_checked(entry, dict(secrets), config, keypad_check)
+        return {}
+
+    def _store_checked(
+        self,
+        entry: config_entries.ConfigEntry,
+        details: Mapping[str, Any],
+        config: dict[str, Any],
+        keypad_check: KeypadCheck,
+        **changes: Any,
+    ) -> None:
+        """Store checked connection details and the configuration read with
+        them, then reload the entry.
+
+        Keypads enabled since are added to the thermostats; the other
+        options, the entities and their unique IDs are kept.
+        """
+        thermostats = with_new_keypads(
+            entry.options, panel_config(entry.data), keypad_check.keypads or ()
+        )
+        options = (
+            entry.options
+            if thermostats is None
+            else {**entry.options, CONF_THERMOSTATS: thermostats}
+        )
+        async_configuration_stored(self.hass, entry)
+        # A changed entry is reloaded by its update listener; reload an
+        # unchanged one here (or one that is not loaded, which has no
+        # listener) so that the flow always ends with one reload.
+        listening = bool(entry.update_listeners)
+        if (
+            not self.hass.config_entries.async_update_entry(
+                entry,
+                data={**entry.data, **details, DATA_INITIAL_PANEL_CONFIG: config},
+                options=options,
+                **changes,
+            )
+            or not listening
+        ):
+            self.hass.config_entries.async_schedule_reload(entry.entry_id)
 
     @staticmethod
     @callback
@@ -685,7 +882,60 @@ class InimAlarmOptionsFlowHandler(config_entries.OptionsFlow):
     ) -> FlowResult:
         """Choose what to change."""
         return self.async_show_menu(
-            step_id="init", menu_options=["items", "area_switches", "general"]
+            step_id="init",
+            menu_options=["items", "area_switches", "general", "polling"],
+        )
+
+    async def async_step_polling(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """How often each polling group is read, and (SmartLAN/SI) slow
+        polling mode.
+
+        Only values set otherwise than their default are stored, so that a
+        later default reaches the entries that kept it.
+        """
+        options = self.config_entry.options
+        # Each field: its option, step and unit
+        fields: list[tuple[GroupSpec, float, str]] = [
+            (spec, 0.5, "s") for spec in GROUPS.values()
+        ]
+        if self.config_entry.data.get(CONF_BOARD, BOARD_SMARTLAN_SI) == (
+            BOARD_SMARTLAN_SI
+        ):
+            fields += [
+                (SLOW_POLLING_INTERVAL, 1, "s"),
+                (SLOW_POLLING_DURATION, 1, "min"),
+            ]
+        if user_input is not None:
+            new_options = {
+                key: value
+                for key, value in options.items()
+                if key not in {spec.option for spec, _, _ in fields}
+            }
+            for spec, _, _ in fields:
+                value = float(user_input.get(spec.option, spec.default))
+                if value != spec.default:
+                    new_options[spec.option] = value
+            return self.async_create_entry(title="", data=new_options)
+        return self.async_show_form(
+            step_id="polling",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        spec.option, default=options.get(spec.option, spec.default)
+                    ): NumberSelector(
+                        NumberSelectorConfig(
+                            min=spec.minimum,
+                            max=spec.maximum,
+                            step=step,
+                            unit_of_measurement=unit,
+                            mode=NumberSelectorMode.BOX,
+                        )
+                    )
+                    for spec, step, unit in fields
+                }
+            ),
         )
 
     async def async_step_area_switches(
@@ -695,13 +945,14 @@ class InimAlarmOptionsFlowHandler(config_entries.OptionsFlow):
 
         One select per area, named by its number and label; "Use the
         default" follows the general "Area switches default arm mode" option. Only
-        areas set otherwise are stored, and only imported ones.
+        areas set otherwise are stored, and only imported ones the user code
+        may operate (the switches of the others refuse).
         """
         config = self.initial_panel_config
         options = self.config_entry.options
         fields = {
             f"{number} - {area_label(config, number)}": number
-            for number in selected(options, config, CONF_AREAS)
+            for number in operable_areas(config, selected(options, config, CONF_AREAS))
         }
         if user_input is not None:
             modes = {
@@ -715,12 +966,7 @@ class InimAlarmOptionsFlowHandler(config_entries.OptionsFlow):
             )
 
         stored = options.get(CONF_AREA_SWITCH_ARM_MODE_BY_AREA) or {}
-        choices = [
-            AREA_SWITCH_USE_DEFAULT,
-            ARM_MODE_TOTAL,
-            ARM_MODE_PARTIAL,
-            ARM_MODE_INSTANT,
-        ]
+        choices = [AREA_SWITCH_USE_DEFAULT, *SWITCH_ARM_MODE_OPTIONS]
         selector = SelectSelector(
             SelectSelectorConfig(
                 options=choices,
@@ -753,7 +999,10 @@ class InimAlarmOptionsFlowHandler(config_entries.OptionsFlow):
         """
         config = self.initial_panel_config
         errors: dict[str, str] = {}
-        placeholders = peripheral_placeholders(config)
+        placeholders = {
+            **peripheral_placeholders(config),
+            **stored_user_areas_placeholder(config),
+        }
         options = self.config_entry.options
         if user_input is not None:
             chosen = _chosen_items(user_input)
@@ -821,9 +1070,6 @@ class InimAlarmOptionsFlowHandler(config_entries.OptionsFlow):
 
             if not errors:
                 updated_options: dict[str, Any] = {}
-                updated_options[CONF_POLLING_INTERVAL] = user_input.get(
-                    CONF_POLLING_INTERVAL
-                )
                 event_log_size_input = user_input.get(
                     CONF_EVENT_LOG_SIZE, DEFAULT_EVENT_LOG_SIZE
                 )
@@ -864,12 +1110,19 @@ class InimAlarmOptionsFlowHandler(config_entries.OptionsFlow):
                     _LOGGER.info("PIN changed for %s", entry.title)
                 return self.async_create_entry(title="", data=options)
 
-        # Modes can be mapped to the imported scenarios only
+        # Modes can be mapped to the imported scenarios that change one of
+        # the user code's areas only; a scenario mapped already stays listed
+        mapped = set(mapped_scenarios(self.config_entry.options).values())
         scenario_choices = _scenario_choices(
             self.initial_panel_config,
-            selected(
-                self.config_entry.options, self.initial_panel_config, CONF_SCENARIOS
-            ),
+            [
+                number
+                for number in selected(
+                    self.config_entry.options, self.initial_panel_config, CONF_SCENARIOS
+                )
+                if number in mapped
+                or operable_scenarios(self.initial_panel_config, [number])
+            ],
             await async_texts(self.hass),
         )
 
@@ -885,10 +1138,6 @@ class InimAlarmOptionsFlowHandler(config_entries.OptionsFlow):
         options_schema_dict = {
             vol.Optional(CONF_PIN): _secret_field(),
             vol.Optional(
-                CONF_POLLING_INTERVAL,
-                default=values.get(CONF_POLLING_INTERVAL),
-            ): vol.All(vol.Coerce(int), vol.Range(min=5, max=300)),
-            vol.Optional(
                 CONF_EVENT_LOG_SIZE,
                 default=values.get(CONF_EVENT_LOG_SIZE, DEFAULT_EVENT_LOG_SIZE),
             ): vol.All(
@@ -901,7 +1150,7 @@ class InimAlarmOptionsFlowHandler(config_entries.OptionsFlow):
                 ),
             ): SelectSelector(
                 SelectSelectorConfig(
-                    options=[ARM_MODE_TOTAL, ARM_MODE_PARTIAL, ARM_MODE_INSTANT],
+                    options=list(SWITCH_ARM_MODE_OPTIONS),
                     translation_key=CONF_AREA_SWITCHES_DEFAULT_ARM_MODE,
                     mode=SelectSelectorMode.DROPDOWN,
                 )
@@ -940,15 +1189,13 @@ class InimAlarmOptionsFlowHandler(config_entries.OptionsFlow):
         else:
             _LOGGER.info("No scenarios available to map in options flow")
 
-        running = (
-            self.hass.data.get(DOMAIN, {}).get(entry.entry_id, {}).get(DATA_API_CLIENT)
-        )
+        running = self.hass.data.get(DOMAIN, {}).get(entry.entry_id, {}).get(DATA_PANEL)
         return self.async_show_form(
             step_id="general",
             data_schema=vol.Schema(options_schema_dict),
             errors=errors,
             description_placeholders=user_code_placeholders(
-                running.panel if running is not None else None,
+                running,
                 self.initial_panel_config,
             ),
         )

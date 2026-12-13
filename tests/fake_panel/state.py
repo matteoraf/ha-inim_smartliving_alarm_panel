@@ -101,6 +101,8 @@ class PanelState:
 
     # Configuration
     pins: list[str | None] = field(default_factory=lambda: [None] * c.NUM_CODES)
+    # The installer code: the PIN-table entry after the user codes
+    installer_pin: str | None = None
     code_records: list[bytes] = field(
         default_factory=lambda: [bytes(c.CODE_RECORD_LENGTH)] * c.NUM_CODES
     )
@@ -155,7 +157,18 @@ class PanelState:
     # Fault flags and supply voltage (13.8 V): bytes 0-3 of the faults register,
     # which ends with the panel state flags
     faults: bytes = bytes((0, 0)) + (910).to_bytes(2, "little")
+    # Keypad room temperatures by 0-based keypad. A keypad not listed has
+    # no sensor: it answers with keypad_temperature_raw (an implausible
+    # value by default), or not at all when in silent_keypads
     keypad_temperatures: dict[int, float] = field(default_factory=dict)
+    keypad_temperature_raw: dict[int, int] = field(default_factory=dict)
+    silent_keypads: set[int] = field(default_factory=set)
+    # Thermostat blocks (195 bytes, or the first bytes of one) by 0-based
+    # keypad; the others read as a 1050 6.07 left them from the factory:
+    # off, winter, 20.0 degrees as the manual setpoint and every program hour
+    thermostat_blocks: dict[int, bytes] = field(default_factory=dict)
+    # Keypads whose thermostat is calling now ("Thermostat ON")
+    thermostats_on: set[int] = field(default_factory=set)
     command_result: int = c.RESULT_OK
     # Arming an area (directly or by scenario) with a zone not at rest is
     # accepted, as a real 1050 does; True refuses it with the "open zones"
@@ -164,14 +177,25 @@ class PanelState:
     # Zones (0-based) reported as not ready although at rest, as a real panel
     # reports delayed zones
     extra_not_ready: set[int] = field(default_factory=set)
+    # Zones (0-based) reported as ready whatever their state: the panel's
+    # list, not the zone states, decides
+    forced_ready: set[int] = field(default_factory=set)
     # Programming mode: shown in the panel state flags; commands are ignored
     # and the result register keeps the previous result, as on a real panel
     in_programming: bool = False
     # Enter programming mode when the next command arrives (before it is run)
     enter_programming_on_command: bool = False
     voice_board: bool = True
-    sirens_stopped: int = 0
-    calls_cleared: int = 0
+    # Panel state flags read on a 1050 with firmware 6.07 at rest: the
+    # installer enabled, a restart after programming not acknowledged and
+    # the internet option on (encoded 0a 1c with no area armed)
+    installer_enabled: bool = True
+    restart_unacknowledged: bool = True
+    internet_enabled: bool = True
+    # The panel's own tamper: cover open, panel off the wall
+    panel_open: bool = False
+    panel_dislodged: bool = False
+    calls_cleared: int = 0  # 0x200B with 1
 
     # Bytes seen on the hardware whose meaning is unknown
     zone_state_tail: int = 0x4E
@@ -228,6 +252,7 @@ class PanelState:
             c.RAM_ZONE_MEMORY: self.encode_zone_memory,
             c.RAM_COMMAND_RESULT: lambda: bytes((self.command_result,)),
             c.RAM_FAULTS: lambda: self.faults + self.encode_panel_state(),
+            c.RAM_KEYPAD_STATUS: self.encode_keypad_status,
         }
         if address in dynamic:
             return dynamic[address]()[:length].ljust(length, b"\x00")
@@ -252,14 +277,25 @@ class PanelState:
 
     def encode_panel_state(self) -> bytes:
         """Panel state flags (stato_centrale)."""
-        flags = c.PANEL_STATE_UNKNOWN_BITS
-        if not self.armed_areas():
-            flags |= c.PANEL_STATE_NO_AREA_ARMED
-        if self.in_programming:
-            flags |= c.PANEL_STATE_PROGRAMMING
-        if not self.voice_board:
-            flags |= c.PANEL_STATE_NO_VOICE_BOARD
-        return bytes((c.PANEL_STATE_UNKNOWN_BYTE_0, flags))
+        low = c.PANEL_STATE_BOOT_SAMPLE
+        for on, bit in (
+            (self.installer_enabled, c.PANEL_STATE_INSTALLER_ENABLED),
+            (self.panel_dislodged, c.PANEL_STATE_PANEL_DISLODGED),
+            (self.panel_open, c.PANEL_STATE_PANEL_OPEN),
+        ):
+            if on:
+                low |= bit
+        flags = 0
+        for on, bit in (
+            (self.restart_unacknowledged, c.PANEL_STATE_RESTART_UNACKNOWLEDGED),
+            (not self.armed_areas(), c.PANEL_STATE_NO_AREA_ARMED),
+            (self.internet_enabled, c.PANEL_STATE_INTERNET_ENABLED),
+            (self.in_programming, c.PANEL_STATE_PROGRAMMING),
+            (not self.voice_board, c.PANEL_STATE_NO_VOICE_BOARD),
+        ):
+            if on:
+                flags |= bit
+        return bytes((low, flags))
 
     def eeprom_image(self) -> bytearray:
         """Build the EEPROM contents from the configuration and the event log."""
@@ -277,6 +313,7 @@ class PanelState:
             put(c.EEPROM_PERIPHERALS + offset, bitmap.to_bytes(length, "little"))
         for index, pin in enumerate(self.pins):
             put(lay.eeprom_pins + index * c.PIN_LENGTH, encode_pin(pin))
+        put(lay.eeprom_pins + lay.codes * c.PIN_LENGTH, encode_pin(self.installer_pin))
         for index, record in enumerate(self.code_records):
             put(lay.eeprom_codes + index * lay.code_record_length, record)
         for index, areas in enumerate(self.zone_areas):
@@ -318,9 +355,34 @@ class PanelState:
         for index, event in enumerate(self.events):
             if event is not None:
                 put(lay.eeprom_events + index * c.EVENT_RECORD_LENGTH, event.to_bytes())
+        for keypad in range(lay.keypads):
+            block = self.thermostat_blocks.get(keypad, c.FACTORY_THERMOSTAT_BLOCK)
+            put(lay.eeprom_thermostats + c.THERMOSTAT_BLOCK_LENGTH * keypad, block)
         for address, data in self.eeprom_extra.items():
             put(address, data)
         return image
+
+    def thermostat_head(self, keypad: int) -> bytes:
+        """Bytes 0-2 of a keypad's thermostat block: mode, season, setpoint."""
+        start = self.layout.eeprom_thermostats + c.THERMOSTAT_BLOCK_LENGTH * keypad
+        return self.eeprom_read(start, 3)
+
+    def encode_keypad_status(self) -> bytes:
+        """RAM 0x1FF2: keypads enabled, thermostats on, seasons and modes."""
+        enabled = sum(1 << k for k in self.peripherals.get("keypads", []))
+        on = sum(1 << k for k in self.thermostats_on)
+        seasons = 0
+        mode_bytes = bytearray(15)
+        for keypad in range(min(self.layout.keypads, 15)):
+            mode, season, _ = self.thermostat_head(keypad)
+            seasons |= (season & 1) << keypad
+            mode_bytes[keypad] = mode
+        return (
+            enabled.to_bytes(2, "little")
+            + on.to_bytes(2, "little")
+            + seasons.to_bytes(2, "little")
+            + bytes(mode_bytes)
+        )
 
     def eeprom_read(self, address: int, length: int) -> bytes:
         """Read EEPROM using a 24-bit address."""
@@ -383,7 +445,8 @@ class PanelState:
         else:  # one area, 0-based, in the mode of bits 5-6 (not used here)
             areas = [(selector & 0x1F) + 1]
         bits = [
-            any(
+            zone not in self.forced_ready
+            and any(
                 self._zone_open_in_area(zone, area)
                 or (
                     zone in self.extra_not_ready
@@ -470,10 +533,16 @@ class PanelState:
             2, "little"
         )
 
-    def keypad_temperature(self, keypad: int) -> bytes:
-        """Peripheral read of a keypad temperature, tenths of a degree."""
-        tenths = round(self.keypad_temperatures.get(keypad, 0.0) * 10)
-        return tenths.to_bytes(2, "little", signed=True)
+    def keypad_temperature(self, keypad: int) -> bytes | None:
+        """Peripheral read of a keypad temperature, tenths of a degree; None
+        for a keypad that does not answer."""
+        if keypad in self.silent_keypads:
+            return None
+        if keypad in self.keypad_temperatures:
+            tenths = round(self.keypad_temperatures[keypad] * 10)
+            return tenths.to_bytes(2, "little", signed=True)
+        raw = self.keypad_temperature_raw.get(keypad, c.NO_SENSOR_TEMPERATURE)
+        return raw.to_bytes(2, "little")
 
     # ---------------------------------------------------------------- commands
 
@@ -559,20 +628,30 @@ class PanelState:
         return c.RESULT_OK
 
     def execute_reset(self, payload: bytes) -> int:
-        """Register 0x2008: PIN + 16-bit area mask."""
+        """Register 0x2008: PIN + 16-bit area mask.
+
+        Only the areas the code may use are reset; with none of them in the
+        mask the command is refused.
+        """
         code = self._code_index(payload[0:6])
         if code is None:
             return c.RESULT_INVALID_CODE
-        areas = int.from_bytes(payload[6:8], "little")
-        if areas & ~self._code_area_mask(code):
+        areas = int.from_bytes(payload[6:8], "little") & self._code_area_mask(code)
+        if not areas:
             return c.RESULT_OPEN_ZONES  # "code not enabled" for this command
+        self._reset_areas(areas, code)
+        return c.RESULT_OK
+
+    def _reset_areas(self, areas: int, code: int) -> None:
+        """The area reset of 0x2008 and 0x200B: a live alarm ends, the
+        memories are cleared."""
+        self.area_alarm &= ~areas
         self.area_alarm_memory &= ~areas
         self.area_tamper_memory &= ~areas
         for zone in range(self.layout.zones):
             if self.zone_areas[zone] & areas:
                 self.zone_memory[zone] = False
         self._log(areas, code, c.EVENT_AREA_RESET | c.EVENT_ACTIVATION, "Area reset")
-        return c.RESULT_OK
 
     def execute_bypass(self, payload: bytes) -> int:
         """Register 0x2009: PIN + physical slot + second-zone flag + action."""
@@ -590,6 +669,8 @@ class PanelState:
         if second and self.terminal_types[terminal] != c.TERMINAL_DOUBLE:
             return c.RESULT_DOUBLE_ZONE
         zone = terminal + (self.layout.terminals if second else 0)
+        if not self.zone_areas[zone] & self._code_area_mask(code):
+            return c.RESULT_NO_AREAS
         exclude = action == 1
         if self.zone_included[zone] != exclude:
             return c.RESULT_ALREADY_IN_STATE
@@ -643,16 +724,25 @@ class PanelState:
         return c.RESULT_OK
 
     def execute_scenario(self, payload: bytes) -> int:
-        """Register 0x200A: PIN + scenario number."""
+        """Register 0x200A: PIN + scenario number.
+
+        Areas the code may not use are left as they are; a scenario that
+        changes areas, none of them the code's, is refused.
+        """
         code = self._code_index(payload[0:6])
         if code is None:
             return c.RESULT_INVALID_CODE
         scenario = payload[6]
         if scenario >= c.NUM_SCENARIOS:
             return c.RESULT_CODE_NOT_ENABLED
-        actions = self._scenario_actions(self.scenario_records[scenario])
         allowed = self._code_area_mask(code)
-        if any(not allowed >> (area - 1) & 1 for area in actions):
+        programmed = self._scenario_actions(self.scenario_records[scenario])
+        actions = {
+            area: action
+            for area, action in programmed.items()
+            if allowed >> (area - 1) & 1
+        }
+        if programmed and not actions:
             return c.RESULT_CODE_NOT_ENABLED
         if any(
             action != c.MODE_DISARMED and self._blocks_arming(area)
@@ -667,13 +757,19 @@ class PanelState:
         return c.RESULT_OK
 
     def execute_stop(self, payload: bytes) -> int:
-        """Register 0x200B: PIN + 0 (stop sirens) or 1 (clear call queue)."""
-        if self._code_index(payload[0:6]) is None:
+        """Register 0x200B: PIN + 0 (stop sirens) or 1 (clear call queue).
+
+        "Stop sirens" is the area reset of every area the code may use; the
+        installer code (not a user code here) gets result 1.
+        """
+        code = self._code_index(payload[0:6])
+        if code is None:
             return c.RESULT_INVALID_CODE
         if payload[6] == 1:
             self.calls_cleared += 1
         else:
-            self.sirens_stopped += 1
+            every_area = (1 << self.layout.areas) - 1
+            self._reset_areas(self._code_area_mask(code) & every_area, code)
         return c.RESULT_OK
 
     # ------------------------------------------------------------ inspection
@@ -760,6 +856,9 @@ def panel_1050() -> PanelState:
         c.RAM_LABELS_EXPANDERS: ["Exp Kitchen"],
         c.RAM_LABELS_TIMERS: ["Timer 1"],
         c.RAM_LABELS_SIRENS: ["Outdoor siren"],
+        # Phone number 12 is the cloud's slot, named so by the installer
+        # software in cloud mode; the others have no name
+        c.RAM_LABELS_PHONES: [""] * 11 + ["Cloud"],
     }
     # Two keypads, three readers (the third without a name), one expander
     # and one siren
@@ -927,14 +1026,58 @@ def panel_505_fw51() -> PanelState:
     return state
 
 
-def panel_demo() -> PanelState:
+# The demo's names on the Italian pages' screenshots: the same panel, with
+# the names an Italian installer would program
+DEMO_NAMES_IT = {
+    "Ground floor": "Piano terra",
+    "First floor": "Primo piano",
+    "Garage": "Garage",
+    "Garden": "Giardino",
+    "Office": "Ufficio",
+    "Front door": "Porta ingresso",
+    "Hall motion": "Movim. ingresso",
+    "Kitchen window": "Finestra cucina",
+    "Lounge window": "Finestra salotto",
+    "Bedroom window": "Finestra camera",
+    "Landing motion": "Movim. corridoio",
+    "Bathroom window": "Finestra bagno",
+    "Garage door": "Porta garage",
+    "Garage motion": "Movim. garage",
+    "Garden barrier": "Barriera esterna",
+    "Office door": "Porta ufficio",
+    "Kitchen smoke": "Fumo cucina",
+    "Lounge shutter": "Tapparella sala",
+    "Garden lights": "Luci giardino",
+    "Gate": "Cancello",
+    "Porch light": "Luce portico",
+    "Master": "Master",
+    "Family": "Famiglia",
+    "User": "Utente",
+    "Key": "Chiave",
+    "Hall keypad": "Tastiera atrio",
+    "Garage keypad": "Tastiera garage",
+    "Garage reader": "Lettore garage",
+    "Bedroom expander": "Espans. camera",
+    "Evening timer": "Timer sera",
+    "Main siren": "Sirena esterna",
+    "Away": "Fuori",
+    "Night": "Notte",
+    "Disarm": "Disinserito",
+    "Garage only": "Solo garage",
+    "Holiday": "Vacanza",
+    "Office closed": "Ufficio chiuso",
+}
+
+
+def panel_demo(language: str = "en") -> PanelState:
     """A made-up 1050 (firmware 6.07) with plain names, for the documentation.
 
     Nothing comes from captures. Five named areas; twelve zones, among them a
     double terminal (its second zone is 54), a shock sensor and a 24-hour
     smoke detector; three home automation outputs (on/off, a 3 s monostable
     and a dimmer); six scenarios; codes "Master" (PIN 1234, every area and
-    the outputs) and "Family" (PIN 5678, areas 1-2).
+    the outputs) and "Family" (PIN 5678, areas 1-2). With ``language="it"``
+    the same panel has Italian names (``DEMO_NAMES_IT``).
     """
     state = PanelState()
     terminals = c.NUM_TERMINALS
@@ -1041,6 +1184,13 @@ def panel_demo() -> PanelState:
         "expanders": [0],
         "sirens": [0],
     }
+    # The hall keypad's thermostat heats to 21.0 in manual; the garage
+    # keypad's is off
+    state.keypad_temperatures = {0: 20.4, 1: 12.8}
+    hall = bytearray(c.THERMOSTAT_BLOCK_LENGTH)
+    hall[0:3] = bytes((1, 0, 110))  # manual, winter, 21.0
+    state.thermostat_blocks = {0: bytes(hall)}
+    state.thermostats_on = {0}
 
     # A short event log: the house armed in the evening, disarmed this morning
     evening = state.clock - 13 * 3600
@@ -1062,4 +1212,19 @@ def panel_demo() -> PanelState:
         "Area disarmed",
     )
     state.event_head = 3
+    if language == "it":
+        state.labels = {
+            block: [_italian(name) for name in names]
+            for block, names in state.labels.items()
+        }
     return state
+
+
+def _italian(name: str) -> str:
+    """A demo name in Italian; numbered placeholders keep their number."""
+    if name in DEMO_NAMES_IT:
+        return DEMO_NAMES_IT[name]
+    word, _, number = name.rpartition(" ")
+    if word in DEMO_NAMES_IT and number.isdigit():
+        return f"{DEMO_NAMES_IT[word]} {number}"
+    return name

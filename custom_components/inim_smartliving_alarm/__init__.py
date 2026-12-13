@@ -1,38 +1,19 @@
 """The Inim Alarm integration."""
 
-import copy
 import logging
-from pathlib import Path
-from typing import Any
 
-from homeassistant.components.alarm_control_panel import (
-    DOMAIN as ALARM_CONTROL_PANEL_DOMAIN,
-)
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
-from homeassistant.const import ATTR_CONFIG_ENTRY_ID
-from homeassistant.core import HomeAssistant, ServiceCall
-from homeassistant.exceptions import ServiceValidationError
-from homeassistant.helpers import entity_registry as er, issue_registry as ir
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 import homeassistant.helpers.config_validation as cv
-from homeassistant.helpers.service import (
-    async_extract_entity_ids,
-    async_set_service_schema,
-)
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.typing import ConfigType
-from homeassistant.util.yaml import load_yaml_dict
-import voluptuous as vol
 
+from . import issues
+from .api import PANEL_ERRORS, SmartLivingPanel, create_panel
+from .config_check import async_configuration_stored, async_forget_entry
 from .const import (
-    ARM_MODE_DISARM,
-    ARM_MODE_INSTANT,
-    ARM_MODE_PARTIAL,
-    ARM_MODE_TOTAL,
-    ATTR_AREAS,
-    ATTR_FORCE_ARM,
-    ATTR_MODE,
-    ATTR_SCENARIO,
     BOARD_SMARTLAN_SI,
-    CONF_AREAS,
     CONF_BOARD,
     CONF_HOST,
     CONF_LIMIT_AREAS,
@@ -43,270 +24,55 @@ from .const import (
     CONF_POLLING_INTERVAL,
     CONF_PORT,
     CONF_READER_NAMES,
-    CONF_SCENARIOS,
+    CONF_THERMOSTATS,
     CONF_USERNAME,
-    DATA_ALARM_PANEL,
-    DATA_API_CLIENT,
     DATA_COORDINATOR,
     DATA_INITIAL_PANEL_CONFIG,
-    DEFAULT_POLLING_INTERVAL,
+    DATA_PANEL,
+    DATA_SETUP_OPTIONS,
     DOMAIN,
-    KEY_INIT_AREA_RECORDS,
-    KEY_INIT_CODES,
-    KEY_INIT_EXPANDERS,
-    KEY_INIT_EXTRA_OUTPUT_OPTIONS,
-    KEY_INIT_FIXED_OUTPUT_LABELS,
-    KEY_INIT_FIXED_OUTPUT_RECORDS,
-    KEY_INIT_GENERAL_OPTIONS,
-    KEY_INIT_KEYS,
-    KEY_INIT_PERIPHERALS,
-    KEY_INIT_PHYSICAL_MAP,
-    KEY_INIT_READERS,
-    KEY_INIT_SIRENS,
-    KEY_INIT_TIMERS,
-    KEY_INIT_USER_CODE_OUTPUTS,
-    KEY_INIT_ZONES_CONFIG,
-    KEY_INIT_ZONES_CONFIG_DETAILED,
     PLATFORMS,
-    SERVICE_ACTIVATE_SCENARIO,
-    SERVICE_ALARM_RESET,
-    SERVICE_ARM_AREA,
-    SERVICE_REREAD_PANEL_CONFIGURATION,
 )
-
-# Import the custom coordinator
 from .coordinator import InimDataUpdateCoordinator
-from .errors import InimCommandError
-
-# Import API
-from .legacy import (
-    LegacyPanelClient,
-    create_client,
-    upgrade_zone_configuration,
-    zone_exists,
-)
 from .panel_config import (
+    PanelConfigError,
+    PanelUnreachable,
     async_fetch_panel_configuration,
-    async_reread_panel_configuration,
 )
-from .protocol.commands import ArmMode
-from .protocol.errors import UnsupportedPanelError
-from .protocol.model import model_for
-from .readiness import async_arm
 from .report_state import async_drop_report_state
 from .selection import (
-    area_label,
-    is_disarm_scenario,
+    available_thermostats,
     item_of_unique_id,
     migrated_selection,
     panel_config,
-    scenario_label,
-    selected,
-    stored_layout_fits,
-    stored_model,
     unselected_items,
 )
-from .utils import async_activate_scenario
+from .services import (
+    async_forget_action_descriptions,
+    async_register_services,
+    async_update_action_descriptions,
+)
+from .stored_config import (
+    migrate_v1,
+    missing_blocks,
+    stored_layout_fits,
+    stored_model,
+)
+from .thermostats import first_selection, keypads_to_check, thermostats_signal
+from .user_code import log_user_code_limits
 
 _LOGGER = logging.getLogger(__name__)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
-# Data this version needs in the stored panel configuration: a configuration
-# stored by an earlier version without any of them is read again once at
-# setup. Add a key here whenever the configuration read stores something new.
-_REQUIRED_CONFIGURATION_KEYS = (
-    KEY_INIT_CODES,
-    KEY_INIT_PERIPHERALS,
-    KEY_INIT_GENERAL_OPTIONS,
-    KEY_INIT_AREA_RECORDS,
-    KEY_INIT_FIXED_OUTPUT_RECORDS,
-    KEY_INIT_FIXED_OUTPUT_LABELS,
-    KEY_INIT_PHYSICAL_MAP,
-    KEY_INIT_USER_CODE_OUTPUTS,
-    KEY_INIT_EXTRA_OUTPUT_OPTIONS,
-    KEY_INIT_KEYS,
-    KEY_INIT_READERS,
-    KEY_INIT_EXPANDERS,
-    KEY_INIT_TIMERS,
-    KEY_INIT_SIRENS,
-)
-
-# Where the action descriptions from services.yaml are kept (hass.data)
-_ACTION_DESCRIPTIONS = f"{DOMAIN}_action_descriptions"
 _LIMIT_KEYS = (CONF_LIMIT_AREAS, CONF_LIMIT_ZONES, CONF_LIMIT_SCENARIOS)
-
-REREAD_PANEL_CONFIGURATION_SCHEMA = vol.Schema(
-    {vol.Required(ATTR_CONFIG_ENTRY_ID): cv.string}
-)
-
-
-ARM_AREA_MODES = {
-    ARM_MODE_TOTAL: ArmMode.AWAY,
-    ARM_MODE_PARTIAL: ArmMode.STAY,
-    ARM_MODE_INSTANT: ArmMode.INSTANT,
-    ARM_MODE_DISARM: ArmMode.DISARM,
-}
-
-ARM_AREA_SCHEMA = vol.Schema(
-    {
-        vol.Required(ATTR_CONFIG_ENTRY_ID): cv.string,
-        vol.Required(ATTR_AREAS): vol.All(
-            cv.ensure_list,
-            [vol.All(vol.Coerce(int), vol.Range(min=1))],
-            vol.Length(min=1),
-        ),
-        vol.Required(ATTR_MODE): vol.In(list(ARM_AREA_MODES)),
-        vol.Optional(ATTR_FORCE_ARM, default=False): cv.boolean,
-    }
-)
-
-ACTIVATE_SCENARIO_SCHEMA = vol.Schema(
-    {
-        vol.Required(ATTR_CONFIG_ENTRY_ID): cv.string,
-        vol.Required(ATTR_SCENARIO): vol.All(vol.Coerce(int), vol.Range(min=1)),
-        vol.Optional(ATTR_FORCE_ARM, default=False): cv.boolean,
-    }
-)
-
-
-def _loaded_entry(
-    hass: HomeAssistant, entry_id: str, not_loaded_key: str
-) -> ConfigEntry:
-    """The integration's entry with this ID; it must be loaded."""
-    entry = hass.config_entries.async_get_entry(entry_id)
-    if entry is None or entry.domain != DOMAIN:
-        raise ServiceValidationError(
-            translation_domain=DOMAIN,
-            translation_key="entry_not_found",
-            translation_placeholders={"entry_id": entry_id},
-        )
-    if entry.state is not ConfigEntryState.LOADED:
-        raise ServiceValidationError(
-            translation_domain=DOMAIN,
-            translation_key=not_loaded_key,
-            translation_placeholders={"title": entry.title},
-        )
-    return entry
+# The single polling interval's default, before the polling groups
+_OLD_DEFAULT_POLLING_INTERVAL = 30
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Register the integration services."""
-
-    async def async_reread_service(call: ServiceCall) -> None:
-        """Read the panel configuration of one entry again and reload it."""
-        entry = _loaded_entry(hass, call.data[ATTR_CONFIG_ENTRY_ID], "entry_not_loaded")
-        await async_reread_panel_configuration(hass, entry)
-
-    async def async_arm_area_service(call: ServiceCall) -> None:
-        """Arm or disarm one or more areas of one panel in a single command."""
-        entry = _loaded_entry(
-            hass, call.data[ATTR_CONFIG_ENTRY_ID], "entry_not_loaded_command"
-        )
-        api: LegacyPanelClient = hass.data[DOMAIN][entry.entry_id][DATA_API_CLIENT]
-        areas = sorted(set(call.data[ATTR_AREAS]))
-        config = panel_config(entry.data)
-        imported = selected(entry.options, config, CONF_AREAS)
-        if missing := [area for area in areas if area not in imported]:
-            raise ServiceValidationError(
-                translation_domain=DOMAIN,
-                translation_key="area_not_imported",
-                translation_placeholders={
-                    "areas": ", ".join(str(area) for area in missing),
-                    "title": entry.title,
-                },
-            )
-        target = ", ".join(area_label(config, area) for area in areas)
-        mode = ARM_AREA_MODES[call.data[ATTR_MODE]]
-        _LOGGER.info("arm_area: %s -> %s", target, call.data[ATTR_MODE])
-        # Arming checks the zones first; disarming is never checked
-        await async_arm(
-            hass,
-            entry,
-            lambda check: api.panel.arm_areas(
-                dict.fromkeys(areas, mode), on_not_ready=check
-            ),
-            target,
-            force=call.data[ATTR_FORCE_ARM],
-        )
-        coordinator = hass.data[DOMAIN][entry.entry_id][DATA_COORDINATOR]
-        await coordinator.async_request_refresh()
-
-    async def async_activate_scenario_service(call: ServiceCall) -> None:
-        """Activate one imported scenario of one panel."""
-        entry = _loaded_entry(
-            hass, call.data[ATTR_CONFIG_ENTRY_ID], "entry_not_loaded_command"
-        )
-        number = call.data[ATTR_SCENARIO]
-        config = panel_config(entry.data)
-        if number not in selected(entry.options, config, CONF_SCENARIOS):
-            raise ServiceValidationError(
-                translation_domain=DOMAIN,
-                translation_key="scenario_not_imported",
-                translation_placeholders={
-                    "scenario": str(number),
-                    "title": entry.title,
-                },
-            )
-        label = scenario_label(config, number)
-        data = hass.data[DOMAIN][entry.entry_id]
-        await async_activate_scenario(
-            hass,
-            entry,
-            data[DATA_COORDINATOR],
-            data[DATA_API_CLIENT],
-            config,
-            f"{entry.entry_id}_activate_scenario_action",
-            entry.title,
-            number - 1,
-            f"activate scenario '{label}'",
-            is_disarm_scenario=is_disarm_scenario(config, number),
-            action_key="activate_scenario",
-            force=call.data[ATTR_FORCE_ARM],
-        )
-
-    async def async_alarm_reset_service(call: ServiceCall) -> None:
-        """Reset the alarm and tamper memories of the targeted panels' areas."""
-        registry = er.async_get(hass)
-        failures: list[InimCommandError] = []
-        for entity_id in sorted(await async_extract_entity_ids(call)):
-            registered = registry.async_get(entity_id)
-            if (
-                registered is None
-                or registered.platform != DOMAIN
-                or registered.domain != ALARM_CONTROL_PANEL_DOMAIN
-                or registered.config_entry_id is None
-            ):
-                continue
-            entry = _loaded_entry(
-                hass, registered.config_entry_id, "entry_not_loaded_command"
-            )
-            alarm_panel = hass.data[DOMAIN][entry.entry_id].get(DATA_ALARM_PANEL)
-            if alarm_panel is None:
-                continue
-            try:
-                await alarm_panel.async_reset_memories()
-            except InimCommandError as err:
-                failures.append(err)
-        if failures:
-            raise failures[0]
-
-    hass.services.async_register(DOMAIN, SERVICE_ALARM_RESET, async_alarm_reset_service)
-    hass.services.async_register(
-        DOMAIN,
-        SERVICE_REREAD_PANEL_CONFIGURATION,
-        async_reread_service,
-        schema=REREAD_PANEL_CONFIGURATION_SCHEMA,
-    )
-    hass.services.async_register(
-        DOMAIN, SERVICE_ARM_AREA, async_arm_area_service, schema=ARM_AREA_SCHEMA
-    )
-    hass.services.async_register(
-        DOMAIN,
-        SERVICE_ACTIVATE_SCENARIO,
-        async_activate_scenario_service,
-        schema=ACTIVATE_SCENARIO_SCHEMA,
-    )
+    """Register the integration's actions."""
+    async_register_services(hass)
     return True
 
 
@@ -322,14 +88,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     port = entry.data[CONF_PORT]
     pin = entry.data[CONF_PIN]
 
-    # Polling interval from options (if user changed it) or from initial data
-    polling_interval = entry.options.get(
-        CONF_POLLING_INTERVAL,
-        entry.data.get(CONF_POLLING_INTERVAL, DEFAULT_POLLING_INTERVAL),
-    )
-
-    # One client per entry, holding one connection to the panel
-    api = create_client(
+    # One panel object per entry, holding one connection to the panel
+    panel = create_panel(
         host,
         port,
         pin,
@@ -343,9 +103,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     coordinator = InimDataUpdateCoordinator(
         hass=hass,
         entry=entry,
-        api_client=api,
+        panel=panel,
         name=coordinator_name,
-        update_interval_seconds=polling_interval,
     )
 
     # Fetch initial data to ensure coordinator has data before entities are set up.
@@ -353,41 +112,48 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     _LOGGER.debug(
         "(%s) Performing initial data refresh for coordinator...", entry.title
     )
+    # Until the platforms are set up, any failure closes the panel's
+    # connection: the board may accept only one
     try:
         await coordinator.async_config_entry_first_refresh()
-    except Exception:
-        await api.close()
-        raise
+        stored = await _reread_configuration_if_outdated(hass, entry, panel)
+        issues.async_report_unsupported_panel(hass, entry, panel)
+        _check_pin(hass, entry, coordinator)
+        _remove_entities_not_imported(hass, entry)
 
-    await _reread_configuration_if_outdated(hass, entry, api)
-    _report_unsupported_panel(hass, entry, api)
-    _remove_entities_not_imported(hass, entry)
-
-    # Store the API instance and coordinator in hass.data for platforms to access.
-    # Platforms will also access static config from entry.data (set by config_flow).
-    hass.data.setdefault(DOMAIN, {})
-    hass.data[DOMAIN][entry.entry_id] = {
-        DATA_API_CLIENT: api,
-        DATA_COORDINATOR: coordinator,
-        # Static config like scenario names, zone types, etc., is in entry.data
-        # (e.g., entry.data[DATA_INITIAL_PANEL_CONFIG])
-    }
-
-    # Set up platforms (alarm_control_panel, binary_sensor, switch, button, sensor)
-    _LOGGER.debug("(%s) Forwarding setup to platforms: %s", entry.title, PLATFORMS)
-    try:
+        # The panel and the coordinator for the platforms; the stored panel
+        # configuration is in entry.data[DATA_INITIAL_PANEL_CONFIG]
+        hass.data.setdefault(DOMAIN, {})
+        hass.data[DOMAIN][entry.entry_id] = {
+            DATA_PANEL: panel,
+            DATA_COORDINATOR: coordinator,
+            DATA_SETUP_OPTIONS: dict(entry.options),
+        }
+        _LOGGER.debug("(%s) Forwarding setup to platforms: %s", entry.title, PLATFORMS)
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+        # The groups are read at their intervals from now on
+        coordinator.async_start_polling()
+        coordinator.config_check.start(stored_at_setup=stored)
+        if keypads_to_check(entry.options):
+            entry.async_create_background_task(
+                hass,
+                _async_check_keypads(hass, entry, coordinator),
+                f"{coordinator_name} keypad check",
+            )
     except Exception:
-        # Keep nothing of a failed setup: the client's connection included
-        hass.data[DOMAIN].pop(entry.entry_id, None)
-        if not hass.data[DOMAIN]:
-            hass.data.pop(DOMAIN)
-        await api.close()
+        # Keep nothing of a failed setup: the panel's connection included
+        await coordinator.async_stop_polling()
+        if entry.entry_id in hass.data.get(DOMAIN, {}):
+            hass.data[DOMAIN].pop(entry.entry_id)
+            if not hass.data[DOMAIN]:
+                hass.data.pop(DOMAIN)
+        await panel.close()
         raise
-    _warn_about_leftover_zone_entities(hass, entry)
+    _report_leftover_entities(hass, entry)
+    log_user_code_limits(entry.title, entry.options, panel_config(entry.data))
     await async_update_action_descriptions(hass)
 
-    # Listen for option updates (e.g., if user changes polling interval via UI)
+    # Listen for option updates (e.g., if user changes polling intervals via UI)
     entry.async_on_unload(entry.add_update_listener(update_listener))
     # The diagnostics level and any report waiting for its readable download
     # do not outlive the entry: a reload starts at Redacted
@@ -401,65 +167,27 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
     _LOGGER.info("Unloading Inim Alarm integration for %s", entry.title)
     # This is called when an integration entry is removed from HA or HA is shutting down.
+    # No scheduled read may reopen the connection once it is closed below
+    entry_data = hass.data.get(DOMAIN, {}).get(entry.entry_id)
+    if entry_data is not None:
+        await entry_data[DATA_COORDINATOR].async_stop_polling()
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:
         # Clean up data stored in hass.data
         if DOMAIN in hass.data and entry.entry_id in hass.data[DOMAIN]:
             entry_data = hass.data[DOMAIN].pop(entry.entry_id)
-            await entry_data[DATA_API_CLIENT].close()
+            await entry_data[DATA_PANEL].close()
             _LOGGER.debug("Cleaned up data for %s", entry.title)
         if not hass.data.get(DOMAIN):  # If no more entries for this domain
             hass.data.pop(DOMAIN, None)
             _LOGGER.debug("Cleaned up domain data for %s", DOMAIN)
         await async_update_action_descriptions(hass)
-        if DOMAIN not in hass.data:  # the last panel: nothing to describe
-            hass.data.pop(_ACTION_DESCRIPTIONS, None)
+        async_forget_action_descriptions(hass)
     else:
         _LOGGER.error("Failed to unload platforms for %s", entry.title)
+        if entry_data is not None:
+            entry_data[DATA_COORDINATOR].async_start_polling()
     return unload_ok
-
-
-async def async_update_action_descriptions(hass: HomeAssistant) -> None:
-    """List the imported areas and scenarios of the loaded panels in the actions.
-
-    The arm_area form offers only the imported areas and the
-    activate_scenario form only the imported scenarios, by their panel
-    labels. The value of each choice is the number; with several panels, a
-    number lists the item of each panel that imports it, with the panel's
-    name. services.yaml holds the rest of the descriptions.
-    """
-    base = hass.data.get(_ACTION_DESCRIPTIONS)
-    if base is None:
-        services = await hass.async_add_executor_job(
-            load_yaml_dict, str(Path(__file__).parent / "services.yaml")
-        )
-        base = hass.data[_ACTION_DESCRIPTIONS] = {
-            SERVICE_ARM_AREA: services[SERVICE_ARM_AREA],
-            SERVICE_ACTIVATE_SCENARIO: services[SERVICE_ACTIVATE_SCENARIO],
-        }
-    entries = [
-        entry
-        for entry_id in hass.data.get(DOMAIN, {})
-        if (entry := hass.config_entries.async_get_entry(entry_id)) is not None
-    ]
-    for service, field, kind, label_of in (
-        (SERVICE_ARM_AREA, ATTR_AREAS, CONF_AREAS, area_label),
-        (SERVICE_ACTIVATE_SCENARIO, ATTR_SCENARIO, CONF_SCENARIOS, scenario_label),
-    ):
-        labels: dict[int, list[str]] = {}
-        for entry in entries:
-            config = panel_config(entry.data)
-            for number in selected(entry.options, config, kind):
-                label = label_of(config, number)
-                if len(entries) > 1:
-                    label = f"{label} ({entry.title})"
-                labels.setdefault(number, []).append(label)
-        description: dict[str, Any] = copy.deepcopy(base[service])
-        description["fields"][field]["selector"]["select"]["options"] = [
-            {"value": str(number), "label": ", ".join(names)}
-            for number, names in sorted(labels.items())
-        ]
-        async_set_service_schema(hass, DOMAIN, service, description)
 
 
 def _remove_entities_not_imported(hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -488,69 +216,50 @@ def _remove_entities_not_imported(hass: HomeAssistant, entry: ConfigEntry) -> No
         )
 
 
-def _unsupported_issue_id(entry: ConfigEntry) -> str:
-    return f"unsupported_panel_{entry.entry_id}"
-
-
-def _report_unsupported_panel(
-    hass: HomeAssistant, entry: ConfigEntry, api: LegacyPanelClient
+def _check_pin(
+    hass: HomeAssistant, entry: ConfigEntry, coordinator: InimDataUpdateCoordinator
 ) -> None:
-    """A repair issue while the panel has no profile of its own.
+    """Ask for the current PIN if the stored one matches no user code.
 
-    Such a panel (firmware 5.0x, another model) set up earlier keeps running
-    with the fallback layout, so its names, zones and scenarios may be
-    wrong. The issue goes away once the panel is supported.
+    The panel was identified by the first read, which looks the PIN up in
+    the PIN table. The entry still loads: the status needs no PIN, only
+    commands are refused.
     """
-    try:
-        firmware = api.panel.firmware
-    except RuntimeError:  # not identified (no successful read)
-        return
-    try:
-        model_for(firmware)
-    except UnsupportedPanelError:
-        ir.async_create_issue(
-            hass,
-            DOMAIN,
-            _unsupported_issue_id(entry),
-            is_fixable=False,
-            severity=ir.IssueSeverity.WARNING,
-            translation_key="unsupported_panel",
-            translation_placeholders={"title": entry.title, "panel": firmware.text},
-        )
-    else:
-        ir.async_delete_issue(hass, DOMAIN, _unsupported_issue_id(entry))
+    coordinator.note_pin_check("setup")
+    if not coordinator.panel.user_code_found:
+        entry.async_start_reauth(hass)
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Remove the entry's repair issue with it."""
-    ir.async_delete_issue(hass, DOMAIN, _unsupported_issue_id(entry))
+    """Remove the entry's repair issues with it."""
+    issues.async_remove_entry_issues(hass, entry.entry_id)
+    async_forget_entry(hass, entry.entry_id)
 
 
 async def _reread_configuration_if_outdated(
-    hass: HomeAssistant, entry: ConfigEntry, api: LegacyPanelClient
-) -> None:
-    """Read the configuration again if it was stored by an earlier version.
+    hass: HomeAssistant, entry: ConfigEntry, panel: SmartLivingPanel
+) -> bool:
+    """Read the configuration again if the stored one is incomplete or outdated.
 
     Called at every setup, but it only looks at the stored configuration:
-    nothing is read from the panel unless it lacks the names of user codes,
-    keys and readers, the enabled peripherals or the general options
-    (stored from this version on), or it was stored with another layout.
-    The panel model is known from the first status read, and the stored
-    terminal records and peripherals must have its lengths; they differ
-    once for a panel that got its own profile (another model, or firmware
-    5.1) after it was set up with an earlier version, which read it with the
-    SmartLiving 1050's firmware 6 addresses. After the re-read neither
-    applies. Unique IDs do not change. If the re-read fails, setup goes on
-    with the stored configuration, and the blocks that do not fit are not
-    decoded.
+    nothing is read from the panel unless a block is missing (a
+    configuration stored by an earlier version, or a re-read that failed)
+    or it was stored with another layout. The panel model is known from the
+    first status read, and the stored terminal records and peripherals must
+    have its lengths; they differ once for a panel that got its own profile
+    (another model, or firmware 5.1) after it was set up with an earlier
+    version, which read it with the SmartLiving 1050's firmware 6 addresses.
+    Unique IDs do not change. If the re-read fails, setup goes on with the
+    stored configuration and the check runs again at the next start.
+    Whether the configuration was read and stored.
     """
     try:
-        model = api.panel.model
+        model = panel.model
     except RuntimeError:  # not identified (no successful read)
-        return
+        return False
     config = entry.data.get(DATA_INITIAL_PANEL_CONFIG) or {}
     if not config:
-        return
+        return False
     if not stored_layout_fits(config, model):
         _LOGGER.warning(
             "%s: the stored panel configuration does not fit the %s (it was "
@@ -558,96 +267,113 @@ async def _reread_configuration_if_outdated(
             entry.title,
             model.name,
         )
-    elif any(key not in config for key in _REQUIRED_CONFIGURATION_KEYS):
+    elif missing_blocks(config):
         _LOGGER.info(
-            "%s: reading the panel configuration again for what this version "
-            "adds to it (such as the outputs' programming and names)",
+            "%s: reading the panel configuration again for what is not stored "
+            "yet (such as the names of user codes, keys and readers)",
             entry.title,
         )
     else:
-        return
+        return False
     try:
-        new_config = await async_fetch_panel_configuration(hass, api)
-    except (ConnectionError, ValueError) as err:
+        new_config = await async_fetch_panel_configuration(hass, panel)
+    except (PanelUnreachable, PanelConfigError) as err:
         _LOGGER.error(
-            "%s: cannot read the panel configuration again (%s); use 'Re-read "
-            "panel configuration' later",
+            "%s: cannot read the panel configuration again (%s); it is tried "
+            "again at the next start, or use 'Re-read panel configuration'",
             entry.title,
-            err,
+            getattr(err, "detail", err),
         )
-        return
+        return False
+    async_configuration_stored(hass, entry)
     hass.config_entries.async_update_entry(
         entry, data={**entry.data, DATA_INITIAL_PANEL_CONFIG: new_config}
     )
     _LOGGER.info("%s: panel configuration read again", entry.title)
+    return True
 
 
-# Unique ID suffixes of the zone entities, before the 1-based zone number
-_ZONE_ENTITY_PREFIXES = (
-    "_zone_",
-    "_zone_triggered_",
-    "_zone_tamper_",
-    "_zone_enabled_switch_",
-)
+def _report_leftover_entities(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Log the entities that are no longer created or updated, and raise a
+    repair issue whose fix removes them.
 
-
-def _warn_about_leftover_zone_entities(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Log the entities of zone numbers that are not zones on the panel.
-
-    Such entities (unused or output terminals, second zones of terminals
-    that are not double) were created by earlier versions. They are not
-    removed automatically: the user deletes them.
+    Such entities belong to zone numbers that are not zones on the panel
+    (created by earlier versions), to scenarios that change none of the
+    user code's areas, or to outputs the user code may no longer switch.
+    They are not removed without the user's consent.
     """
-    config = entry.data.get(DATA_INITIAL_PANEL_CONFIG) or {}
-    details = (config.get(KEY_INIT_ZONES_CONFIG) or {}).get(
-        KEY_INIT_ZONES_CONFIG_DETAILED
-    ) or []
-    not_zones = {
-        detail["zone_index"] + 1
-        for detail in details
-        if "zone_index" in detail and not zone_exists(detail)
-    }
-    if not not_zones:
-        return
-    leftovers = []
-    for entity in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id):
-        suffix = entity.unique_id.removeprefix(entry.entry_id)
-        for prefix in _ZONE_ENTITY_PREFIXES:
-            number = suffix.removeprefix(prefix)
-            if number != suffix and number.isdigit() and int(number) in not_zones:
-                leftovers.append(entity.entity_id)
-                break
+    leftovers = issues.leftover_entities(hass, entry)
     if leftovers:
         _LOGGER.warning(
-            "%s: these entities belong to terminals that are not zones on the "
-            "panel (unused or output terminals) and are no longer updated; "
+            "%s: these entities are no longer updated (terminals that are not "
+            "zones on the panel, scenarios that change none of the user "
+            "code's areas, outputs the user code may no longer switch); "
+            "remove them from the repair in Settings > System > Repairs, or "
             "delete them in Settings > Devices & services > Entities: %s",
             entry.title,
-            ", ".join(sorted(leftovers)),
+            ", ".join(leftovers),
         )
+    issues.async_report_leftover_entities(hass, entry, len(leftovers))
 
 
 async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:
-    """Migrate an entry to the current version (1.5).
+    """Migrate an entry to the current version (2.2).
 
-    1.2 adds the board type; every older entry uses SmartLAN/SI. 1.3 stores
-    every zone number with its terminal type, rebuilt from the raw panel
-    data the entry already holds (no panel access). 1.4 replaces the counts
-    of areas, zones and scenarios with lists of the items to import, which
-    keep the same entities. 1.5 drops the reader names option: reader
-    names are read from the panel. A newer major version (from a later
-    integration release) cannot be loaded.
+    1.2 adds the board type; every older entry uses SmartLAN/SI. 1.3 stored
+    every zone number with its terminal type; nothing is left of it, as 2.1
+    decodes the zones from the stored records. 1.4 replaces the counts of
+    areas, zones and scenarios with lists of the items to import, which keep
+    the same entities. 1.5 drops the reader names option: reader names are
+    read from the panel. 2.1 keeps the panel configuration as the blocks
+    read from the panel, without what was derived from them (no panel
+    access); what the earlier versions did not keep is read again at setup.
+    2.2 drops the single polling interval: the polling groups start on
+    their defaults. A newer major version (from a later integration
+    release) cannot be loaded.
     """
     version, minor = config_entry.version, config_entry.minor_version
     _LOGGER.debug("Checking migration of config entry version %s.%s", version, minor)
-    if version > 1:
+    if version > 2:
         _LOGGER.error(
             "Config entry version %s.%s is newer than this integration supports",
             version,
             minor,
         )
         return False
-    if minor < 2:
+    if version == 1:
+        _migrate_from_v1(hass, config_entry)
+    if config_entry.minor_version < 2:
+        interval = config_entry.options.get(
+            CONF_POLLING_INTERVAL, config_entry.data.get(CONF_POLLING_INTERVAL)
+        )
+        if interval is not None and interval != _OLD_DEFAULT_POLLING_INTERVAL:
+            _LOGGER.info(
+                "%s: the polling interval of %s s is replaced by the polling "
+                "groups' defaults; set them in the Polling options",
+                config_entry.title,
+                interval,
+            )
+        hass.config_entries.async_update_entry(
+            config_entry,
+            data={
+                key: value
+                for key, value in config_entry.data.items()
+                if key != CONF_POLLING_INTERVAL
+            },
+            options={
+                key: value
+                for key, value in config_entry.options.items()
+                if key != CONF_POLLING_INTERVAL
+            },
+            minor_version=2,
+        )
+        _LOGGER.info("Migrated config entry %s to version 2.2", config_entry.title)
+    return True
+
+
+def _migrate_from_v1(hass: HomeAssistant, config_entry: ConfigEntry) -> None:
+    """Migrate a version 1 entry to 2.1 (see async_migrate_entry)."""
+    if config_entry.minor_version < 2:
         hass.config_entries.async_update_entry(
             config_entry,
             data={**config_entry.data, CONF_BOARD: BOARD_SMARTLAN_SI},
@@ -655,18 +381,7 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
         )
         _LOGGER.info("Migrated config entry %s to version 1.2", config_entry.title)
     if config_entry.minor_version < 3:
-        data = dict(config_entry.data)
-        upgraded = upgrade_zone_configuration(data.get(DATA_INITIAL_PANEL_CONFIG) or {})
-        if upgraded is None:
-            _LOGGER.warning(
-                "The stored panel configuration of %s has no complete zone data; "
-                "zones are shown as before. Use 'Re-read panel configuration' to "
-                "read it from the panel",
-                config_entry.title,
-            )
-        else:
-            data[DATA_INITIAL_PANEL_CONFIG] = upgraded
-        hass.config_entries.async_update_entry(config_entry, data=data, minor_version=3)
+        hass.config_entries.async_update_entry(config_entry, minor_version=3)
         _LOGGER.info("Migrated config entry %s to version 1.3", config_entry.title)
     if config_entry.minor_version < 4:
         selection = migrated_selection({**config_entry.data, **config_entry.options})
@@ -691,15 +406,74 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
             config_entry, options=options, minor_version=5
         )
         _LOGGER.info("Migrated config entry %s to version 1.5", config_entry.title)
-    return True
+    data = dict(config_entry.data)
+    if DATA_INITIAL_PANEL_CONFIG in data:
+        data[DATA_INITIAL_PANEL_CONFIG] = migrate_v1(
+            data[DATA_INITIAL_PANEL_CONFIG] or {}
+        )
+    hass.config_entries.async_update_entry(
+        config_entry, data=data, version=2, minor_version=1
+    )
+    _LOGGER.info("Migrated config entry %s to version 2.1", config_entry.title)
+
+
+async def _async_check_keypads(
+    hass: HomeAssistant, entry: ConfigEntry, coordinator: InimDataUpdateCoordinator
+) -> None:
+    """Select the thermostats of an entry whose keypads were never checked.
+
+    Runs once, after setup: the keypads whose room temperature read answers
+    are selected. Their entities are added without a reload (see
+    update_listener). If the panel cannot be read now, the check runs
+    again at the next start.
+    """
+    keypads = [number - 1 for number in available_thermostats(panel_config(entry.data))]
+    try:
+        found = await coordinator.async_probe_thermostats(keypads)
+    except PANEL_ERRORS as err:
+        _LOGGER.info(
+            "%s: the keypads were not checked for a thermostat (%s); they are "
+            "checked at the next start",
+            entry.title,
+            err,
+        )
+        return
+    # Once the entry's setup has ended
+    async with entry.setup_lock:
+        if entry.state is not ConfigEntryState.LOADED or not keypads_to_check(
+            entry.options  # chosen in the options meanwhile
+        ):
+            return
+        _LOGGER.info(
+            "%s: keypads with a thermostat: %s",
+            entry.title,
+            ", ".join(str(keypad + 1) for keypad in sorted(found)) or "none",
+        )
+        hass.config_entries.async_update_entry(
+            entry,
+            options={**entry.options, CONF_THERMOSTATS: sorted(k + 1 for k in found)},
+        )
 
 
 async def update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Handle options update."""
+    """Handle options update.
+
+    The entry's first thermostat selection (by the keypad check, or in the
+    options) needs no reload: the thermostats' entities are added and their
+    reads start.
+    """
+    data = hass.data.get(DOMAIN, {}).get(entry.entry_id)
+    if data is not None and first_selection(
+        data.get(DATA_SETUP_OPTIONS), entry.options
+    ):
+        data[DATA_SETUP_OPTIONS] = dict(entry.options)
+        data[DATA_COORDINATOR].async_thermostats_selected()
+        async_dispatcher_send(hass, thermostats_signal(entry.entry_id))
+        return
     _LOGGER.info(
         "Inim Alarm configuration options updated for %s, reloading entry to apply changes.",
         entry.title,
     )
-    # This is called when options (e.g., polling interval, scenario mappings) are changed via UI.
+    # This is called when options (e.g., polling intervals, scenario mappings) are changed via UI.
     # Reload the entry to apply the new options.
     await hass.config_entries.async_reload(entry.entry_id)

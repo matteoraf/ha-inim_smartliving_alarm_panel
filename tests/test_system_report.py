@@ -11,7 +11,6 @@ from custom_components.inim_smartliving_alarm.const import (
     BOARD_SMARTLAN_G,
     BOARD_SMARTLAN_SI,
 )
-from custom_components.inim_smartliving_alarm.legacy import configuration_dict
 from custom_components.inim_smartliving_alarm.protocol.commands import encode_pin
 from custom_components.inim_smartliving_alarm.protocol.config import (
     TERMINAL_BALANCING_OFFSET,
@@ -22,6 +21,7 @@ from custom_components.inim_smartliving_alarm.protocol.config import (
 from custom_components.inim_smartliving_alarm.protocol.masking import Level
 from custom_components.inim_smartliving_alarm.protocol.model import SMARTLIVING_1050_FW6
 from custom_components.inim_smartliving_alarm.protocol.report_layout import Space
+from custom_components.inim_smartliving_alarm.stored_config import store
 from custom_components.inim_smartliving_alarm.system_report import (
     CredentialRule,
     EntryFacts,
@@ -41,6 +41,7 @@ from custom_components.inim_smartliving_alarm.transport.smartlan_si import (
     SmartLanSiTransport,
 )
 
+from .conftest import label_block
 from .fake_panel import (
     FakePanel,
     PanelState,
@@ -69,7 +70,8 @@ G_PANEL_NAME = "Villa Rossi panel"
 
 
 def planted_state(state: PanelState) -> PanelState:
-    """A panel with the PIN, a phone number, a key serial and a canary."""
+    """A panel with the PIN and a serial number; the report test then writes
+    a key serial and a canary into its EEPROM."""
     state.pins[0] = PIN
     state.serial_number = SERIAL
     return state
@@ -137,7 +139,7 @@ async def make_report() -> AsyncGenerator:
             transport = SmartLanSiTransport(fake.host, fake.port, reconnect_pause=0.01)
         panel = SmartLivingPanel(transport, PIN, fallback_model=SMARTLIVING_1050_FW6)
         started.append((fake, panel))
-        config = configuration_dict(await panel.read_configuration())
+        config = store(await panel.read_configuration())
         table = (await panel.read_report()).table
         pin_table = table.block("pin_table")
         phone = table.block("phone_numbers")
@@ -494,6 +496,38 @@ async def test_sections_are_decoded(make_report) -> None:
     }
 
 
+async def test_transport_counters(make_report) -> None:
+    """The reads repeated after a lost reply, and the repeats that failed
+    too, are counted, zero included; replies by time band, and the last
+    failed requests (none here)."""
+    report, _state = await make_report(Level.REDACTED)
+    stats = report["transport"]["stats"]
+    counters = stats["counters"]
+    assert counters["reads_repeated_after_timeout"] == 0
+    assert counters["repeated_reads_failed"] == 0
+    assert counters["requests"] > 0
+    assert sum(stats["reply_times"].values()) == counters["requests"]
+    assert stats["last_failures"] == []
+    assert "last_errors" not in stats
+
+
+async def test_faults_and_panel_state_are_decoded(make_report) -> None:
+    """The faults by their keys, the voltage, and the panel's own tamper
+    among the panel state flags (not among the faults)."""
+    state = panel_1050()
+    state.faults = bytes((0b1000, 0b100000)) + (800).to_bytes(2, "little")
+    state.panel_open = True
+    report, _state = await make_report(Level.REDACTED, state)
+    faults = report["status"]["faults"]
+    assert sorted(faults["active"]) == ["mains_failure", "power_supply_fault"]
+    assert faults["supply_voltage"] == 12.13
+    panel_state = report["status"]["panel_state"]
+    assert panel_state["panel_open"] is True
+    assert panel_state["panel_dislodged"] is False
+    assert panel_state["installer_enabled"] is True
+    assert panel_state["programming"] is False
+
+
 async def test_zone_values_by_terminal(make_report) -> None:
     """A double-zone terminal's two zones, and a zone on an unused terminal.
 
@@ -644,13 +678,13 @@ def test_report_without_the_panel() -> None:
     """An unreachable panel: the stored configuration and the error."""
     facts = EntryFacts(
         title="Home",
-        entry_version="1.5",
+        entry_version="2.1",
         integration_version="0.4.0",
         board=BOARD_SMARTLAN_SI,
         host="192.168.77.93",
         port=5004,
         options={},
-        stored_config={"areas": {"names": ["Kitchen area", "Garage"]}},
+        stored_config={"area_labels": label_block(["Kitchen area", "Garage"])},
         pin=PIN,
     )
     report = build_report(
@@ -667,8 +701,9 @@ def test_report_without_the_panel() -> None:
     assert report["blocks"] == []
     assert report["status"] is None
     assert report["board"]["reply"] is None
+    # A SmartLAN/SI board is asked over TCP too: it may be in use
     assert report["board"]["reply_note"] == (
-        "no reply (Home Assistant may not be on the board's network)"
+        "no reply (the board can't be reached or is in use by another app)"
     )
     assert report["errors"] == [{"where": "panel", "error": "connect_error"}]
     labels = [a["label"] for a in report["configuration"]["areas"]]

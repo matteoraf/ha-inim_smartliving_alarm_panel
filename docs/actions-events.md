@@ -1,8 +1,8 @@
-# Actions and events
+# Actions and events { #actions-and-events }
 
 This page shows how to arm, disarm and run scenarios from dashboards and automations, and how automations can react to the integration's events. The [reference](#actions) at the end lists every field.
 
-## From a dashboard
+## From a dashboard { #from-a-dashboard }
 
 *   **The whole panel**: add the alarm panel entity to Home Assistant's alarm panel card. Its buttons run the scenarios you mapped in the [options](options.md#initial-options).
 *   **One area**: add the area's switch (on arms, off disarms) or its arming mode select (choose the mode). A tile card with the select's options feature shows the modes as a list:
@@ -13,7 +13,7 @@ This page shows how to arm, disarm and run scenarios from dashboards and automat
 *   **A scenario**: add its button.
 *   **An output**: add its switch or light (see [Outputs](entities.md#outputs)).
 
-## Arming areas from automations
+## Arming areas from automations { #arming-areas-from-automations }
 
 Use the **Arm area** action to arm or disarm one or more areas of a panel in a single command, so they change together. In the automation editor, add the action **Arm area**, pick the panel, tick the areas and choose the mode:
 
@@ -31,9 +31,9 @@ data:
 
 To run a scenario from an automation, use **Activate scenario** (see [below](#action-activate-scenario)). You can try any action from **Settings** → **Tools** → **Actions** (on versions before 2026.11, **Developer tools** → **Actions**).
 
-## Resetting the alarm memory
+## Resetting the alarm memory { #resetting-the-alarm-memory }
 
-After an alarm, the panel keeps the alarm memory of the areas involved until it is reset; the *Area N Alarm memory* sensors show it. The **Alarm Reset** action resets every area of the panel that has an alarm or tamper memory:
+After an alarm, the panel keeps the alarm memory of the areas involved until it is reset; the *Area N alarm memory* sensors show it. The **Alarm Reset** action resets every area of the panel that has an alarm or tamper memory:
 
 ```yaml
 action: inim_smartliving_alarm.alarm_reset
@@ -43,7 +43,24 @@ target:
 
 You can call it from a script, an automation or a dashboard button.
 
-## Zones not ready
+The **Stop sirens and reset alarms** button (see [Sirens and calls](entities.md#sirens-and-calls)) resets the alarm too, in a different way:
+
+| | *Alarm Reset* action | *Stop sirens and reset alarms* button |
+|---|---|---|
+| Areas reset | every area of your user code with an alarm or tamper memory, one command each | every area your user code may use, in one command |
+| Needs the panel's state read first | yes: it does nothing until the state has been read | no |
+| An area your user code may not use | left as it is, without an error | left as it is, without an error |
+| The same as | the area reset of an Inim keypad | *Stop sirens* in the Inim app |
+
+Both end an alarm in progress, which turns the sirens off. From an automation, press the button with:
+
+```yaml
+action: button.press
+target:
+  entity_id: button.your_panel_name_stop_sirens
+```
+
+## Zones not ready { #zones-not-ready }
 
 Before it arms an area or runs a scenario, the integration asks the panel which zones are not ready: zones that are not at rest and would be armed. Then the option **When zones are not ready** (in **General settings**) decides:
 
@@ -57,27 +74,73 @@ Before it arms an area or runs a scenario, the integration asks the panel which 
 ??? note "Which commands are checked, and the panel's own rule"
 
     *   **Checked**: the area switch, the arming mode select and **Arm area** (arming an area), and the scenario button, the alarm panel and **Activate scenario** (running a scenario).
-    *   Zones the panel bypasses by itself when arming (autobypassable zones) are not listed.
+    *   Zones the panel bypasses by itself when arming (autobypassable zones) are not listed: each comes as a [*Bypass* event](#automations-on-the-panels-events) once the panel has logged it.
     *   The installer can also set the panel itself not to allow arming with zones not ready. The integration reads that setting with the panel configuration and shows it in the *Refuses arming with zones not ready* sensor (and as `panel_refuses_not_ready` in the event). When it is on, the panel refuses such a command even when you arm anyway or use `force`: the integration still sends it, the message says the panel refused it, and the event's `action` is `refused_by_panel`.
     *   The panel's own rule depends on each zone's programming (for example, delayed zones do not stop total arming, and zones with `no_arming_if_not_ready` stop every mode), so it may let through zones the integration lists. When the setting is off, the panel arms whatever the zones' programming says.
 
-## The event log on a dashboard
+## The event log on a dashboard { #the-event-log-on-a-dashboard }
 
-A Markdown card shows the last events of the [event log sensor](entities.md#sensors). Replace `sensor.home_home_event_log` with your event log sensor's ID:
+A Markdown card shows the last events of the [event log sensor](entities.md#sensors). Replace `sensor.home_event_log` with your event log sensor's ID:
 
 ```yaml
 type: markdown
 title: Alarm events
 content: >-
-  {% for e in (state_attr('sensor.home_home_event_log', 'event_log') or [])[:10] %}
+  {% for e in (state_attr('sensor.home_event_log', 'event_log') or [])[:10] %}
   - {{ as_timestamp(e.timestamp) | timestamp_custom('%d/%m %H:%M') }}
-  · {{ e.description }}{% if e.authorized_by %} · {{ e.authorized_by }}{% endif %}{% if e.affected_areas %} · {{ e.affected_areas }}{% endif %}
+  · {{ e.description_local }}{% if e.authorized_by %} · {{ e.authorized_by }}{% endif %}{% if e.affected_areas and e.affected_areas != 'None' %} · {{ e.affected_areas }}{% endif %}
   {% endfor %}
 ```
 
 The repository's [Examples](https://github.com/matteoraf/ha-inim_smartliving_alarm_panel/tree/main/Examples) folder has a larger dashboard, made for version 0.3: its entity IDs and some cards may need changes.
 
-## Actions
+## Automations on the panel's events { #automations-on-the-panels-events }
+
+The panel's [event entities](entities.md#panel-events) (*Alarms*, *Tamper*, *Faults*, *Arming*, *Bypass*, *Access*) trigger automations when the panel logs something. In the automation editor, add a trigger on the entity's state and, as a condition, the event type you want; the event's data are the entity's attributes. Replace `home` with your panel's name in the entity IDs below.
+
+A notification for each zone alarm, with the zone:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: event.home_events_alarms
+    not_from: unavailable
+conditions:
+  - condition: state
+    entity_id: event.home_events_alarms
+    attribute: event_type
+    state: zone_alarm
+actions:
+  - action: notify.notify
+    data:
+      message: "Alarm: {{ state_attr('event.home_events_alarms', 'zone') }}"
+```
+
+When a fault is over, its end comes with `_ended`, for example `mains_failure_ended` on *Faults*.
+
+Zones the panel bypassed by itself when arming (autobypassable zones that were not at rest) come on *Bypass*, with `via: automatic`:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: event.home_events_bypass
+    not_from: unavailable
+conditions:
+  - condition: template
+    value_template: >-
+      {{ trigger.to_state.attributes.event_type == 'zone_bypassed'
+         and trigger.to_state.attributes.via == 'automatic' }}
+actions:
+  - action: notify.notify
+    data:
+      message: >-
+        {{ trigger.to_state.attributes.zone }} was bypassed by the panel
+        when {{ trigger.to_state.attributes.areas | join(', ') }} armed
+```
+
+Keep `not_from: unavailable` in the trigger: when Home Assistant starts or the integration is reloaded, each entity comes back from *unavailable* with its last event, which is not a new one. Events arrive within the event log's reading interval (see [Panel events](entities.md#panel-events)).
+
+## Actions { #actions }
 
 None of the actions returns a response. If a command is not carried out, the action fails with a message that says why (see [When the panel refuses a command](troubleshooting.md#when-the-panel-refuses-a-command)).
 
@@ -96,6 +159,7 @@ None of the actions returns a response. If a command is not carried out, the act
 
     *   With several panels, the editor shows each area number with the name it has on every panel that imports it; the panel you pick decides which one is armed.
     *   An area that is not imported from that panel (for example, one you unticked after writing the automation) is refused with a message, and nothing is sent.
+    *   An area your user code may not operate is refused with the error *User code … may not operate …*, and nothing is sent. The editor lists only the imported areas your user code may operate (see [Items outside your user code](entities.md#items-outside-your-user-code)).
     *   It also fails when the panel is not found or not loaded, when zones are not ready and the option says *Refuse*, and when the panel refuses the command.
 
 ### Activate scenario { #action-activate-scenario }
@@ -115,11 +179,11 @@ data:
   scenario: 2
 ```
 
-A scenario that is not imported from that panel is refused with a message. A failed activation also shows a notification and fires the [`inim_smartliving_alarm_scenario_activation_failed`](#event-scenario-activation-failed) event.
+A scenario that is not imported from that panel is refused with a message. A scenario that changes areas, none of them your user code's, is refused before anything is sent; the editor lists only the imported scenarios that change one of its areas. A failed activation also shows a notification and fires the [`inim_smartliving_alarm_scenario_activation_failed`](#event-scenario-activation-failed) event.
 
 ### Alarm Reset { #action-alarm-reset }
 
-`inim_smartliving_alarm.alarm_reset`: resets the alarm and tamper memory of every area of the panel that has one.
+`inim_smartliving_alarm.alarm_reset`: resets the alarm and tamper memory of every area of the panel that has one and that your user code may operate. The other areas keep their memory, without an error.
 
 | Field | Required | Type and values | Default | Example |
 |---|---|---|---|---|
@@ -143,9 +207,9 @@ data:
 
 It fails, and keeps the stored configuration, when the panel cannot be reached, is in programming mode, or returns an incomplete configuration.
 
-## Events
+## Events { #events }
 
-Automations can react to these events with an event trigger.
+Automations can react to these events with an event trigger. They come from the integration's own commands; what the panel logs comes through the [event entities](entities.md#panel-events).
 
 ### Zones not ready { #event-zones-not-ready }
 
@@ -171,18 +235,18 @@ triggers:
 
 | Field | Values |
 |---|---|
-| `entity_unique_id` | the unique ID of the entity that ran it |
-| `entity_name` | the name of that entity |
-| `action` | what was asked, in English, for example `arm away` or `activate scenario 'Night'` |
+| `entity_unique_id` | the unique ID of the entity that ran it, or `<entry id>_activate_scenario_action` for the **Activate scenario** action |
+| `entity_name` | the name of that entity, or the panel's entry title for the action |
+| `action` | what was asked, in English, for example `arm away`, `activate scenario 'Night'` (the action) or `activate scenario 'Night' (index 1)` (a scenario button) |
 | `scenario_index` | the scenario number minus 1 |
 | `scenario_name` | the scenario's name |
-| `reason` | `zones_blocked`, `no_areas_identified`, `unknown_zones_error`, `no_data_available`, `disarm_failed`, `panel_programming`, `command_failed`, `unknown`, or the reason the panel gave (see below) |
-| `panel_result` | the panel's reason when it refused the command, `unknown` for a reason the integration does not know, or `null` when the panel did not refuse it |
+| `reason` | `zones_blocked`, `no_areas_identified`, `unknown_zones_error`, `no_data_available`, `disarm_failed`, `panel_programming`, `command_failed`, `not_in_user_code` (not sent: the scenario changes none of your user code's areas), `unknown`, or the reason the panel gave (see below), except `open_zones` and `refused`, which give `zones_blocked` or `unknown_zones_error` |
+| `panel_result` | the panel's reason when it refused the command (`open_zones` and `refused` included), `unknown` for a reason the integration does not know, or `null` when the panel did not refuse it |
 | `blocking_zones` | the zones that stopped it, each with `zone_id`, `zone_name`, `status` (`not_ready`, `alarmed`, `short` or `tamper`) and `areas` (by name) |
 | `message` | a description, always in English, whatever Home Assistant's language |
 
 The panel's reasons are `invalid_code`, `open_zones`, `code_not_enabled`, `already_in_state`, `slot_out_of_range`, `slot_not_connected`, `null_terminal`, `cannot_be_bypassed`, `no_areas`, `double_zone_error`, `output_not_enabled`, `areas_armed` and `refused`; what each means is on [Troubleshooting](troubleshooting.md#when-the-panel-refuses-a-command).
 
-## Switching outputs
+## Switching outputs { #switching-outputs }
 
 See [Outputs](entities.md#outputs).

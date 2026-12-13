@@ -1,5 +1,7 @@
-"""Platform for button entities for the Inim Alarm integration (Scenarios)."""
+"""Button entities: scenarios, panel commands and re-reading the configuration."""
 
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 import logging
 from typing import Any
 
@@ -9,28 +11,28 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
+from .api import SmartLivingPanel
 from .const import (
     CONF_PANEL_NAME,
-    CONF_SCENARIOS,
-    DATA_API_CLIENT,
     DATA_COORDINATOR,
     DATA_INITIAL_PANEL_CONFIG,
+    DATA_PANEL,
     DEFAULT_PANEL_NAME,
     DOMAIN,
-    KEY_INIT_SYSTEM_INFO,
-    KEY_INIT_SYSTEM_INFO_TYPE,
-    KEY_INIT_SYSTEM_INFO_VERSION,
 )
-from .legacy import LegacyPanelClient
+from .coordinator import InimDataUpdateCoordinator
+from .entity import name_item, panel_device_info
+from .errors import async_send_command
 from .panel_config import async_reread_panel_configuration
+from .protocol.commands import CommandResult
 from .selection import (
     is_disarm_scenario,
     scenario_actions,
+    scenarios_with_button,
+)
+from .stored_config import (
     scenario_label,
-    scenario_names,
-    selected,
 )
 from .utils import async_activate_scenario
 
@@ -47,31 +49,29 @@ async def async_setup_entry(
         "Setting up Inim Alarm 'button' platform entities for entry: %s", entry.title
     )
 
-    api_client: LegacyPanelClient = hass.data[DOMAIN][entry.entry_id][DATA_API_CLIENT]
+    panel: SmartLivingPanel = hass.data[DOMAIN][entry.entry_id][DATA_PANEL]
 
-    coordinator: DataUpdateCoordinator | None = hass.data[DOMAIN][entry.entry_id].get(
-        DATA_COORDINATOR
-    )
+    coordinator: InimDataUpdateCoordinator | None = hass.data[DOMAIN][
+        entry.entry_id
+    ].get(DATA_COORDINATOR)
 
     initial_panel_config = entry.data.get(DATA_INITIAL_PANEL_CONFIG, {})
-    system_info = initial_panel_config.get(KEY_INIT_SYSTEM_INFO, {})
-    all_scenario_names = scenario_names(initial_panel_config)
     panel_display_name = entry.data.get(CONF_PANEL_NAME, DEFAULT_PANEL_NAME)
 
     async_add_entities(
-        [InimRereadConfigurationButton(entry, panel_display_name, system_info)]
+        [
+            InimRereadConfigurationButton(entry, panel_display_name),
+            *(
+                InimPanelCommandButton(panel, coordinator, entry, command)
+                for command in PANEL_COMMANDS
+            ),
+        ]
     )
 
     buttons_to_add = []
 
-    if not all_scenario_names:
-        _LOGGER.warning(
-            "No scenario names found in initial config for %s. Cannot create scenario buttons",
-            entry.title,
-        )
-        return
-
-    scenarios = selected(entry.options, initial_panel_config, CONF_SCENARIOS)
+    # A scenario that changes none of the user code's areas gets no button
+    scenarios = scenarios_with_button(entry.options, initial_panel_config)
     _LOGGER.debug("Setting up scenario buttons for %s", scenarios)
 
     for number in scenarios:
@@ -79,12 +79,11 @@ async def async_setup_entry(
         scenario_name = scenario_label(initial_panel_config, number)
         buttons_to_add.append(
             InimScenarioActivationButton(
-                api_client,
+                panel,
                 coordinator,
                 entry,
                 initial_panel_config,
                 panel_display_name,
-                system_info,
                 scenario_index_0_based,
                 scenario_name,
             )
@@ -99,31 +98,97 @@ async def async_setup_entry(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class PanelCommand:
+    """A command for the whole panel, sent from a button."""
+
+    key: str  # translation key, unique ID suffix and object ID
+    icon: str
+    send: Callable[[SmartLivingPanel], Awaitable[CommandResult]]
+
+
+PANEL_COMMANDS = (
+    # Resets the alarm of every area the user code may use, which turns the
+    # sirens off (the vendor's "stop sirens")
+    PanelCommand(
+        "stop_sirens", "mdi:alarm-light-off", lambda panel: panel.stop_sirens()
+    ),
+    PanelCommand(
+        "clear_call_queue", "mdi:phone-cancel", lambda panel: panel.clear_call_queue()
+    ),
+)
+
+
+class InimPanelCommandButton(ButtonEntity):
+    """Button that sends one command for the whole panel."""
+
+    _attr_has_entity_name = True
+
+    def __init__(
+        self,
+        panel: SmartLivingPanel,
+        coordinator: InimDataUpdateCoordinator | None,
+        config_entry: ConfigEntry,
+        command: PanelCommand,
+    ) -> None:
+        """Initialize the button."""
+        self.panel = panel
+        self._coordinator = coordinator
+        self.config_entry = config_entry
+        self._command = command
+        self._attr_translation_key = command.key
+        self._attr_unique_id = f"{config_entry.entry_id}_{command.key}"
+        self._attr_icon = command.icon
+
+    @property
+    def suggested_object_id(self) -> str | None:
+        """Return a suggested object ID for the entity."""
+        return self._command.key
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Return device information for the entity."""
+        return panel_device_info(self.config_entry)
+
+    async def async_press(self) -> None:
+        """Send the command; raise an error if the panel did not carry it out."""
+        _LOGGER.info("Button '%s' pressed", self.name)
+        try:
+            await async_send_command(self._command.send(self.panel), str(self.name))
+        finally:
+            if self._coordinator is not None:
+                await self._coordinator.async_request_refresh()
+
+
 class InimScenarioActivationButton(ButtonEntity):
     """Representation of an Inim Alarm Scenario as a button."""
 
     def __init__(
         self,
-        api_client: LegacyPanelClient,
-        coordinator: DataUpdateCoordinator | None,
+        panel: SmartLivingPanel,
+        coordinator: InimDataUpdateCoordinator | None,
         config_entry: ConfigEntry,
         initial_panel_config: dict[str, Any],
         panel_display_name: str,
-        system_info: dict[str, Any],
         scenario_index_0_based: int,
         scenario_name: str,
     ) -> None:
         """Initialize the Inim Scenario activation button."""
-        self.api_client = api_client
+        self.panel = panel
         self._coordinator = coordinator
         self.config_entry = config_entry
         self._initial_panel_config = initial_panel_config
         self._panel_display_name = panel_display_name
-        self._system_info = system_info
         self._scenario_index_0_based = scenario_index_0_based
         self._scenario_name = scenario_name
 
-        self._attr_name = f"Activate '{self._scenario_name}'"
+        name_item(
+            self,
+            "scenario_activate",
+            "Scenario",
+            self._scenario_index_0_based + 1,
+            scenario_name,
+        )
         self._attr_unique_id = (
             f"{config_entry.entry_id}_scenario_button_{self._scenario_index_0_based}"
         )
@@ -132,18 +197,12 @@ class InimScenarioActivationButton(ButtonEntity):
     @property
     def suggested_object_id(self) -> str | None:
         """Return a suggested object ID for the entity."""
-        return f"{self._panel_display_name}_scenario_{self._scenario_index_0_based}"
+        return f"scenario_{self._scenario_index_0_based}"
 
     @property
     def device_info(self) -> DeviceInfo:
         """Return device information for the entity."""
-        return DeviceInfo(
-            identifiers={(DOMAIN, self.config_entry.entry_id)},
-            name=self._panel_display_name,
-            manufacturer="Inim Electronics",
-            model=self._system_info.get(KEY_INIT_SYSTEM_INFO_TYPE, "SmartLiving"),
-            sw_version=self._system_info.get(KEY_INIT_SYSTEM_INFO_VERSION, "Unknown"),
-        )
+        return panel_device_info(self.config_entry)
 
     async def async_press(self) -> None:
         """Handle the button press to activate the scenario."""
@@ -160,7 +219,7 @@ class InimScenarioActivationButton(ButtonEntity):
             self.hass,
             self.config_entry,
             self._coordinator,
-            self.api_client,
+            self.panel,
             self._initial_panel_config,
             self.unique_id,
             self.name,
@@ -195,30 +254,23 @@ class InimRereadConfigurationButton(ButtonEntity):
         self,
         config_entry: ConfigEntry,
         panel_display_name: str,
-        system_info: dict[str, Any],
     ) -> None:
         """Initialize the button."""
         self.config_entry = config_entry
         self._panel_display_name = panel_display_name
-        self._system_info = system_info
-        self._attr_name = "Re-read panel configuration"
+        self._attr_has_entity_name = True
+        self._attr_translation_key = "reread_panel_configuration"
         self._attr_unique_id = f"{config_entry.entry_id}_reread_panel_configuration"
 
     @property
     def suggested_object_id(self) -> str | None:
         """Return a suggested object ID for the entity."""
-        return f"{self._panel_display_name}_reread_panel_configuration"
+        return "reread_panel_configuration"
 
     @property
     def device_info(self) -> DeviceInfo:
         """Return device information for the entity."""
-        return DeviceInfo(
-            identifiers={(DOMAIN, self.config_entry.entry_id)},
-            name=self._panel_display_name,
-            manufacturer="Inim Electronics",
-            model=self._system_info.get(KEY_INIT_SYSTEM_INFO_TYPE, "SmartLiving"),
-            sw_version=self._system_info.get(KEY_INIT_SYSTEM_INFO_VERSION, "Unknown"),
-        )
+        return panel_device_info(self.config_entry)
 
     async def async_press(self) -> None:
         """Read the panel configuration again and reload the entry."""

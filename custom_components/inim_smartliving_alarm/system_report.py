@@ -19,14 +19,14 @@ import logging
 import re
 from typing import Any
 
+from . import stored_config
 from .api import BlockRead, ReportReads
 from .const import (
     BOARD_SMARTLAN_G,
-    KEY_INIT_RAW_HEX,
 )
 from .panel_view import configuration_view
 from .protocol import registers as reg
-from .protocol.commands import encode_pin
+from .protocol.commands import decode_pin, encode_pin
 from .protocol.events import (
     EVENT_RECORD_LENGTH,
     decode_event_pointers,
@@ -51,6 +51,8 @@ from .protocol.smartlan import (
     G_REPLY_FIELDS,
     MAC_HIDDEN,
     SI_REPLY_FIELDS,
+    SI_REPLY_LENGTH,
+    SI_REPLY_TAIL_LENGTH,
     decode_si_reply,
     split_g_reply,
 )
@@ -71,27 +73,16 @@ _LOGGER = logging.getLogger(__name__)
 REPORT_VERSION = 1
 SELF_CHECK_ERROR = {"error": "self-check"}
 
-# Blocks also stored in the entry: block name -> path in the stored
-# configuration. The stored physical map covers the three map blocks: each
-# one's part starts at its distance from the first.
-_CACHED: dict[str, tuple[str, ...]] = {
-    "model_string": ("system_info", KEY_INIT_RAW_HEX),
-    "area_labels": ("areas", KEY_INIT_RAW_HEX),
-    "zone_labels": ("zones", "raw_hex_full"),
-    "scenario_labels": ("scenarios", KEY_INIT_RAW_HEX),
-    "keypad_labels": ("keyboard_names", KEY_INIT_RAW_HEX),
-    "fixed_output_labels": ("fixed_output_labels", KEY_INIT_RAW_HEX),
-    "zone_records": ("zones_config", "raw_hex_part1_full_response"),
-    "terminal_records": ("zones_config", "raw_hex_part2_full_response"),
-    "area_records": ("area_records", KEY_INIT_RAW_HEX),
-    "fixed_output_records": ("fixed_output_records", KEY_INIT_RAW_HEX),
-    "physical_map": ("physical_map", KEY_INIT_RAW_HEX),
-    "physical_map_expanders": ("physical_map", KEY_INIT_RAW_HEX),
-    "physical_map_keypads": ("physical_map", KEY_INIT_RAW_HEX),
-    "extra_output_options": ("extra_output_options", KEY_INIT_RAW_HEX),
-    "general_options": ("general_options", KEY_INIT_RAW_HEX),
+# Blocks also stored in the entry, under the same name. The stored physical
+# map covers the three map blocks: each one's part starts at its distance
+# from the first.
+_CACHED: dict[str, str] = {
+    **{name: name for name in stored_config.BLOCKS},
+    "physical_map_expanders": stored_config.PHYSICAL_MAP,
+    "physical_map_keypads": stored_config.PHYSICAL_MAP,
 }
 _PHYSICAL_MAP = "physical_map"
+PIN_TABLE = "pin_table"  # the report block of the PIN table
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,10 +116,17 @@ class ReportInput:
     reads: ReportReads | None  # None when the panel could not be read
     read_error: str | None = None
     board_reply: bytes | None = None
+    # How the board's reply was read: "tcp", "udp" or None (no reply)
+    board_reply_source: str | None = None
     transport_stats: Mapping[str, Any] | None = None
     trace: Iterable[Mapping[str, Any]] = ()
     # The PIN's user code: found, its 1-based number and its areas
     user_code: Mapping[str, Any] | None = None
+    # What the integration found while running, by key of the integration
+    # section: the repair issues raised, the PIN's and the configuration's
+    # last checks, the panel clock's offset, slow polling mode, the reads
+    # and unavailable periods since the entry was loaded
+    integration_state: Mapping[str, Any] = field(default_factory=dict)
 
 
 # ------------------------------------------------------------------ helpers
@@ -177,18 +175,6 @@ def _host_text(host: str, level: Level) -> str:
     )
 
 
-def _stored_bytes(config: Mapping[str, Any], path: tuple[str, ...]) -> bytes | None:
-    node: Any = config
-    for key in path:
-        if not isinstance(node, Mapping):
-            return None
-        node = node.get(key)
-    try:
-        return bytes.fromhex(node) if isinstance(node, str) else None
-    except ValueError:
-        return None
-
-
 def _fields(read: BlockRead, length: int) -> Fields:
     block = read.block
     if block.space is Space.LABELS:
@@ -206,13 +192,13 @@ def _cached(
 ) -> bytes | None:
     """The stored copy of a block, if the entry keeps one."""
     block = read.block
-    if (path := _CACHED.get(block.name)) is None:
+    if (name := _CACHED.get(block.name)) is None:
         return None
-    raw = _stored_bytes(stored, path)
+    raw = stored_config.raw_block(stored, name)
     if raw is None:
         return None
     offset = 0
-    if path[0] == _PHYSICAL_MAP:
+    if name == _PHYSICAL_MAP:
         if physical_map is None:
             return None
         offset = block.address - physical_map
@@ -296,8 +282,11 @@ def _panel(data: ReportInput) -> dict[str, Any]:
             "experimental": reads.model.experimental,
         }
     else:
-        info = stored.get("system_info") or {}
-        section |= {"model_string": info.get(KEY_INIT_RAW_HEX), "source": "cached"}
+        raw = stored_config.raw_block(stored, stored_config.MODEL_STRING)
+        section |= {
+            "model_string": None if raw is None else raw.hex(),
+            "source": "cached",
+        }
     production = _by_name(reads).get("production_area")
     if production is not None and production.data:
         area = decode_production_area(production.data)
@@ -308,7 +297,49 @@ def _panel(data: ReportInput) -> dict[str, Any]:
         section["brand"] = area.brand
     if data.user_code is not None:
         section["user_code"] = dict(data.user_code)
+    if reads is not None and shown(Privacy.SECRET, level):
+        installer = _installer_code(reads)
+        if installer is not None:
+            section["installer_code"] = installer
     return section
+
+
+# The firmware families whose PIN table is known to hold the installer code
+# after the user codes
+_INSTALLER_CODE_FAMILIES = frozenset({"5.1", "6"})
+
+
+def _installer_code_index(reads: ReportReads) -> int | None:
+    """The installer code's index in the PIN table block read for the report.
+
+    None when the panel is read with another model's profile, or with a
+    layout whose PIN table is not known to hold it, or when the block does
+    not reach that entry.
+    """
+    if reads.fallback or reads.table.family not in _INSTALLER_CODE_FAMILIES:
+        return None
+    block = reads.table.block(PIN_TABLE)
+    index = reads.model.installer_code_index
+    if block is None or block.length < (index + 1) * reads.model.pin_length:
+        return None
+    return index
+
+
+def _installer_code(reads: ReportReads) -> dict[str, Any] | None:
+    """The installer code from the PIN table read for the report.
+
+    Its entry number (1-based) and its digits (None when empty); None when
+    it is not known (see _installer_code_index) or the table was not read.
+    """
+    index = _installer_code_index(reads)
+    read = _by_name(reads).get(PIN_TABLE)
+    if index is None or read is None or read.data is None:
+        return None
+    size = reads.model.pin_length
+    entry = read.data[index * size : (index + 1) * size]
+    if len(entry) < size:
+        return None
+    return {"entry": index + 1, "pin": decode_pin(entry)}
 
 
 def _si_reply_fields(raw: bytes, level: Level) -> dict[str, Any] | None:
@@ -320,7 +351,6 @@ def _si_reply_fields(raw: bytes, level: Level) -> dict[str, Any] | None:
         "mac": reply.mac.hex(":")
         if personal
         else "xx:" * MAC_HIDDEN.length + reply.mac_shown.hex(":"),
-        "type": reply.config_type,
         "port": reply.port,
         "board_firmware": reply.firmware,
         "lan_password_enabled": reply.lan_password_enabled,
@@ -330,14 +360,15 @@ def _si_reply_fields(raw: bytes, level: Level) -> dict[str, Any] | None:
     }
     if personal:
         result |= {
+            "type": reply.config_type,
             "ip": reply.ip,
             "subnet_mask": reply.subnet_mask,
             "gateway": reply.gateway,
             "dns": reply.dns,
-            "dynamic_dns_user": reply.ddns_user,
         }
     if shown(Privacy.SECRET, level):
         result |= {
+            "dynamic_dns_user": reply.ddns_user,
             "dynamic_dns_password": reply.ddns_password,
             "lan_password": reply.lan_password,
         }
@@ -350,12 +381,16 @@ def _board(data: ReportInput) -> dict[str, Any]:
         "type": entry.board,
         "host": _host_text(entry.host, level),
         "port": entry.port,
+        "source": data.board_reply_source,
         "reply": None,
     }
     if reply is None:
-        # The board answers with a broadcast on its own network only
         section["reply_note"] = (
-            "no reply (Home Assistant may not be on the board's network)"
+            # Asked over TCP first, then by broadcast
+            "no reply (the board can't be reached or is in use by another app)"
+            if entry.board != BOARD_SMARTLAN_G
+            # Only the broadcast, which reaches the board's own network
+            else "no reply (Home Assistant may not be on the board's network)"
         )
         return section
     if entry.board == BOARD_SMARTLAN_G:
@@ -365,6 +400,9 @@ def _board(data: ReportInput) -> dict[str, Any]:
                 parts[index] = _label_text(parts[index], level)
         section["reply"] = {"fields": parts}
         return section
+    # No more than a reply holds, whichever way it was read: bytes past it
+    # would be in no field, so shown at every level
+    reply = reply[: SI_REPLY_LENGTH + SI_REPLY_TAIL_LENGTH]
     masked, ranges = mask(reply, SI_REPLY_FIELDS, level)
     section["reply"] = {
         "rows": hex_rows(0, masked, ranges),
@@ -499,6 +537,7 @@ def _integration(data: ReportInput) -> dict[str, Any]:
         "entry_version": entry.entry_version,
         "options": options,
         "entities": entities,
+        **{key: plain(value) for key, value in data.integration_state.items()},
     }
 
 
@@ -769,6 +808,12 @@ def build_report(data: ReportInput) -> dict[str, Any]:
             _block(read, stored, level, first_map and first_map.address)
             for read in data.reads.reads
         ]
+        installer = _installer_code_index(data.reads)
+        if installer is not None and shown(Privacy.SECRET, level):
+            # Which entry of the PIN table is the installer code
+            for block in blocks:
+                if block["name"] == PIN_TABLE and block["rows"]:
+                    block["entries"] = {"installer_code": installer}
     fallback = data.reads is not None and data.reads.fallback
     if fallback and not shown(Privacy.SECRET, level):
         # Read with another model's layout: its bytes may be anything

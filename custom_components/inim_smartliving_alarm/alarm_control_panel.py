@@ -13,8 +13,8 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from .api import SmartLivingPanel
 from .const import (
     CONF_PANEL_NAME,
     CONF_SCENARIO_ARM_AWAY,
@@ -23,25 +23,23 @@ from .const import (
     CONF_SCENARIO_ARM_VACATION,
     CONF_SCENARIO_DISARM,
     DATA_ALARM_PANEL,
-    DATA_API_CLIENT,
     DATA_COORDINATOR,
     DATA_INITIAL_PANEL_CONFIG,
+    DATA_PANEL,
     DEFAULT_PANEL_NAME,
     DOMAIN,
-    KEY_INIT_SYSTEM_INFO,
-    KEY_LIVE_ACTIVE_SCENARIO,
-    KEY_LIVE_ACTIVE_SCENARIO_NUMBER,
-    KEY_LIVE_ALARM_AREAS_LIST,
-    KEY_LIVE_AREAS_STATUS,
-    KEY_LIVE_TAMPER_MEMORY_AREAS_LIST,
-    KEY_LIVE_TRIGGERED_AREAS_LIST,
 )
+from .entity import InimCoordinatorEntity, panel_device_info
 from .errors import InimCommandError, async_send_command
-from .legacy import LegacyPanelClient
-from .selection import area_names
+from .stored_config import (
+    area_names,
+)
 from .utils import async_activate_scenario
 
 _LOGGER = logging.getLogger(__name__)
+
+# Logged in place of a scenario when none matches the areas' state
+NO_MATCH = -1
 
 
 async def async_setup_entry(
@@ -52,12 +50,11 @@ async def async_setup_entry(
     """Set up the Inim Alarm Control Panel from a config entry."""
     _LOGGER.debug("Setting up Inim Alarm Control Panel for entry: %s", entry.title)
 
-    api_client = hass.data[DOMAIN][entry.entry_id][DATA_API_CLIENT]
+    panel = hass.data[DOMAIN][entry.entry_id][DATA_PANEL]
     coordinator = hass.data[DOMAIN][entry.entry_id][DATA_COORDINATOR]
 
     # Initial config fetched by config_flow and stored in entry.data
     initial_panel_config = entry.data.get(DATA_INITIAL_PANEL_CONFIG, {})
-    system_info = initial_panel_config.get(KEY_INIT_SYSTEM_INFO, {})
 
     panel_display_name = entry.data.get(CONF_PANEL_NAME, DEFAULT_PANEL_NAME)
 
@@ -66,11 +63,10 @@ async def async_setup_entry(
 
     alarm_panel = InimAlarmControlPanel(
         coordinator,
-        api_client,
+        panel,
         entry,
         initial_panel_config,
         panel_display_name,
-        system_info,
         scenario_mappings,
     )
     async_add_entities([alarm_panel])
@@ -80,29 +76,29 @@ async def async_setup_entry(
     hass.data[DOMAIN][entry.entry_id][DATA_ALARM_PANEL] = alarm_panel
 
 
-class InimAlarmControlPanel(CoordinatorEntity, AlarmControlPanelEntity):
+class InimAlarmControlPanel(InimCoordinatorEntity, AlarmControlPanelEntity):
     """Representation of an Inim Alarm Control Panel."""
 
     def __init__(
         self,
         coordinator: Any,
-        api_client: LegacyPanelClient,
+        panel: SmartLivingPanel,
         config_entry: ConfigEntry,
         initial_panel_config: dict[str, Any],
         panel_display_name: str,
-        system_info: dict[str, Any],
         scenario_mappings: dict[str, int | None],
     ) -> None:
         """Initialize the alarm control panel entity."""
         super().__init__(coordinator)
-        self.api_client = api_client
+        self.panel = panel
         self.config_entry = config_entry
         self._initial_panel_config = initial_panel_config
         self._panel_display_name = panel_display_name
-        self._system_info = system_info
         self._scenario_mappings = scenario_mappings
 
-        self._attr_name = self._panel_display_name
+        # The device's name: the panel's name
+        self._attr_has_entity_name = True
+        self._attr_name = None
         self._attr_unique_id = f"{config_entry.entry_id}_alarm_control_panel"
 
         self._attr_code_arm_required = (
@@ -130,8 +126,9 @@ class InimAlarmControlPanel(CoordinatorEntity, AlarmControlPanelEntity):
         self._current_ha_state_enum: AlarmControlPanelState | None = (
             AlarmControlPanelState.DISARMED  # Default to DISARMED initially
         )
-        # The unmapped active scenario last warned about, so that the warning
-        # comes once per change rather than at every poll
+        # The unmapped active scenario last warned about (NO_MATCH when no
+        # scenario matches the areas' state), so that the warning comes once
+        # per change rather than at every poll
         self._unmapped_scenario_logged: int | None = None
         self._update_internal_state()  # Initial state update
 
@@ -146,13 +143,7 @@ class InimAlarmControlPanel(CoordinatorEntity, AlarmControlPanelEntity):
     @property
     def device_info(self) -> DeviceInfo:
         """Return device information for this alarm panel."""
-        return DeviceInfo(
-            identifiers={(DOMAIN, self.config_entry.entry_id)},
-            name=self._panel_display_name,
-            manufacturer="Inim Electronics",
-            model=self._system_info.get("type", "SmartLiving"),
-            sw_version=self._system_info.get("version", "Unknown"),
-        )
+        return panel_device_info(self.config_entry)
 
     @property
     def alarm_state(self) -> AlarmControlPanelState | None:
@@ -170,28 +161,16 @@ class InimAlarmControlPanel(CoordinatorEntity, AlarmControlPanelEntity):
 
     def _update_internal_state(self) -> None:
         """Update the internal HA state based on coordinator data, using AlarmControlPanelState enum."""
-        if self.coordinator.data is None:
+        status = self.status
+        if status is None:
             _LOGGER.warning(
                 "Coordinator data is None for %s, cannot update state. Previous state: %s",
                 self.name,
                 self._current_ha_state_enum,
             )
-            # Optionally set to UNKNOWN or keep previous state.
-            # self._current_ha_state_enum = AlarmControlPanelState.UNKNOWN # Or None
             return
 
-        active_scenario_data = self.coordinator.data.get(KEY_LIVE_ACTIVE_SCENARIO)
-        areas_status_data = self.coordinator.data.get(KEY_LIVE_AREAS_STATUS)
-
-        current_active_scenario_idx = -1  # Default to unknown
-        if (
-            active_scenario_data
-            and active_scenario_data.get(KEY_LIVE_ACTIVE_SCENARIO_NUMBER) is not None
-        ):
-            current_active_scenario_idx = active_scenario_data.get(
-                KEY_LIVE_ACTIVE_SCENARIO_NUMBER
-            )
-
+        current_active_scenario_idx = status.active_scenario  # None: no match
         _LOGGER.debug(
             "%s: Current active Inim scenario index: %s",
             self.name,
@@ -209,86 +188,73 @@ class InimAlarmControlPanel(CoordinatorEntity, AlarmControlPanelEntity):
 
         # TRIGGERED while an area is in alarm now (highest priority); the alarm
         # memory that stays after the alarm is not considered here
-        if areas_status_data and areas_status_data.get(KEY_LIVE_ALARM_AREAS_LIST):
-            if any(areas_status_data[KEY_LIVE_ALARM_AREAS_LIST]):
+        if status.areas.alarm:
+            _LOGGER.info(
+                "%s: Panel is TRIGGERED. Areas in alarm: %s",
+                self.name,
+                sorted(status.areas.alarm),
+            )
+            new_state_enum = AlarmControlPanelState.TRIGGERED
+            # If triggered, this state takes precedence over scenario-based states
+            if self._current_ha_state_enum != new_state_enum:
                 _LOGGER.info(
-                    "%s: Panel is TRIGGERED. Areas in alarm: %s",
+                    "%s: State changed from %s to %s (Triggered)",
                     self.name,
-                    areas_status_data[KEY_LIVE_ALARM_AREAS_LIST],
+                    self._current_ha_state_enum,
+                    new_state_enum,
                 )
-                new_state_enum = AlarmControlPanelState.TRIGGERED
-                # If triggered, this state takes precedence over scenario-based states
-                if self._current_ha_state_enum != new_state_enum:
-                    _LOGGER.info(
-                        "%s: State changed from %s to %s (Triggered)",
-                        self.name,
-                        self._current_ha_state_enum,
-                        new_state_enum,
-                    )
-                    self._current_ha_state_enum = new_state_enum
-                else:
-                    _LOGGER.debug(
-                        "%s: State remains %s (Triggered)",
-                        self.name,
-                        self._current_ha_state_enum,
-                    )
-                return  # Exit early as TRIGGERED is definitive
+                self._current_ha_state_enum = new_state_enum
+            else:
+                _LOGGER.debug(
+                    "%s: State remains %s (Triggered)",
+                    self.name,
+                    self._current_ha_state_enum,
+                )
+            return  # Exit early as TRIGGERED is definitive
 
         # If not triggered, determine state based on active scenario
         unmapped = False
-        if current_active_scenario_idx == self._scenario_mappings.get(
-            CONF_SCENARIO_DISARM
-        ):
-            new_state_enum = AlarmControlPanelState.DISARMED
-        elif current_active_scenario_idx == self._scenario_mappings.get(
-            CONF_SCENARIO_ARM_HOME
-        ):
-            new_state_enum = AlarmControlPanelState.ARMED_HOME
-        elif current_active_scenario_idx == self._scenario_mappings.get(
-            CONF_SCENARIO_ARM_AWAY
-        ):
-            new_state_enum = AlarmControlPanelState.ARMED_AWAY
-        elif current_active_scenario_idx == self._scenario_mappings.get(
-            CONF_SCENARIO_ARM_NIGHT
-        ):
-            new_state_enum = AlarmControlPanelState.ARMED_NIGHT
-        elif current_active_scenario_idx == self._scenario_mappings.get(
-            CONF_SCENARIO_ARM_VACATION
-        ):
-            new_state_enum = AlarmControlPanelState.ARMED_VACATION
-        else:
-            # Active scenario does not match any mapped HA arm state.
-            # If it's a valid scenario index but not the disarm one, it implies some form of armed state.
-            if (
-                current_active_scenario_idx != -1  # A valid scenario is active
-                and self._scenario_mappings.get(CONF_SCENARIO_DISARM)
-                is not None  # Disarm scenario is known
-                and current_active_scenario_idx
-                != self._scenario_mappings.get(
-                    CONF_SCENARIO_DISARM
-                )  # And it's not that disarm scenario
-            ):
-                if current_active_scenario_idx != self._unmapped_scenario_logged:
+        mapped = {
+            CONF_SCENARIO_DISARM: AlarmControlPanelState.DISARMED,
+            CONF_SCENARIO_ARM_HOME: AlarmControlPanelState.ARMED_HOME,
+            CONF_SCENARIO_ARM_AWAY: AlarmControlPanelState.ARMED_AWAY,
+            CONF_SCENARIO_ARM_NIGHT: AlarmControlPanelState.ARMED_NIGHT,
+            CONF_SCENARIO_ARM_VACATION: AlarmControlPanelState.ARMED_VACATION,
+        }
+        state_of_scenario = next(
+            (
+                state
+                for key, state in mapped.items()
+                if status.scenario_matches
+                and current_active_scenario_idx == self._scenario_mappings.get(key)
+            ),
+            None,
+        )
+        if state_of_scenario is not None:
+            new_state_enum = state_of_scenario
+        elif self._scenario_mappings.get(CONF_SCENARIO_DISARM) is not None:
+            # A scenario not mapped to a state, or none matching the areas'
+            # state: some area is armed in a way the mapping does not name
+            unmapped = True
+            new_state_enum = AlarmControlPanelState.ARMED_CUSTOM_BYPASS
+            logged = (
+                current_active_scenario_idx if status.scenario_matches else NO_MATCH
+            )
+            if logged != self._unmapped_scenario_logged:
+                if status.scenario_matches:
                     _LOGGER.warning(
                         "%s: Active scenario %s is not mapped to a Home Assistant "
                         "state; shown as armed (custom bypass)",
                         self.name,
                         current_active_scenario_idx,
                     )
-                    self._unmapped_scenario_logged = current_active_scenario_idx
-                unmapped = True
-                new_state_enum = AlarmControlPanelState.ARMED_CUSTOM_BYPASS
-
-            elif (
-                current_active_scenario_idx == -1
-                and new_state_enum == AlarmControlPanelState.DISARMED
-            ):
-                _LOGGER.debug(
-                    "%s: No active scenario reported by panel (-1), defaulting to DISARMED",
-                    self.name,
-                )
-            # If new_state_enum is still None at this point (e.g. no disarm scenario defined and no match)
-            # then it will remain None or be UNKNOWN.
+                else:
+                    _LOGGER.warning(
+                        "%s: no scenario matches the areas' state; shown as armed "
+                        "(custom bypass)",
+                        self.name,
+                    )
+                self._unmapped_scenario_logged = logged
         if not unmapped:
             self._unmapped_scenario_logged = None  # warn again on the next one
 
@@ -330,7 +296,7 @@ class InimAlarmControlPanel(CoordinatorEntity, AlarmControlPanelEntity):
             self.hass,
             self.config_entry,
             self.coordinator,
-            self.api_client,
+            self.panel,
             self._initial_panel_config,
             self.unique_id,
             self.name,
@@ -370,28 +336,41 @@ class InimAlarmControlPanel(CoordinatorEntity, AlarmControlPanelEntity):
         )
 
     async def async_reset_memories(self) -> None:
-        """Reset every area with an alarm or tamper memory.
+        """Reset every area with an alarm or tamper memory that the user code
+        may operate.
 
-        Every area is tried; the first that was not reset raises.
+        Areas outside the code are left as they are (the panel would refuse
+        them). Every other area is tried; the first that was not reset
+        raises.
         """
-        coordinator_data = self.coordinator.data
-        if not coordinator_data:
+        status = self.status
+        if status is None:
             _LOGGER.warning(
                 "No coordinator data available for %s to find triggered areas",
                 self.name,
             )
             return
-        areas_status = coordinator_data.get(KEY_LIVE_AREAS_STATUS, {})
-        triggered_areas = sorted(
-            set(areas_status.get(KEY_LIVE_TRIGGERED_AREAS_LIST) or [])
-            | set(areas_status.get(KEY_LIVE_TAMPER_MEMORY_AREAS_LIST) or [])
-        )
+        triggered_areas = sorted(status.areas.alarm_memory | status.areas.tamper_memory)
         if not triggered_areas:
             _LOGGER.info(
                 "Alarm Reset called for %s, but no area has an alarm or tamper memory",
                 self.name,
             )
             return
+        code = self.panel.user_code
+        if code is not None:
+            outside = [area for area in triggered_areas if not code.may_operate(area)]
+            if outside:
+                _LOGGER.info(
+                    "%s: areas %s keep their alarm or tamper memory: user code "
+                    "%s may not reset them",
+                    self.name,
+                    outside,
+                    (self.panel.user_code_index or 0) + 1,
+                )
+            triggered_areas = [area for area in triggered_areas if area not in outside]
+            if not triggered_areas:
+                return
         _LOGGER.info(
             "Found areas with an alarm or tamper memory to reset on %s: %s",
             self.name,
@@ -415,7 +394,7 @@ class InimAlarmControlPanel(CoordinatorEntity, AlarmControlPanelEntity):
         ) or f"Area {area_id}"
         try:
             await async_send_command(
-                self.api_client.panel.reset_alarm_memory(frozenset({area_id})),
+                self.panel.reset_alarm_memory(frozenset({area_id})),
                 area_name,
             )
         finally:

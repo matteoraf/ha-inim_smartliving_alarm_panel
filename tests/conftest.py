@@ -1,7 +1,7 @@
 """Shared fixtures for the Inim SmartLiving Alarm tests."""
 
 import asyncio
-from collections.abc import AsyncGenerator, Callable, Iterable, Iterator
+from collections.abc import AsyncGenerator, Awaitable, Callable, Iterable, Iterator
 import socket
 from typing import Any
 
@@ -10,8 +10,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 import pytest
 
-from custom_components.inim_smartliving_alarm import api
+from custom_components.inim_smartliving_alarm import api, config_check
 from custom_components.inim_smartliving_alarm.const import DOMAIN
+from custom_components.inim_smartliving_alarm.coordinator import (
+    InimDataUpdateCoordinator,
+)
+from custom_components.inim_smartliving_alarm.protocol.commands import CommandResult
+from custom_components.inim_smartliving_alarm.protocol.errors import ProtocolError
 from custom_components.inim_smartliving_alarm.transport import (
     base as transport_base,
 )
@@ -27,7 +32,12 @@ def auto_enable_custom_integrations(enable_custom_integrations):
 
 @pytest.fixture
 async def fake_panel(socket_enabled: None) -> AsyncGenerator[FakePanel]:
-    """A fake SmartLiving 1050 on SmartLAN/SI, listening on a free local port."""
+    """A fake SmartLiving 1050 on SmartLAN/SI, listening on a free local port.
+
+    It accepts one client at a time, like the SmartLAN/SI board: the
+    integration holds one connection per entry and closes it on unload; the
+    config flow closes its own before the entry connects.
+    """
     panel = FakePanel()
     await panel.start()
     yield panel
@@ -46,23 +56,66 @@ def no_command_settle(
         monkeypatch.setattr(api, "COMMAND_SETTLE", 0)
 
 
-@pytest.fixture
-async def panel(socket_enabled: None) -> AsyncGenerator[FakePanel]:
-    """Fake panel accepting one client at a time, like the SmartLAN/SI board.
+@pytest.fixture(autouse=True)
+def no_scheduled_polling(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Entries read the panel only when a test asks (a refresh, a command).
 
-    The integration holds one connection per entry and closes it on unload;
-    the config flow closes its own before the entry connects.
+    Polling every second would add reads to any test that runs longer, so
+    request counts and logs would depend on timing. Tests marked
+    scheduled_polling keep the schedule and move its clock by hand.
     """
-    fake = FakePanel()
-    await fake.start()
-    yield fake
-    await fake.stop()
+    if request.node.get_closest_marker("scheduled_polling") is None:
+        monkeypatch.setattr(
+            InimDataUpdateCoordinator, "async_start_polling", lambda self: None
+        )
+
+
+@pytest.fixture(autouse=True)
+def no_configuration_check(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Entries do not check the panel configuration by themselves.
+
+    The check at setup, the weekly one and those after programming or an
+    outage would add the configuration reads to any test that moves time.
+    Tests marked configuration_check keep them.
+    """
+    if request.node.get_closest_marker("configuration_check") is None:
+        monkeypatch.setattr(
+            config_check.ConfigurationCheck, "trigger", lambda self, reason: None
+        )
+        monkeypatch.setattr(
+            config_check.ConfigurationCheck,
+            "start",
+            lambda self, *, stored_at_setup: None,
+        )
+
+
+@pytest.fixture
+def panel(fake_panel: FakePanel) -> FakePanel:
+    """The fake panel (fake_panel), under the name the entry tests use."""
+    return fake_panel
 
 
 @pytest.fixture(autouse=True)
 def fresh_reconnect_pauses(monkeypatch: pytest.MonkeyPatch) -> None:
     """Each test starts without the pauses earlier tests' connections left."""
     monkeypatch.setattr(transport_base, "_last_close", {})
+
+
+def label_block(names: Iterable[str]) -> str:
+    """A label table as stored: 16 bytes per name, space padded, as hex."""
+    return b"".join(name.encode("ascii").ljust(16) for name in names).hex()
+
+
+async def accepted(command: Awaitable[CommandResult]) -> bool:
+    """Whether the panel accepted a command (False if it was not sent)."""
+    try:
+        return (await command).ok
+    except (transport_base.TransportError, ProtocolError, api.NotReadyError):
+        return False
 
 
 async def wait_until(condition: Callable[[], bool], seconds: float = 2.0) -> None:
@@ -136,7 +189,6 @@ async def add_entry(
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         {
-            "polling_interval": 30,
             "event_log_size": 5,
             "scenario_arm_away": "0",
             "scenario_arm_home": "none",

@@ -33,6 +33,9 @@ class Request:
     address: int  # 24-bit for EEPROM/flash, 16-bit otherwise
     length: int  # 16-bit LEN field
     payload: bytes = b""
+    # A write of the EEPROM that does not count as programming (the keypad
+    # thermostats' settings): the panel does not restart after it
+    no_programming: bool = False
 
 
 def smartlan_g_cipher(username: str, password: str) -> Cipher:
@@ -78,6 +81,7 @@ class FakePanel:
         self.idle_timeout = idle_timeout
         self.single_client = single_client
         self._cipher = smartlan_g_cipher(username, password)
+        self._reply_cipher = self._cipher
 
         self.requests: list[Request] = []
         self.protocol_errors: list[str] = []
@@ -89,20 +93,51 @@ class FakePanel:
         # Pause between fragments, so that reads see partial replies
         self.fragment_delay = 0.02
         self.reply_delay = 0.0
+        # Read the next this many requests and send no reply, as a board
+        # that loses a request; a write is still carried out
+        self.drop_replies = 0
         # Close every new connection at once, as an unreachable board would
         # leave the integration without a working one
         self.refuse_connections = False
         self.drop_after_requests: int | None = None
         self.corrupt_replies = 0
+        # EEPROM addresses whose reads always get a reply with a bad checksum,
+        # as a block the panel cannot deliver (other reads are unaffected)
+        self.unreadable_eeprom: list[range] = []
+        # Keypads (0-based) whose temperature reply has a bad checksum
+        self.unreadable_keypads: set[int] = set()
         # SmartLAN/G only: send read replies with the panel's checksum, as
         # no known board does (the board sends the data alone)
         self.g_reply_checksum = False
+        # SmartLAN/SI: FIND as the first message of a connection is answered
+        # with this reply (None: the board's own, see discovery.si_reply);
+        # answer_find False leaves it unanswered, as a board in use would
+        self.find_reply: bytes | None = None
+        self.answer_find = True
+        self.close_after_find = False  # close the connection after the reply
+        self.find_requests = 0
+        # EEPROM writes seen: (address, payload)
+        self.no_programming_writes: list[tuple[int, bytes]] = []
+        self.programming_writes: list[tuple[int, bytes]] = []
 
         self._server: asyncio.Server | None = None
         self._client: asyncio.StreamWriter | None = None
         self._handlers: set[asyncio.Task] = set()
 
     # --------------------------------------------------------------- lifecycle
+
+    def set_credentials(self, username: str, password: str) -> None:
+        """SmartLAN/G: the board's user name and password, for requests and
+        replies alike."""
+        self._cipher = smartlan_g_cipher(username, password)
+        self._reply_cipher = self._cipher
+
+    def reply_with_credentials(self, username: str, password: str) -> None:
+        """SmartLAN/G: encrypt the replies with other credentials from now
+        on, as a board whose user name and password were changed (a client
+        with the old ones cannot decrypt them). The same ones as the
+        client's undo it."""
+        self._reply_cipher = smartlan_g_cipher(username, password)
 
     async def start(self, host: str = "127.0.0.1", port: int = 0) -> None:
         """Start listening; port 0 picks a free port."""
@@ -155,12 +190,32 @@ class FakePanel:
         self._handlers.add(handler)
         handled = 0
         try:
+            prefix = b""
+            if self.transport == TRANSPORT_SI:
+                # A board request comes only as the first message
+                prefix = await self._read(reader, 4)
+                if prefix == b"FIND":
+                    self.find_requests += 1
+                    if not self.answer_find:
+                        return
+                    await self._send(writer, self._find_reply())
+                    if self.close_after_find:
+                        return
+                    prefix = b""
             while True:
-                request = await self._read_request(reader)
+                request = await self._read_request(reader, prefix)
+                prefix = b""
                 if request is None:
                     continue
                 handled += 1
                 reply = self._dispatch(request)
+                if self.drop_replies:
+                    self.drop_replies -= 1
+                    continue
+                if reply is None:  # a request the panel drops (no reply)
+                    continue
+                if self._unreadable(request) and reply:
+                    reply = reply[:-1] + bytes(((reply[-1] + 1) & 0xFF,))
                 await self._send(writer, reply)
                 if (
                     self.drop_after_requests is not None
@@ -175,13 +230,39 @@ class FakePanel:
                 self._client = None
             writer.close()
 
+    def _unreadable(self, request: Request) -> bool:
+        """Whether an EEPROM read touches an address in unreadable_eeprom, or
+        a temperature read is of a keypad in unreadable_keypads."""
+        if (
+            not request.write
+            and request.space == SPACE_PERIPHERAL
+            and request.address == c.KEYPAD_TEMPERATURE
+        ):
+            return request.instance in self.unreadable_keypads
+        if request.write or request.space != SPACE_EEPROM:
+            return False
+        read = range(request.address, request.address + request.length)
+        return any(
+            read.start < block.stop and block.start < read.stop
+            for block in self.unreadable_eeprom
+        )
+
     async def _read(self, reader: asyncio.StreamReader, count: int) -> bytes:
         if self.idle_timeout is None:
             return await reader.readexactly(count)
         async with asyncio.timeout(self.idle_timeout):
             return await reader.readexactly(count)
 
-    async def _read_request(self, reader: asyncio.StreamReader) -> Request | None:
+    def _find_reply(self) -> bytes:
+        if self.find_reply is not None:
+            return self.find_reply
+        from .discovery import si_reply  # noqa: PLC0415 - it imports this module
+
+        return si_reply(self.host, self.port)
+
+    async def _read_request(
+        self, reader: asyncio.StreamReader, prefix: bytes = b""
+    ) -> Request | None:
         if self.transport == TRANSPORT_G:
             first = await self._read(reader, 16)
             header = self._cipher.decryptor().update(first)[:8]
@@ -198,7 +279,7 @@ class FakePanel:
                 return None
             header, payload = plain[:8], plain[8:]
         else:
-            header = await self._read(reader, 8)
+            header = prefix + await self._read(reader, 8 - len(prefix))
             payload = b""
             if header[0] in (c.OP_WRITE, c.OP_PERIPHERAL_WRITE):
                 payload = await self._read(reader, header[6])
@@ -227,9 +308,12 @@ class FakePanel:
         length = header[5] << 8 | header[6]
         write = op in (c.OP_WRITE, c.OP_PERIPHERAL_WRITE)
         peripheral_op = op in (c.OP_PERIPHERAL_READ, c.OP_PERIPHERAL_WRITE)
+        no_programming = False
 
         if self.transport == TRANSPORT_SI:
-            if peripheral_op:
+            if op == c.OP_PERIPHERAL_WRITE and device == c.DEVICE_EEPROM_NO_PROG_SI:
+                space, peripheral, no_programming = SPACE_EEPROM, 0, True
+            elif peripheral_op:
                 space, peripheral = SPACE_PERIPHERAL, device + 1
             else:
                 space = {
@@ -244,6 +328,7 @@ class FakePanel:
                 space = SPACE_RAM
             elif device in (c.LOGICAL_EEPROM, c.LOGICAL_EEPROM_NO_PROG):
                 space = SPACE_EEPROM
+                no_programming = device == c.LOGICAL_EEPROM_NO_PROG
             elif device == c.LOGICAL_FLASH:
                 space = SPACE_FLASH
             else:
@@ -253,7 +338,15 @@ class FakePanel:
         if space in (SPACE_EEPROM, SPACE_FLASH):
             address = num_dev << 16 | address16
         return Request(
-            header, write, space, peripheral, num_dev, address, length, payload
+            header,
+            write,
+            space,
+            peripheral,
+            num_dev,
+            address,
+            length,
+            payload,
+            no_programming,
         )
 
     async def _send(self, writer: asyncio.StreamWriter, reply: bytes) -> None:
@@ -261,7 +354,7 @@ class FakePanel:
             self.corrupt_replies -= 1
             reply = reply[:-1] + bytes(((reply[-1] + 1) & 0xFF,))
         if self.transport == TRANSPORT_G:
-            reply = smartlan_g_encrypt(self._cipher, reply)
+            reply = smartlan_g_encrypt(self._reply_cipher, reply)
         if self.reply_delay:
             await asyncio.sleep(self.reply_delay)
         if self.fragment_replies:
@@ -275,16 +368,18 @@ class FakePanel:
 
     # --------------------------------------------------------------- protocol
 
-    def _dispatch(self, request: Request) -> bytes:
+    def _dispatch(self, request: Request) -> bytes | None:
         if request.write:
             return self._handle_write(request)
         data = self._handle_read(request)
+        if data is None:
+            return None
         if self.transport == TRANSPORT_G and not self.g_reply_checksum:
             # the board checks the panel's checksum and sends the data alone
             return data
         return data + bytes((checksum(data),))
 
-    def _handle_read(self, request: Request) -> bytes:
+    def _handle_read(self, request: Request) -> bytes | None:
         state = self.state
         if request.space == SPACE_RAM:
             address = request.address
@@ -319,6 +414,15 @@ class FakePanel:
             c.RAM_CMD_SCENARIO: self.state.execute_scenario,
             c.RAM_CMD_STOP: self.state.execute_stop,
         }
+        if request.space == SPACE_EEPROM:
+            # Thermostat settings take effect at once; a programming write
+            # (which would restart a real panel) is only counted
+            if request.no_programming:
+                self.no_programming_writes.append((request.address, request.payload))
+                self.state.eeprom_extra[request.address] = request.payload
+            else:
+                self.programming_writes.append((request.address, request.payload))
+            return bytes((checksum(request.payload),))
         if request.space == SPACE_RAM and request.address in handlers:
             if self.state.enter_programming_on_command:
                 self.state.in_programming = True

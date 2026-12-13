@@ -7,34 +7,34 @@ from typing import Any
 from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
+from .api import SmartLivingPanel
+from .attribute_values import zone_state_text
 from .const import (
     DOMAIN,
-    KEY_INIT_ZONE_CONFIG_ASSIGNED_AREAS,
-    KEY_INIT_ZONE_CONFIG_INDEX,
-    KEY_INIT_ZONES_CONFIG,
-    KEY_INIT_ZONES_CONFIG_DETAILED,
-    KEY_LIVE_ZONE_STATUSES_MAP,
-    KEY_LIVE_ZONES_STATUS,
     PROBLEM_ZONE_STATES_FOR_ARMING,
 )
+from .coordinator import InimDataUpdateCoordinator
 from .errors import (
     CommandFailedError,
     CommandRefusedError,
     InimCommandError,
+    NotInUserCodeError,
     PanelProgrammingError,
     ZonesNotReadyError,
+    check_operable,
     zone_text,
 )
-from .legacy import LegacyPanelClient, zone_exists
 from .notifications import ENGLISH, Texts, async_texts
 from .readiness import async_arm
 from .selection import (
-    area_names,
     scenario_armed_areas,
+)
+from .stored_config import (
+    area_names,
     scenario_label,
     scenario_names,
+    stored_zone,
     zone_label,
     zone_names,
 )
@@ -45,8 +45,8 @@ _LOGGER = logging.getLogger(__name__)
 async def async_activate_scenario(
     hass: HomeAssistant,
     entry: ConfigEntry,
-    coordinator: DataUpdateCoordinator | None,
-    api_client: LegacyPanelClient,
+    coordinator: InimDataUpdateCoordinator | None,
+    panel: SmartLivingPanel,
     initial_panel_config: dict[str, Any],
     entity_unique_id: str,
     entity_name: str,
@@ -57,21 +57,25 @@ async def async_activate_scenario(
     force: bool = False,
     action_key: str | None = None,
 ) -> None:
-    """Activate a scenario (0-based), checking first that zones are ready.
+    """Activate a scenario (0-based), checking first that the user code may
+    operate it and that zones are ready.
 
-    Zones not ready: refused or sent anyway, as the entry's option (or
-    force) says; see readiness. Raises an InimCommandError when the scenario
+    A scenario that changes none of the user code's areas is refused before
+    anything is sent. Zones not ready: refused or sent anyway, as the
+    entry's option (or force) says; see readiness. Raises an InimCommandError when the scenario
     was not activated; the failure also gets a notification and the
     scenario_activation_failed event.
     """
+    label = scenario_label(initial_panel_config or {}, scenario_index + 1)
     try:
+        check_operable(
+            panel, initial_panel_config or {}, label, scenario=scenario_index + 1
+        )
         await async_arm(
             hass,
             entry,
-            lambda check: api_client.panel.activate_scenario(
-                scenario_index, on_not_ready=check
-            ),
-            scenario_label(initial_panel_config or {}, scenario_index + 1),
+            lambda check: panel.activate_scenario(scenario_index, on_not_ready=check),
+            label,
             force=force,
         )
     except InimCommandError as err:
@@ -102,16 +106,10 @@ def _scenario_zone_areas(
     initial_panel_config: dict[str, Any], zone: int, scenario_areas: list[int]
 ) -> list[str]:
     """Names of a zone's (1-based) areas that the scenario arms, as programmed."""
-    zones_config = initial_panel_config.get(KEY_INIT_ZONES_CONFIG, {}).get(
-        KEY_INIT_ZONES_CONFIG_DETAILED, []
-    )
     names_of_areas = area_names(initial_panel_config)
-    zone_config = next(
-        (zc for zc in zones_config if zc.get(KEY_INIT_ZONE_CONFIG_INDEX) == zone - 1),
-        None,
-    )
+    stored = stored_zone(initial_panel_config, zone)
     names = []
-    for area_id in (zone_config or {}).get(KEY_INIT_ZONE_CONFIG_ASSIGNED_AREAS, []):
+    for area_id in stored.areas if stored is not None else ():
         if area_id in scenario_areas:
             name = f"Area {area_id}"
             if 0 < area_id <= len(names_of_areas):
@@ -158,7 +156,7 @@ def _blocked_texts(
 
 async def async_handle_scenario_activation_failure(
     hass: HomeAssistant,
-    coordinator: DataUpdateCoordinator | None,
+    coordinator: InimDataUpdateCoordinator | None,
     initial_panel_config: dict[str, Any],
     entity_unique_id: str,
     entity_name: str,
@@ -178,7 +176,8 @@ async def async_handle_scenario_activation_failure(
     action_name's text in the translations (e.g. arm_away).
     """
 
-    _LOGGER.error(
+    # errors.async_send_command has logged the failure as a warning
+    _LOGGER.debug(
         "%s: Failed to %s (scenario index %s): %s",
         entity_name,
         action_name,
@@ -220,7 +219,15 @@ async def async_handle_scenario_activation_failure(
     blocking_zones_event_data = []
     panel_result = error.reason if isinstance(error, CommandRefusedError) else None
 
-    if isinstance(error, PanelProgrammingError):
+    if isinstance(error, NotInUserCodeError):
+        event_reason = error.reason
+        refusal = error
+
+        def compose(texts: Texts) -> tuple[str, str]:
+            return failed_title(texts), texts.error(refusal)
+
+        notification_id_suffix = f"activation_failed_{scenario_idx_to_activate}"
+    elif isinstance(error, PanelProgrammingError):
         event_reason = "panel_programming"
 
         def compose(texts: Texts) -> tuple[str, str]:
@@ -309,12 +316,7 @@ async def async_handle_scenario_activation_failure(
             event_reason = "no_areas_identified"
         else:
             all_zone_names_list = zone_names(initial_panel_config)
-            all_zones_config_detailed_list = initial_panel_config.get(
-                KEY_INIT_ZONES_CONFIG, {}
-            ).get(KEY_INIT_ZONES_CONFIG_DETAILED, [])
-            live_zone_statuses_map = coordinator.data.get(
-                KEY_LIVE_ZONES_STATUS, {}
-            ).get(KEY_LIVE_ZONE_STATUSES_MAP, {})
+            zone_states = coordinator.data.status.zone_states
 
             problematic_zones: list[tuple[str, list[str]]] = []
             for zone_idx_0_based, zone_name_from_list in enumerate(all_zone_names_list):
@@ -322,23 +324,16 @@ async def async_handle_scenario_activation_failure(
                 # Use the name from the list, or create a default if it's empty/None
                 zone_name = zone_name_from_list or f"Zone {zone_id_1_based}"
 
-                zone_live_status = live_zone_statuses_map.get(str(zone_id_1_based))
-                if zone_live_status is None:
-                    zone_live_status = live_zone_statuses_map.get(zone_id_1_based)
+                zone_live_status = (
+                    zone_state_text(zone_states[zone_idx_0_based])
+                    if zone_idx_0_based < len(zone_states)
+                    else None
+                )
 
                 if zone_live_status in PROBLEM_ZONE_STATES_FOR_ARMING:
-                    zone_config = next(
-                        (
-                            zc
-                            for zc in all_zones_config_detailed_list
-                            if zc.get(KEY_INIT_ZONE_CONFIG_INDEX) == zone_idx_0_based
-                        ),
-                        None,
-                    )
-                    if zone_config and zone_exists(zone_config):
-                        assigned_areas = zone_config.get(
-                            KEY_INIT_ZONE_CONFIG_ASSIGNED_AREAS, []
-                        )
+                    zone_config = stored_zone(initial_panel_config, zone_id_1_based)
+                    if zone_config is not None and zone_config.exists:
+                        assigned_areas = zone_config.areas
                         is_relevant = any(
                             area_id in areas_controlled_by_scenario
                             for area_id in assigned_areas

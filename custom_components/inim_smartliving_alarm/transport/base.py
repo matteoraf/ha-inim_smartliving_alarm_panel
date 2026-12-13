@@ -7,6 +7,19 @@ it may also accept a connection and close it at once. So the transport
 keeps one connection, replaces it before it can go idle, pauses briefly
 before reconnecting (also when another transport for the same board closed), and repeats a read once if its connection was lost.
 
+The board may also read a request and never answer it, while a new
+connection is answered at once. A read waits a shorter time for its reply
+than a write, and a read left without a reply is repeated once, on a new
+connection. A write is never repeated: a command whose acknowledgement was
+lost may have been carried out.
+
+While another client holds the SmartLAN/SI board's only connection, the
+board ignores a new one: the attempt times out. When the board is shared
+with other clients, a brief connect (one attempt, a short timeout) lets a
+read fail in seconds instead of waiting through every attempt, and the
+connection is closed once no request has come for a moment, whoever made
+the last one.
+
 At debug level every frame is logged, with the PIN of commands masked;
 replies that may hold PINs are not logged.
 """
@@ -41,11 +54,24 @@ _LOGGER = logging.getLogger(__name__)
 
 CONNECT_TIMEOUT = 5.0
 CONNECT_ATTEMPTS = 3
-REPLY_TIMEOUT = 5.0
+REPLY_TIMEOUT = 5.0  # for the acknowledgement of a write
+# For the reply of a read: replies come in milliseconds, and in about 2 s at
+# the slowest (right after a new connection); one that has not come by then
+# does not come, and the read is repeated on a new connection
+READ_REPLY_TIMEOUT = 3.0
 RECONNECT_PAUSE = 0.15  # after a close, before the next connection attempt
 IDLE_RECONNECT = (
     5.0  # replace a connection idle for longer (the board drops it at ~6.7 s)
 )
+BRIEF_CONNECT_TIMEOUT = 2.0  # one attempt, when the board may be in use
+# When shared, the connection closes this long after the last request: the
+# requests that follow each other (the groups of one read, a command and
+# the read after it) still share one connection
+SHARED_IDLE_CLOSE = 0.5  # seconds
+# A board request answered only as the first message of a connection: the
+# reply comes in milliseconds, and a little more may follow it
+FIRST_MESSAGE_REPLY_TIMEOUT = 2.0
+FIRST_MESSAGE_MORE_WAIT = 0.3
 
 # When a connection to each address last closed, for every transport: a new
 # transport for the same board (after a reload, or a second client) must
@@ -119,7 +145,20 @@ class PriorityLock:
 
 
 TRACE_LENGTH = 30  # exchanges kept for a system report
-ERRORS_KEPT = 5
+FAILURES_KEPT = 10  # failed exchanges kept for a system report
+# Replies counted by how long they took: (upper bound in seconds, band); the
+# last band has no bound. A read waits READ_REPLY_TIMEOUT for its reply, a
+# write's acknowledgement up to REPLY_TIMEOUT.
+REPLY_TIME_BANDS: tuple[tuple[float, str], ...] = (
+    (0.05, "under_50_ms"),
+    (0.1, "under_100_ms"),
+    (0.2, "under_200_ms"),
+    (0.5, "under_500_ms"),
+    (1.0, "under_1_s"),
+    (2.0, "under_2_s"),
+    (3.0, "under_3_s"),
+)
+REPLY_TIME_LAST_BAND = "3_s_or_more"
 
 
 class TransportStats:
@@ -128,18 +167,45 @@ class TransportStats:
     Kept in memory for a system report, so it never holds a secret: the
     PIN of a command is masked when the request is recorded, a write's
     acknowledgement is kept only as right or wrong, and the reply of a
-    sensitive read only as its length.
+    sensitive read only as its length. A failed exchange is kept with its
+    request and error kind, never with reply bytes.
     """
 
     def __init__(self) -> None:
         """Start from zero."""
         self.started = time.time()
         self.counters: Counter[str] = Counter()
+        # Shown at zero too: a report then tells that no read was repeated,
+        # and that no repeat failed
+        self.counters["reads_repeated_after_timeout"] = 0
+        self.counters["repeated_reads_failed"] = 0
         self.command_results: Counter[str] = Counter()
         self._round_trips: deque[float] = deque(maxlen=200)  # seconds
         self._connect_times: deque[float] = deque(maxlen=50)
-        self.errors: deque[dict[str, Any]] = deque(maxlen=ERRORS_KEPT)
+        # Every reply since the start, by band (all bands shown, at zero too)
+        self.reply_times: dict[str, int] = dict.fromkeys(
+            [band for _, band in REPLY_TIME_BANDS] + [REPLY_TIME_LAST_BAND], 0
+        )
+        self.failures: deque[dict[str, Any]] = deque(maxlen=FAILURES_KEPT)
         self.trace: deque[dict[str, Any]] = deque(maxlen=TRACE_LENGTH)
+        # Since when requests fail (None: the last one went through), and the
+        # longest such time that has ended
+        self._failing_since: float | None = None
+        self.longest_outage: float | None = None  # seconds
+
+    def failing(self) -> None:
+        """A request or a connection failed."""
+        if self._failing_since is None:
+            self._failing_since = time.monotonic()
+
+    def answered(self) -> None:
+        """A request went through: an outage, if any, has ended."""
+        if self._failing_since is None:
+            return
+        outage = time.monotonic() - self._failing_since
+        self._failing_since = None
+        if self.longest_outage is None or outage > self.longest_outage:
+            self.longest_outage = outage
 
     def exchange(
         self,
@@ -161,24 +227,56 @@ class TransportStats:
         if reply is not None:
             self.counters["bytes_received"] += len(reply)
             self._round_trips.append(seconds)
+            self._reply_time(seconds)
             entry["reply"] = (
                 reply.hex(" ") if keep_reply else f"{len(reply)} bytes, not kept"
             )
         if error is not None:
             self.counters[error] += 1
             entry["error"] = error
-            self.error(error)
+            self.failure(error, entry)
+            if error != "cancelled":  # stopped from this side: not an outage
+                self.failing()
+        else:
+            self.answered()
         self.trace.append(entry)
         return entry
+
+    def _reply_time(self, seconds: float) -> None:
+        """Count a reply in its band."""
+        band = next(
+            (band for bound, band in REPLY_TIME_BANDS if seconds < bound),
+            REPLY_TIME_LAST_BAND,
+        )
+        self.reply_times[band] += 1
 
     def connected(self, seconds: float) -> None:
         """Record a connection opened."""
         self.counters["connects"] += 1
         self._connect_times.append(seconds)
 
-    def error(self, kind: str) -> None:
-        """Record an error (kind only: no address, no data)."""
-        self.errors.append({"time": round(time.time(), 3), "kind": kind})
+    def failure(
+        self,
+        kind: str,
+        entry: dict[str, Any] | None = None,
+        *,
+        seconds: float | None = None,
+    ) -> None:
+        """Record a failure: its kind, and the request and time of the
+        exchange's trace entry if given (no address, no reply bytes)."""
+        if entry is not None:
+            failure = {
+                "time": entry["time"],
+                "request": entry["request"],
+                "ms": entry["ms"],
+            }
+        else:  # no request was sent (a connection attempt)
+            failure = {
+                "time": round(time.time(), 3),
+                "request": None,
+                "ms": None if seconds is None else round(seconds * 1000, 1),
+            }
+        self.failures.append(failure | {"error": kind})
 
     def as_dict(self) -> dict[str, Any]:
         """The statistics for a report."""
@@ -199,7 +297,11 @@ class TransportStats:
             "command_results": dict(sorted(self.command_results.items())),
             "round_trip": timing(self._round_trips),
             "connect": timing(self._connect_times),
-            "last_errors": list(self.errors),
+            "longest_outage_s": None
+            if self.longest_outage is None
+            else round(self.longest_outage, 1),
+            "reply_times": dict(self.reply_times),
+            "last_failures": list(self.failures),
         }
 
 
@@ -216,32 +318,53 @@ class Session:
         """Send a read request and return the checked data.
 
         A read is repeated once on a new connection if the connection was
-        lost; it is not repeated after a timeout. The reply of a sensitive
-        read (such as the PIN table) is never logged.
+        lost or no reply came within the read reply timeout. The reply of a
+        sensitive read (such as the PIN table) is never logged.
         """
-        with_checksum = self._transport.reply_checksum
-        for attempt in (1, 2):
-            try:
-                reply = await self._transport.exchange(
-                    frame,
-                    length + 1 if with_checksum else length,
-                    log_reply=not sensitive,
-                )
-            except ConnectionLost:
-                if attempt == 2:
+        transport = self._transport
+        with_checksum = transport.reply_checksum
+        repeated = False
+        try:
+            for _attempt in (1, 2):
+                try:
+                    reply = await transport.exchange(
+                        frame,
+                        length + 1 if with_checksum else length,
+                        log_reply=not sensitive,
+                        reply_timeout=transport.read_reply_timeout,
+                    )
+                except ConnectionLost:
+                    if repeated:
+                        raise
+                    repeated = True
+                    transport.stats.counters["repeated_reads"] += 1
+                    _LOGGER.debug("Connection lost during a read; repeating it")
+                    continue
+                except ReplyTimeout:
+                    if repeated:
+                        raise
+                    repeated = True
+                    # exchange() closed the connection: a late reply to this
+                    # request can never be read as the reply to the repeat
+                    transport.stats.counters["reads_repeated_after_timeout"] += 1
+                    _LOGGER.debug(
+                        "No reply within %g s; repeating the read on a new connection",
+                        transport.read_reply_timeout,
+                    )
+                    continue
+                try:
+                    if with_checksum:
+                        return parse_read_reply(reply, length)
+                    return parse_plain_read_reply(reply, length)
+                except ProtocolError:
+                    transport.stats.counters["checksum_errors"] += 1
+                    transport.stats.failure("checksum_error", transport.stats.trace[-1])
+                    await transport.disconnect()  # do not reuse an out-of-step link
                     raise
-                self._transport.stats.counters["repeated_reads"] += 1
-                _LOGGER.debug("Connection lost during a read; repeating it")
-                continue
-            try:
-                if with_checksum:
-                    return parse_read_reply(reply, length)
-                return parse_plain_read_reply(reply, length)
-            except ProtocolError:
-                self._transport.stats.counters["checksum_errors"] += 1
-                self._transport.stats.error("checksum_error")
-                await self._transport.disconnect()  # do not reuse an out-of-step link
-                raise
+        except (TransportError, ProtocolError):
+            if repeated:
+                transport.stats.counters["repeated_reads_failed"] += 1
+            raise
         raise AssertionError("unreachable")
 
     async def read_ram(
@@ -270,7 +393,7 @@ class Session:
         except ProtocolError:
             entry["reply"] = "wrong acknowledgement"
             self._transport.stats.counters["wrong_acks"] += 1
-            self._transport.stats.error("wrong_ack")
+            self._transport.stats.failure("wrong_ack", entry)
             if pin:
                 _LOGGER.debug("<- wrong acknowledgement")
             await self._transport.disconnect()
@@ -310,6 +433,9 @@ class PanelTransport:
     """
 
     dialect: ClassVar[Dialect]
+    # Added to "the board can't be reached" when a connection fails: for a
+    # board that accepts one client at a time
+    busy_hint: ClassVar[str] = ""
     # Whether a read reply ends with the panel's checksum (SmartLAN/SI) or
     # carries the data alone (SmartLAN/G, which checks it on the board)
     reply_checksum: ClassVar[bool] = True
@@ -322,17 +448,27 @@ class PanelTransport:
         connect_timeout: float = CONNECT_TIMEOUT,
         connect_attempts: int = CONNECT_ATTEMPTS,
         reply_timeout: float = REPLY_TIMEOUT,
+        read_reply_timeout: float = READ_REPLY_TIMEOUT,
         reconnect_pause: float = RECONNECT_PAUSE,
         idle_reconnect: float = IDLE_RECONNECT,
     ) -> None:
-        """Set up the transport; nothing connects until the first request."""
+        """Set up the transport; nothing connects until the first request.
+
+        reply_timeout is the wait for a write's acknowledgement,
+        read_reply_timeout the wait for a read's reply.
+        """
         self.host = host
         self.port = port
         self.connect_timeout = connect_timeout
         self.connect_attempts = connect_attempts
         self.reply_timeout = reply_timeout
+        self.read_reply_timeout = read_reply_timeout
         self.reconnect_pause = reconnect_pause
         self.idle_reconnect = idle_reconnect
+        # Shared with other clients: one connection attempt with a short
+        # timeout, and the connection closed when idle (see the module)
+        self.shared = False
+        self._idle_close: asyncio.TimerHandle | None = None
         self.connections_opened = 0
         self.stats = TransportStats()
         self._reader: asyncio.StreamReader | None = None
@@ -351,10 +487,27 @@ class PanelTransport:
     ) -> AsyncIterator[Session]:
         """Hold the connection for several requests."""
         await self._lock.acquire(priority)
+        self._cancel_idle_close()
         try:
             yield Session(self)
         finally:
             self._lock.release()
+            if self.shared and self.connected and not self._lock.locked:
+                self._idle_close = asyncio.get_running_loop().call_later(
+                    SHARED_IDLE_CLOSE, self._close_idle
+                )
+
+    def _close_idle(self) -> None:
+        """Close the shared connection if no request has come since."""
+        self._idle_close = None
+        # Still shared, and no session running or waiting
+        if self.shared and not self._lock.locked:
+            self._drop()
+
+    def _cancel_idle_close(self) -> None:
+        if self._idle_close is not None:
+            self._idle_close.cancel()
+            self._idle_close = None
 
     async def read(
         self, frame: bytes, length: int, priority: Priority = Priority.POLL
@@ -373,13 +526,31 @@ class PanelTransport:
         async with self.session(Priority.COMMAND):
             await self.disconnect()
 
+    @contextlib.asynccontextmanager
+    async def released(self) -> AsyncIterator[None]:
+        """Hold this transport's requests and free its connection meanwhile.
+
+        For another client that must reach the same board, which may accept
+        only one connection; this transport reconnects on its next request.
+        """
+        async with self.session(Priority.COMMAND):
+            await self.disconnect()
+            yield
+
     # ------------------------------------------------- with the lock held
 
     async def exchange(
-        self, data: bytes, reply_length: int, *, log_reply: bool = True
+        self,
+        data: bytes,
+        reply_length: int,
+        *,
+        log_reply: bool = True,
+        reply_timeout: float | None = None,
     ) -> bytes:
         """Send bytes and read a reply of known length (lock must be held).
 
+        The reply is awaited for reply_timeout seconds (default: the
+        transport's reply_timeout).
         At debug level the request is logged with the PIN masked, and the
         reply unless log_reply is False.
         """
@@ -393,7 +564,8 @@ class PanelTransport:
             self._writer.write(self._encode(data))
             await self._writer.drain()
             reply = await asyncio.wait_for(
-                self._read_reply(self._reader, reply_length), self.reply_timeout
+                self._read_reply(self._reader, reply_length),
+                self.reply_timeout if reply_timeout is None else reply_timeout,
             )
         except TimeoutError as err:
             self._record(data, sent, "timeout")
@@ -466,22 +638,99 @@ class PanelTransport:
         if self._writer is None:
             await self._connect()
 
+    async def first_message(
+        self, request: bytes, length: int, *, more: int = 0
+    ) -> bytes:
+        """Send a request as the first message of a new connection.
+
+        For a request the board answers only at the start of a connection.
+        The current connection is closed first; the new one is opened with
+        one attempt (BRIEF_CONNECT_TIMEOUT), as a board in use ignores it,
+        and closed once the reply is read. The reply is length bytes, then
+        up to more bytes if they follow at once.
+
+        Neither the request nor the reply is logged or kept in the trace:
+        the reply may hold credentials. Only its length is logged.
+        """
+        async with self.session(Priority.COMMAND):
+            await self.disconnect()
+            await self._pause_after_close()
+            try:
+                reader, writer = await asyncio.wait_for(
+                    asyncio.open_connection(self.host, self.port),
+                    BRIEF_CONNECT_TIMEOUT,
+                )
+            except OSError as err:  # refused, unreachable or timed out
+                _last_close[(self.host, self.port)] = time.monotonic()
+                raise ConnectError(
+                    f"cannot connect to {self.host}:{self.port} (the board can't "
+                    f"be reached{self.busy_hint}): {err!r}"
+                ) from err
+            try:
+                _LOGGER.debug("-> board request (first message of a connection)")
+                writer.write(self._encode(request))
+                await writer.drain()
+                reply = await asyncio.wait_for(
+                    reader.readexactly(length), FIRST_MESSAGE_REPLY_TIMEOUT
+                )
+                while more > 0:
+                    try:
+                        part = await asyncio.wait_for(
+                            reader.read(more), FIRST_MESSAGE_MORE_WAIT
+                        )
+                    except TimeoutError:
+                        break
+                    if not part:
+                        break
+                    reply += part
+                    more -= len(part)
+            except TimeoutError as err:
+                raise ReplyTimeout(f"no reply from {self.host}:{self.port}") from err
+            except asyncio.IncompleteReadError:
+                # Not chained: the error holds the part of the reply received
+                raise ConnectionLost(
+                    f"connection to {self.host}:{self.port} lost"
+                ) from None
+            except OSError as err:
+                raise ConnectionLost(
+                    f"connection to {self.host}:{self.port} lost"
+                ) from err
+            finally:
+                writer.close()
+                with contextlib.suppress(OSError, TimeoutError):
+                    await asyncio.wait_for(writer.wait_closed(), 2)
+                _last_close[(self.host, self.port)] = time.monotonic()
+            _LOGGER.debug("<- %d bytes, not logged", len(reply))
+            return reply
+
+    async def _pause_after_close(self) -> None:
+        """Wait until the reconnect pause after the last close has passed."""
+        closed = _last_close.get((self.host, self.port), float("-inf"))
+        wait = closed + self.reconnect_pause - time.monotonic()
+        if wait > 0:
+            await asyncio.sleep(wait)
+
     async def _connect(self) -> None:
         error: Exception | None = None
-        for attempt in range(1, self.connect_attempts + 1):
-            closed = _last_close.get((self.host, self.port), float("-inf"))
-            wait = closed + self.reconnect_pause - time.monotonic()
-            if wait > 0:
-                await asyncio.sleep(wait)
+        attempts, timeout = (
+            (1, min(self.connect_timeout, BRIEF_CONNECT_TIMEOUT))
+            if self.shared
+            else (self.connect_attempts, self.connect_timeout)
+        )
+        for attempt in range(1, attempts + 1):
+            await self._pause_after_close()
             started = time.monotonic()
             try:
                 self._reader, self._writer = await asyncio.wait_for(
-                    asyncio.open_connection(self.host, self.port), self.connect_timeout
+                    asyncio.open_connection(self.host, self.port), timeout
                 )
             except OSError as err:  # refused, unreachable or timed out
                 error = err
                 self.stats.counters["connect_failures"] += 1
-                self.stats.error("connect_failure")
+                self.stats.failure(
+                    "connect_failure", seconds=time.monotonic() - started
+                )
+                self.stats.failing()
                 _last_close[(self.host, self.port)] = time.monotonic()
                 _LOGGER.debug(
                     "Connection attempt %s to %s:%s failed: %r",
@@ -496,7 +745,10 @@ class PanelTransport:
             self.stats.connected(self._last_activity - started)
             _LOGGER.debug("Connected to %s:%s", self.host, self.port)
             return
-        raise ConnectError(f"cannot connect to {self.host}:{self.port}: {error!r}")
+        raise ConnectError(
+            f"cannot connect to {self.host}:{self.port} (the board can't be "
+            f"reached{self.busy_hint}): {error!r}"
+        )
 
     # ---------------------------------------------- framing (per board type)
 

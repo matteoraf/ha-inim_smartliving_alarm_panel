@@ -20,9 +20,14 @@ from custom_components.inim_smartliving_alarm import async_migrate_entry, discov
 from custom_components.inim_smartliving_alarm.api import SmartLivingPanel
 from custom_components.inim_smartliving_alarm.config_flow import (
     InimAlarmConfigFlow,
+    _error_key,
 )
 from custom_components.inim_smartliving_alarm.const import DOMAIN
 from custom_components.inim_smartliving_alarm.discovery import DiscoveryError
+from custom_components.inim_smartliving_alarm.panel_config import (
+    PanelConfigError,
+    SetupError,
+)
 from custom_components.inim_smartliving_alarm.protocol.errors import (
     DecryptionError,
     ProtocolError,
@@ -39,7 +44,6 @@ pytestmark = pytest.mark.usefixtures("socket_enabled")
 USERNAME = "installer"
 PASSWORD = "s3cret"
 OPTIONS = {
-    "polling_interval": 30,
     "event_log_size": 5,
     "scenario_arm_away": "0",
     "scenario_arm_home": "none",
@@ -104,7 +108,7 @@ async def open_options(
     """Open the options and pick one of the menu's steps."""
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["type"] is FlowResultType.MENU
-    assert result["menu_options"] == ["items", "area_switches", "general"]
+    assert result["menu_options"] == ["items", "area_switches", "general", "polling"]
     return await hass.config_entries.options.async_configure(
         result["flow_id"], {"next_step_id": step}
     )
@@ -121,7 +125,7 @@ async def unload_all(hass: HomeAssistant) -> None:
 
 
 async def test_setup_smartlan_si(hass: HomeAssistant, panel: FakePanel) -> None:
-    """SmartLAN/SI: menu, connection, items, options; the entry is version 1.5."""
+    """SmartLAN/SI: menu, connection, items, options; the entry is version 2.2."""
     flow_id = await board_form(hass, "smartlan_si")
     result = await submit(hass, flow_id, si_input(panel))
     await pick_items(hass, flow_id, result)
@@ -129,7 +133,7 @@ async def test_setup_smartlan_si(hass: HomeAssistant, panel: FakePanel) -> None:
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     entry: ConfigEntry = result["result"]
-    assert (entry.version, entry.minor_version) == (1, 5)
+    assert (entry.version, entry.minor_version) == (2, 2)
     assert entry.data["board"] == "smartlan_si"
     assert "username" not in entry.data
     assert entry.state is ConfigEntryState.LOADED
@@ -260,6 +264,31 @@ async def test_undecryptable_reply_means_wrong_credentials(
     assert result["errors"] == {"base": "invalid_auth"}
 
 
+async def test_smartlan_g_credentials_refused_while_reading(
+    hass: HomeAssistant, g_panel: FakePanel
+) -> None:
+    """A reply that stops decrypting after the panel answered (the board's
+    password changed meanwhile) points at the user name and password."""
+    flow_id = await board_form(hass, "smartlan_g")
+    with patch.object(
+        SmartLivingPanel,
+        "read_configuration",
+        side_effect=DecryptionError("reply cannot be decrypted"),
+    ):
+        result = await submit(
+            hass,
+            flow_id,
+            {
+                "host": g_panel.host,
+                "port": g_panel.port,
+                "username": USERNAME,
+                "password": PASSWORD,
+                "pin": "1234",
+            },
+        )
+    assert result["errors"] == {"base": "auth_failed"}
+
+
 async def test_unexpected_smartlan_g_reply(
     hass: HomeAssistant, g_panel: FakePanel, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -338,7 +367,7 @@ async def test_reconfigure_smartlan_g(hass: HomeAssistant, g_panel: FakePanel) -
 
 
 async def test_migration_adds_the_board(hass: HomeAssistant) -> None:
-    """Entries from before 1.2 are SmartLAN/SI entries (and then go to 1.5)."""
+    """Entries from before 1.2 are SmartLAN/SI entries (and then go to 2.2)."""
     entry = MockConfigEntry(
         domain=DOMAIN,
         version=1,
@@ -348,7 +377,7 @@ async def test_migration_adds_the_board(hass: HomeAssistant) -> None:
     entry.add_to_hass(hass)
 
     assert await async_migrate_entry(hass, entry)
-    assert entry.minor_version == 5
+    assert (entry.version, entry.minor_version) == (2, 2)
     assert entry.data == {
         "host": "192.0.2.10",
         "port": 5004,
@@ -371,7 +400,7 @@ async def test_migrated_entry_without_configuration_sets_up(
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.LOADED
-    assert entry.minor_version == 5
+    assert (entry.version, entry.minor_version) == (2, 2)
     errors = [
         record.getMessage()
         for record in caplog.records
@@ -383,10 +412,10 @@ async def test_migrated_entry_without_configuration_sets_up(
 
 async def test_newer_major_version_is_not_loaded(hass: HomeAssistant) -> None:
     """An entry from a later major version is refused, not changed."""
-    entry = MockConfigEntry(domain=DOMAIN, version=2, minor_version=1, data={})
+    entry = MockConfigEntry(domain=DOMAIN, version=3, minor_version=1, data={})
     entry.add_to_hass(hass)
     assert not await async_migrate_entry(hass, entry)
-    assert entry.version == 2
+    assert entry.version == 3
 
 
 # ------------------------------------------------------------ network search
@@ -587,3 +616,19 @@ async def test_options_offer_none_for_an_unknown_scenario(
     await hass.async_block_till_done()
     result = await open_options(hass, entry)
     assert form_defaults(result)["scenario_arm_night"] == "none"
+
+
+@pytest.mark.parametrize(
+    ("error", "key"),
+    [
+        (SetupError("invalid_pin"), "invalid_pin"),
+        (SetupError("unsupported_firmware"), "unsupported_firmware"),
+        (PanelConfigError("panel_programming"), "panel_programming"),
+        (SetupError("not_a_form_error"), "validation_error_detail"),
+        # A plain ValueError is never read as a key, whatever its message
+        (ValueError("invalid_pin"), "validation_error_detail"),
+    ],
+)
+def test_setup_error_keys(error: ValueError, key: str) -> None:
+    """The form shows a setup error's own key; anything else is general."""
+    assert _error_key(error) == key

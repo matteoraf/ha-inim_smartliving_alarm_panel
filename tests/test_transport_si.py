@@ -11,6 +11,7 @@ from custom_components.inim_smartliving_alarm.protocol import registers as reg
 from custom_components.inim_smartliving_alarm.protocol.commands import (
     ArmMode,
     arm_areas,
+    encode_pin,
 )
 from custom_components.inim_smartliving_alarm.protocol.config import find_code_index
 from custom_components.inim_smartliving_alarm.protocol.errors import (
@@ -19,6 +20,7 @@ from custom_components.inim_smartliving_alarm.protocol.errors import (
 )
 from custom_components.inim_smartliving_alarm.protocol.frames import (
     checksum,
+    describe,
     read_ram,
 )
 from custom_components.inim_smartliving_alarm.protocol.model import (
@@ -27,12 +29,16 @@ from custom_components.inim_smartliving_alarm.protocol.model import (
 from custom_components.inim_smartliving_alarm.protocol.status import (
     decode_area_status,
 )
+from custom_components.inim_smartliving_alarm.transport import base as transport_base
 from custom_components.inim_smartliving_alarm.transport.base import (
+    READ_REPLY_TIMEOUT,
+    REPLY_TIMEOUT,
     ConnectError,
     ConnectionLost,
     Priority,
     PriorityLock,
     ReplyTimeout,
+    TransportStats,
 )
 from custom_components.inim_smartliving_alarm.transport.smartlan_si import (
     SmartLanSiTransport,
@@ -279,12 +285,15 @@ async def test_wrong_ack_closes_the_connection(scripted: ScriptedServer) -> None
 async def test_reply_timeout(
     transport: SmartLanSiTransport, fake_panel: FakePanel
 ) -> None:
-    """A late reply times out, the connection is dropped and the next works."""
-    transport.reply_timeout = 0.1
+    """A reply late on the first try and on the repeat times out, the
+    connection is dropped and the next read works."""
+    transport.read_reply_timeout = 0.1
+    fake_panel.single_client = False  # the late replies are still on their way
     fake_panel.reply_delay = 0.3
     with pytest.raises(ReplyTimeout):
         await transport.read(MODEL, 12)
     assert not transport.connected
+    assert transport.connections_opened == 2
     fake_panel.reply_delay = 0
     await wait_until(lambda: not fake_panel.has_client)  # done with the old one
     assert await transport.read(MODEL, 12) == b"6.07 01050  "
@@ -370,23 +379,141 @@ async def test_trace_never_holds_the_pin(transport: SmartLanSiTransport) -> None
 async def test_statistics(
     transport: SmartLanSiTransport, fake_panel: FakePanel
 ) -> None:
-    """Counters, timings, command results and the last errors."""
+    """Counters, timings, command results and the last failures."""
     await transport.read(MODEL, 12)
     await transport.command(arm_areas("1234", {3: ArmMode.AWAY}, SL1050))
-    transport.reply_timeout = 0.1
-    fake_panel.reply_delay = 0.3
+    transport.read_reply_timeout = 0.1
+    fake_panel.drop_replies = 2  # the read and its repeat
     with pytest.raises(ReplyTimeout):
         await transport.read(MODEL, 12)
     stats = transport.stats.as_dict()
     counters = stats["counters"]
-    assert counters["requests"] == 4
-    assert counters["connects"] == 1
-    assert counters["timeout"] == 1
+    assert counters["requests"] == 5
+    assert counters["connects"] == 2
+    assert counters["timeout"] == 2
+    assert counters["reads_repeated_after_timeout"] == 1
+    assert counters["repeated_reads_failed"] == 1
     assert stats["command_results"] == {"ok": 1}
     assert stats["round_trip"]["count"] == 3
-    assert stats["connect"]["count"] == 1
-    assert [e["kind"] for e in stats["last_errors"]] == ["timeout"]
+    assert stats["connect"]["count"] == 2
+    assert sum(stats["reply_times"].values()) == 3
+    assert "last_errors" not in stats
+    failures = stats["last_failures"]
+    assert [f["error"] for f in failures] == ["timeout", "timeout"]
+    assert all(f["request"] == describe(MODEL) for f in failures)
+    assert all(f["ms"] >= 100 for f in failures)
+    assert all(set(f) == {"time", "request", "ms", "error"} for f in failures)
     assert transport.stats.trace[-1]["error"] == "timeout"
+
+
+def test_reply_time_bands() -> None:
+    """Replies are counted by how long they took; every band is shown,
+    in order, from under 50 ms to 3 s or more."""
+    stats = TransportStats()
+    assert list(stats.as_dict()["reply_times"]) == [
+        "under_50_ms",
+        "under_100_ms",
+        "under_200_ms",
+        "under_500_ms",
+        "under_1_s",
+        "under_2_s",
+        "under_3_s",
+        "3_s_or_more",
+    ]
+    assert set(stats.as_dict()["reply_times"].values()) == {0}
+    for seconds in (0.01, 0.049, 0.05, 0.15, 0.3, 0.7, 1.4, 2.5, 3.0, 4.9):
+        stats.exchange(MODEL, b"\x00" * 13, seconds, keep_reply=True)
+    # A request without a reply counts in no band
+    stats.exchange(MODEL, None, 3.0, keep_reply=False, error="timeout")
+    assert stats.as_dict()["reply_times"] == {
+        "under_50_ms": 2,
+        "under_100_ms": 1,
+        "under_200_ms": 1,
+        "under_500_ms": 1,
+        "under_1_s": 1,
+        "under_2_s": 1,
+        "under_3_s": 1,
+        "3_s_or_more": 2,
+    }
+
+
+def test_last_failures_keep_ten() -> None:
+    """Only the last 10 failed requests are kept, oldest first."""
+    stats = TransportStats()
+    for number in range(12):
+        stats.exchange(MODEL, None, number / 1000, keep_reply=False, error="timeout")
+    failures = stats.as_dict()["last_failures"]
+    assert len(failures) == 10
+    assert [f["ms"] for f in failures] == [float(n) for n in range(2, 12)]
+
+
+async def test_failed_command_kept_with_the_pin_masked(
+    scripted: ScriptedServer,
+) -> None:
+    """A command with a wrong acknowledgement is kept as a failure with its
+    PIN masked and no reply bytes."""
+    scripted.scripts = ["bad_ack"]
+    link = SmartLanSiTransport("127.0.0.1", scripted.port, reconnect_pause=0.01)
+    with pytest.raises(ProtocolError):
+        await link.command(arm_areas("1234", {3: ArmMode.AWAY}, SL1050))
+    failures = link.stats.as_dict()["last_failures"]
+    assert [f["error"] for f in failures] == ["wrong_ack"]
+    assert "** ** ** ** ** **" in failures[0]["request"]
+    assert "reply" not in failures[0]
+    text = repr(failures)
+    assert encode_pin("1234").hex(" ") not in text
+    assert encode_pin("1234").hex() not in text
+
+
+async def test_bad_checksum_kept_without_the_reply(
+    transport: SmartLanSiTransport, fake_panel: FakePanel
+) -> None:
+    """A reply with a wrong checksum is kept as a failure, without its
+    bytes."""
+    fake_panel.corrupt_replies = 1
+    with pytest.raises(ChecksumError):
+        await transport.read(MODEL, 12)
+    failures = transport.stats.as_dict()["last_failures"]
+    assert [(f["request"], f["error"]) for f in failures] == [
+        (describe(MODEL), "checksum_error")
+    ]
+    assert "reply" not in failures[0]
+    # Not a repeat: nothing counted as a repeated read that failed
+    assert transport.stats.counters["repeated_reads_failed"] == 0
+
+
+async def test_failed_repeat_after_a_lost_connection(
+    scripted: ScriptedServer,
+) -> None:
+    """A read whose connection is lost twice counts as a repeat that
+    failed; one that went through on its repeat does not."""
+    scripted.scripts = ["drop", "ok"]
+    link = SmartLanSiTransport("127.0.0.1", scripted.port, reconnect_pause=0.01)
+    await link.read(MODEL, 12)
+    assert link.stats.counters["repeated_reads"] == 1
+    assert link.stats.counters["repeated_reads_failed"] == 0
+    await link.close()
+    scripted.scripts = ["drop"]
+    scripted.connections = 0
+    with pytest.raises(ConnectionLost):
+        await link.read(MODEL, 12)
+    assert link.stats.counters["repeated_reads"] == 2
+    assert link.stats.counters["repeated_reads_failed"] == 1
+    failures = link.stats.as_dict()["last_failures"]
+    assert [f["error"] for f in failures] == ["connection_lost"] * 3
+
+
+async def test_connect_failures_kept(refused_port: int) -> None:
+    """A failed connection attempt is kept as a failure with no request."""
+    link = SmartLanSiTransport(
+        "127.0.0.1", refused_port, connect_attempts=2, reconnect_pause=0.01
+    )
+    with pytest.raises(ConnectError):
+        await link.read(MODEL, 12)
+    failures = link.stats.as_dict()["last_failures"]
+    assert [f["error"] for f in failures] == ["connect_failure"] * 2
+    assert all(f["request"] is None and f["ms"] is not None for f in failures)
+    assert "127.0.0.1" not in repr(link.stats.as_dict())
 
 
 async def test_the_trace_keeps_the_last_exchanges(
@@ -409,8 +536,9 @@ async def test_cancelled_read_closes_the_connection(
     # The late reply is still on its way on the first connection
     fake_panel.single_client = False
     fake_panel.reply_delay = 0.2
+    start = len(fake_panel.requests)
     task = asyncio.create_task(transport.read(MODEL, 12))
-    await asyncio.sleep(0.05)
+    await wait_until(lambda: len(fake_panel.requests) > start)  # the reply is late
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
         await task
@@ -420,7 +548,193 @@ async def test_cancelled_read_closes_the_connection(
     assert await transport.read(other, 12) == expected
     assert transport.connections_opened == 2
     assert transport.stats.counters["cancelled"] == 1
+    assert transport.stats.counters["reads_repeated_after_timeout"] == 0
     assert transport.stats.trace[-2]["error"] == "cancelled"
+
+
+# ------------------------------------------------------------ lost replies
+
+
+def lost_reply_link(panel: FakePanel, **options: float) -> SmartLanSiTransport:
+    """A transport with short reply timeouts, for replies that never come."""
+    options = {"read_reply_timeout": 0.2, "reconnect_pause": 0.05, **options}
+    return SmartLanSiTransport(panel.host, panel.port, **options)
+
+
+def ignore_second_connection_attempt(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    """Leave the second connection attempt unanswered, as a board that
+    ignores it; returns the attempts made so far (one item per attempt)."""
+    open_connection = asyncio.open_connection
+    attempts: list[int] = []
+
+    async def second_ignored(*args, **kwargs):
+        attempts.append(len(attempts) + 1)
+        if len(attempts) == 2:
+            await asyncio.sleep(3600)
+        return await open_connection(*args, **kwargs)
+
+    monkeypatch.setattr(asyncio, "open_connection", second_ignored)
+    return attempts
+
+
+def test_reply_timeouts() -> None:
+    """A read waits 3 s for its reply, a write 5 s for its acknowledgement."""
+    link = SmartLanSiTransport("192.0.2.1", 5004)
+    assert link.read_reply_timeout == READ_REPLY_TIMEOUT == 3.0
+    assert link.reply_timeout == REPLY_TIMEOUT == 5.0
+
+
+async def test_read_repeated_after_a_lost_reply(
+    fake_panel: FakePanel, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A read left without a reply is sent again on a new connection."""
+    caplog.set_level(logging.DEBUG, logger=LOGGER)
+    link = lost_reply_link(fake_panel)
+    fake_panel.drop_replies = 1
+    assert await link.read(MODEL, 12) == b"6.07 01050  "
+    await link.close()
+    assert [request.raw for request in fake_panel.requests] == [MODEL, MODEL]
+    assert link.connections_opened == 2
+    assert fake_panel.connections == 2
+    assert link.stats.counters["reads_repeated_after_timeout"] == 1
+    assert link.stats.counters["timeout"] == 1
+    assert "No reply within 0.2 s; repeating the read on a new connection" in (
+        caplog.text
+    )
+
+
+async def test_read_fails_after_two_lost_replies(fake_panel: FakePanel) -> None:
+    """A read is repeated only once."""
+    link = lost_reply_link(fake_panel)
+    fake_panel.drop_replies = 2
+    with pytest.raises(ReplyTimeout):
+        await link.read(MODEL, 12)
+    assert not link.connected
+    assert len(fake_panel.requests) == 2
+    assert link.connections_opened == 2
+    assert link.stats.counters["reads_repeated_after_timeout"] == 1
+    await wait_until(lambda: not fake_panel.has_client)
+    assert await link.read(MODEL, 12) == b"6.07 01050  "  # the next one works
+    await link.close()
+
+
+async def test_slow_reply_is_repeated(fake_panel: FakePanel) -> None:
+    """A reply slower than the read reply timeout counts as lost: the read
+    is repeated, and the late reply is never taken for the repeat's."""
+    other = read_ram(reg.AREA_STATUS, 12)
+    link = lost_reply_link(fake_panel)
+    expected = await link.read(other, 12)
+    fake_panel.single_client = False  # the late reply is still on its way
+    fake_panel.reply_delay = 0.4
+    task = asyncio.create_task(link.read(MODEL, 12))
+    await wait_until(lambda: len(fake_panel.requests) == 2)
+    fake_panel.reply_delay = 0.0  # the repeat is answered at once
+    assert await task == b"6.07 01050  "
+    await asyncio.sleep(0.3)  # the late reply arrives, on the old connection
+    assert await link.read(other, 12) == expected
+    await link.close()
+    assert link.connections_opened == 2
+    assert link.stats.counters["reads_repeated_after_timeout"] == 1
+
+
+async def test_reply_within_the_timeout_is_not_repeated(
+    fake_panel: FakePanel,
+) -> None:
+    """A slow reply that comes within the read reply timeout is taken."""
+    link = lost_reply_link(fake_panel, read_reply_timeout=0.5)
+    fake_panel.reply_delay = 0.25
+    assert await link.read(MODEL, 12) == b"6.07 01050  "
+    await link.close()
+    assert len(fake_panel.requests) == 1
+    assert link.connections_opened == 1
+    assert link.stats.counters["reads_repeated_after_timeout"] == 0
+
+
+async def test_write_waits_with_its_own_timeout(fake_panel: FakePanel) -> None:
+    """A write's acknowledgement may take longer than a read's reply."""
+    link = lost_reply_link(fake_panel, read_reply_timeout=0.1, reply_timeout=1.0)
+    fake_panel.reply_delay = 0.3
+    command = arm_areas("1234", {3: ArmMode.AWAY}, SL1050)
+    async with link.session(Priority.COMMAND) as session:
+        await session.write(command.frame, command.payload)
+    await link.close()
+    assert fake_panel.state.armed_areas() == [3]
+
+
+async def test_write_with_a_lost_ack_is_never_repeated(
+    fake_panel: FakePanel,
+) -> None:
+    """A command whose acknowledgement is lost is reported, not sent again:
+    the panel may have carried it out."""
+    link = lost_reply_link(fake_panel, reply_timeout=0.2)
+    fake_panel.drop_replies = 1
+    with pytest.raises(ReplyTimeout):
+        await link.command(arm_areas("1234", {3: ArmMode.AWAY}, SL1050))
+    await link.close()
+    assert [request.write for request in fake_panel.requests] == [True]
+    assert fake_panel.state.armed_areas() == [3]  # carried out all the same
+    assert link.connections_opened == 1
+    assert link.stats.counters["reads_repeated_after_timeout"] == 0
+
+
+async def test_sensitive_read_repeated_and_not_logged(
+    fake_panel: FakePanel, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The PIN table is read again like any read; its reply stays unlogged."""
+    caplog.set_level(logging.DEBUG, logger=LOGGER)
+    link = lost_reply_link(fake_panel)
+    fake_panel.drop_replies = 1
+    async with link.session() as session:
+        table = await session.read_eeprom(
+            SL1050.pin_table, SL1050.pin_table_length, sensitive=True
+        )
+    await link.close()
+    assert find_code_index(table, "4321", SL1050) == 1
+    assert link.stats.counters["reads_repeated_after_timeout"] == 1
+    assert "repeating the read on a new connection" in caplog.text
+    assert "<- 251 bytes, not logged" in caplog.text
+    secret = table[:8].hex(" ")
+    assert secret not in caplog.text
+    assert secret not in repr(list(link.stats.trace))
+
+
+async def test_shared_repeat_uses_the_brief_connect(
+    fake_panel: FakePanel, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With the board shared, the repeat connects as every shared request
+    does: one attempt with the brief timeout."""
+    monkeypatch.setattr(transport_base, "BRIEF_CONNECT_TIMEOUT", 0.2)
+    link = lost_reply_link(fake_panel)
+    link.shared = True
+    fake_panel.drop_replies = 1
+    assert await link.read(MODEL, 12) == b"6.07 01050  "
+    assert link.stats.counters["reads_repeated_after_timeout"] == 1
+    await link.close()
+
+    await wait_until(lambda: not fake_panel.has_client)
+    attempts = ignore_second_connection_attempt(monkeypatch)
+    fake_panel.drop_replies = 1
+    started = time.monotonic()
+    with pytest.raises(ConnectError):
+        await link.read(MODEL, 12)
+    assert time.monotonic() - started < 2  # not three attempts of 5 s
+    assert len(attempts) == 2  # the read's connection, one for the repeat
+    assert link.stats.counters["reads_repeated_after_timeout"] == 2
+
+
+async def test_repeat_connects_after_an_ignored_attempt(
+    fake_panel: FakePanel, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The repeat connects the usual way: a board that ignores one
+    connection attempt after the lost reply is reached on the next."""
+    link = lost_reply_link(fake_panel, connect_timeout=0.2)
+    attempts = ignore_second_connection_attempt(monkeypatch)
+    fake_panel.drop_replies = 1
+    assert await link.read(MODEL, 12) == b"6.07 01050  "
+    await link.close()
+    assert len(attempts) == 3
+    assert link.stats.counters["connect_failures"] == 1
+    assert link.stats.counters["reads_repeated_after_timeout"] == 1
 
 
 # ------------------------------------------------------------ priority lock

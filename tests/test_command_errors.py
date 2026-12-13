@@ -29,6 +29,8 @@ from custom_components.inim_smartliving_alarm.protocol.commands import (
 )
 from custom_components.inim_smartliving_alarm.selection import (
     panel_config,
+)
+from custom_components.inim_smartliving_alarm.stored_config import (
     zone_names,
 )
 
@@ -42,6 +44,7 @@ from .test_init_baseline import (
     call,
     refresh,
 )
+from .test_prearm_check import activate
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
@@ -91,7 +94,9 @@ def failed_events(hass: HomeAssistant) -> list[dict[str, Any]]:
         (CommandKind.OUTPUT, 7, "areas_armed"),
         (CommandKind.SCENARIO, 2, "refused"),
         (CommandKind.SCENARIO, 3, "refused"),
-        (CommandKind.STOP, 2, "refused"),
+        (CommandKind.STOP, 1, "invalid_code"),
+        (CommandKind.STOP, 2, "unknown"),
+        (CommandKind.STOP, 3, "unknown"),
     ],
 )
 def test_result_codes(kind: CommandKind, code: int, reason: str | None) -> None:
@@ -316,12 +321,39 @@ async def test_scenario_refused_by_the_panel(
     assert events[0]["message"] == str(err.value)
 
 
+@pytest.mark.parametrize("source", ["button", "action"])
+async def test_a_refused_scenario_logs_one_warning(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    panel: FakePanel,
+    caplog: pytest.LogCaptureFixture,
+    source: str,
+) -> None:
+    """One refusal, one line at warning level or above from the integration."""
+    panel.state.pins[0] = "9999"
+    caplog.clear()
+    with caplog.at_level(logging.DEBUG), pytest.raises(CommandRefusedError):
+        if source == "button":
+            await call(hass, entry, "button", "press", SCENARIO_3_BUTTON)
+        else:
+            await activate(hass, entry, 3)
+    ours = [
+        record
+        for record in caplog.records
+        if record.name.startswith("custom_components.inim_smartliving_alarm")
+        and record.levelno >= logging.WARNING
+    ]
+    assert len(ours) == 1, [record.getMessage() for record in ours]
+
+
 async def test_scenario_refused_without_reason(
     hass: HomeAssistant, entry: ConfigEntry, panel: FakePanel
 ) -> None:
     """A scenario refusal carries the panel's result in the event."""
     events = failed_events(hass)
-    without_area(panel, 0, 7)  # scenario 3 arms areas 1 and 7
+    # Scenario 3 arms areas 1 and 7: refused once neither is the code's
+    without_area(panel, 0, 1)
+    without_area(panel, 0, 7)
     with pytest.raises(CommandRefusedError) as err:
         await call(hass, entry, "button", "press", SCENARIO_3_BUTTON)
     assert err.value.translation_key == "refused_refused"

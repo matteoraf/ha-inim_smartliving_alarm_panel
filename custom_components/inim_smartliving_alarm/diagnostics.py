@@ -7,6 +7,7 @@ a readable copy of the same report, to check what is being shared. Then the
 level goes back to Redacted. Nothing is stored: the report waits in memory.
 """
 
+from dataclasses import replace
 from datetime import datetime
 import logging
 import secrets
@@ -15,7 +16,7 @@ from typing import Any
 
 from homeassistant.components import persistent_notification
 from homeassistant.components.diagnostics import async_redact_data
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntry
@@ -23,9 +24,8 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
 
-from .api import SmartLivingPanel
+from .api import SmartLivingPanel, create_panel
 from .const import (
-    BOARD_SMARTLAN_G,
     BOARD_SMARTLAN_SI,
     CONF_BOARD,
     CONF_HOST,
@@ -33,15 +33,17 @@ from .const import (
     CONF_PIN,
     CONF_PORT,
     CONF_USERNAME,
-    DATA_API_CLIENT,
+    DATA_COORDINATOR,
     DATA_INITIAL_PANEL_CONFIG,
+    DATA_PANEL,
     DOMAIN,
 )
 from .discovery import async_board_reply
+from .issues import active_issues
 from .notifications import async_texts
+from .protocol.config import fixed_output_number, terminal_output_number
 from .protocol.errors import ProtocolError
 from .protocol.masking import Level
-from .protocol.model import FALLBACK_MODEL
 from .report_crypto import encrypt
 from .report_state import (
     Snapshot,
@@ -50,9 +52,7 @@ from .report_state import (
     report_state,
 )
 from .system_report import EntryFacts, ReportInput, build_report, report_text
-from .transport.base import PanelTransport, TransportError
-from .transport.smartlan_g import SmartLanGTransport
-from .transport.smartlan_si import SmartLanSiTransport
+from .transport.base import TransportError
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -132,18 +132,8 @@ async def async_get_device_diagnostics(
 
 
 def _at_level(data: ReportInput, level: Level) -> ReportInput:
-    return ReportInput(
-        report_id=data.report_id,
-        created=data.created,
-        level=level,
-        entry=data.entry,
-        reads=data.reads,
-        read_error=data.read_error,
-        board_reply=data.board_reply,
-        transport_stats=data.transport_stats,
-        trace=data.trace,
-        user_code=data.user_code,
-    )
+    """The same reading at another level: every other field kept."""
+    return replace(data, level=level)
 
 
 def _finish(report: dict[str, Any]) -> dict[str, Any]:
@@ -178,33 +168,68 @@ def _entities(hass: HomeAssistant, entry: ConfigEntry) -> list[dict[str, Any]]:
     ]
 
 
+def _integration_state(
+    hass: HomeAssistant, entry: ConfigEntry, panel: SmartLivingPanel
+) -> dict[str, Any]:
+    """The repairs' side of the report: issues raised, the last checks of
+    the PIN and of the configuration, the panel clock, slow polling mode,
+    and the reads since the entry was loaded (see link_stats.py).
+
+    Only counts, times, flags, group names, error kinds and the names of
+    stored blocks: no PIN, no label, no address.
+    """
+    state: dict[str, Any] = {
+        "repairs": {
+            "issues": active_issues(hass, entry.entry_id),
+            "reauth_in_progress": any(
+                entry.async_get_active_flows(hass, {SOURCE_REAUTH})
+            ),
+        }
+    }
+    coordinator = (hass.data.get(DOMAIN, {}).get(entry.entry_id) or {}).get(
+        DATA_COORDINATOR
+    )
+    if coordinator is None:  # the entry is not loaded
+        return state
+    state["pin_check"] = {
+        "found": panel.user_code_found,
+        "number": None if panel.user_code_index is None else panel.user_code_index + 1,
+        "last_check": coordinator.pin_checked,
+        "reason": coordinator.pin_check_reason,
+        "refusals": panel.pin_refusals,
+    }
+    state["configuration_check"] = coordinator.config_check.last
+    state["panel_clock"] = coordinator.clock.as_dict()
+    state["runtime"] = {
+        "slow_polling": coordinator.slow_polling,
+        "slow_polling_until": coordinator.slow_polling_until,
+        "polling_turned_off": entry.pref_disable_polling,
+    }
+    state["link"] = coordinator.link.as_dict()
+    return state
+
+
 def _temporary_panel(entry: ConfigEntry) -> SmartLivingPanel:
-    """A panel client of our own, for an entry that is not loaded."""
-    host, port = entry.data[CONF_HOST], entry.data[CONF_PORT]
-    transport: PanelTransport
-    if entry.data.get(CONF_BOARD, BOARD_SMARTLAN_SI) == BOARD_SMARTLAN_G:
-        transport = SmartLanGTransport(
-            host,
-            port,
-            username=entry.data.get(CONF_USERNAME, ""),
-            password=entry.data.get(CONF_PASSWORD, ""),
-        )
-    else:
-        transport = SmartLanSiTransport(host, port)
-    return SmartLivingPanel(
-        transport, entry.data[CONF_PIN], fallback_model=FALLBACK_MODEL
+    """A panel connection of our own, for an entry that is not loaded."""
+    return create_panel(
+        entry.data[CONF_HOST],
+        entry.data[CONF_PORT],
+        entry.data[CONF_PIN],
+        board=entry.data.get(CONF_BOARD, BOARD_SMARTLAN_SI),
+        username=entry.data.get(CONF_USERNAME, ""),
+        password=entry.data.get(CONF_PASSWORD, ""),
     )
 
 
 async def _async_report_input(
     hass: HomeAssistant, entry: ConfigEntry, report_id: str, level: Level
 ) -> ReportInput:
-    """Read the panel through the entry's own client (or a temporary one)."""
+    """Read the panel through the entry's own connection (or a temporary one)."""
     entry_data = hass.data.get(DOMAIN, {}).get(entry.entry_id) or {}
-    client = entry_data.get(DATA_API_CLIENT)
-    temporary = client is None
+    loaded = entry_data.get(DATA_PANEL)
+    temporary = loaded is None
     # The entry is not loaded: the board is free for a connection of our own
-    panel = _temporary_panel(entry) if client is None else client.panel
+    panel = _temporary_panel(entry) if loaded is None else loaded
     reads, read_error = None, None
     try:
         reads = await panel.read_report()
@@ -214,7 +239,15 @@ async def _async_report_input(
         if temporary:
             await panel.close()
     board = entry.data.get(CONF_BOARD, BOARD_SMARTLAN_SI)
-    reply = await async_board_reply(entry.data[CONF_HOST], board)
+    # The SmartLAN/SI board answers over TCP from anywhere; else (or when it
+    # is in use) the broadcast search, which only reaches its own network
+    reply, source = None, None
+    if board == BOARD_SMARTLAN_SI:
+        reply = await panel.board_reply()
+        source = "tcp" if reply is not None else None
+    if reply is None:
+        reply = await async_board_reply(entry.data[CONF_HOST], board)
+        source = "udp" if reply is not None else None
     integration = await async_get_integration(hass, DOMAIN)
     user_code = None
     if panel.user_code_index is not None or panel.user_code_found:
@@ -225,6 +258,18 @@ async def _async_report_input(
             else panel.user_code_index + 1,
             "areas": sorted(panel.user_areas),
         }
+        if (code := panel.user_code) is not None:
+            code_type = code.type
+            user_code |= {
+                "type": None if code_type is None else code_type.name.lower(),
+                "remote_access": code.remote_access,
+                "enabling_timer": code.enabling_timer,
+                # In the panel's output numbering (terminals, then O1-O3)
+                "outputs": sorted(
+                    [terminal_output_number(t, panel.model) for t in code.outputs]
+                    + [fixed_output_number(f, panel.model) for f in code.fixed_outputs]
+                ),
+            }
     stats = panel.transport.stats
     facts = EntryFacts(
         title=entry.title,
@@ -248,7 +293,9 @@ async def _async_report_input(
         reads=reads,
         read_error=read_error,
         board_reply=reply,
+        board_reply_source=source,
         transport_stats=stats.as_dict(),
         trace=list(stats.trace),
         user_code=user_code,
+        integration_state=_integration_state(hass, entry, panel),
     )
