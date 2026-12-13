@@ -929,14 +929,14 @@
 <h2 id="initial-options">Initial options<a class="headerlink" href="#initial-options" title="Permanent link">&para;</a></h2>
 <p>When you add a panel, the last step asks for:</p>
 <ul>
-<li><strong>Number of Events to store in log</strong>: how many recent events the event log sensor keeps.</li>
-<li><strong>Arm Home, Arm Away, Arm Night, Arm Vacation and Disarm Scenario</strong>: which of your scenarios the alarm panel card runs for each button. An arm mode without a scenario is not offered; Disarm without a scenario fails with a message.</li>
+<li><strong>Number of events to keep in the log</strong>: how many recent events the event log sensor keeps.</li>
+<li><strong>Arm home, Arm away, Arm night, Arm vacation and Disarm scenario</strong>: which of your scenarios the alarm panel card runs for each button. An arm mode without a scenario is not offered; Disarm without a scenario fails with a message.</li>
 </ul>
-<p>The setup proposes <strong>Arm Away</strong> and <strong>Disarm</strong> from what your scenarios do to the areas you import. Check the proposal and change it if you like.</p>
+<p>The setup proposes <strong>Arm away</strong> and <strong>Disarm</strong> from what your scenarios do to the areas you import. Check the proposal and change it if you like.</p>
 <details class="note">
-<summary>How Arm Away and Disarm are proposed</summary>
+<summary>How Arm away and Disarm are proposed</summary>
 <ul>
-<li><strong>Arm Away</strong>: an imported scenario that arms every imported area (one that arms them all in total mode first, then the lowest number).</li>
+<li><strong>Arm away</strong>: an imported scenario that arms every imported area (one that arms them all in total mode first, then the lowest number).</li>
 <li><strong>Disarm</strong>: the lowest-numbered imported scenario that disarms every imported area.</li>
 </ul>
 <p>What a scenario does to areas you do not import, or that your user code may not operate, does not matter. If no scenario fits, the mode stays without a scenario. Only the scenarios you import are offered, and not those that change areas, none of them your user code's (they would be refused); the mapping fields are shown only when at least one scenario can be offered.</p>
@@ -970,7 +970,7 @@
 <p><img alt="Choosing an arm mode for each area switch" src="../images/options-area-switches.webp" width="480" /></p>
 <h3 id="general-settings">General settings<a class="headerlink" href="#general-settings" title="Permanent link">&para;</a></h3>
 <p><img alt="The general settings" src="../images/options-general.webp" width="480" /></p>
-<p>The step names the user code the current PIN belongs to and the areas it controls. Leave <strong>New PIN Code</strong> empty to keep the current PIN; a new PIN is checked with the panel as at setup. The alarm panel modes can be mapped to the imported scenarios that change one of your user code's areas; a scenario mapped already stays listed.</p>
+<p>The step names the user code the current PIN belongs to and the areas it controls. Leave <strong>New PIN code</strong> empty to keep the current PIN; a new PIN is checked with the panel as at setup. The alarm panel modes can be mapped to the imported scenarios that change one of your user code's areas; a scenario mapped already stays listed.</p>
 <h3 id="polling">Polling<a class="headerlink" href="#polling" title="Permanent link">&para;</a></h3>
 <p><img alt="The polling options" src="../images/options-polling.webp" width="480" /></p>
 <p>The integration reads the panel's state in parts, each at its own interval, in seconds:</p>
@@ -1033,6 +1033,7 @@
 <li>While another app is connected, Home Assistant cannot reach the board: the entities are unavailable until the app disconnects, and commands sent from Home Assistant fail with a message that the board can't be reached or is in use by another app. While the installer software reads the panel's programming, this can last about a minute; the log may then say how long the panel did not answer.</li>
 <li>Home Assistant's own read can now and then take the board between two connections of the installer software. If the installer software then reports a connection error, try again.</li>
 <li>The mode turns itself off after <strong>Turn off slow polling mode after</strong> (60 minutes by default). Set it to 0 to keep it on until you turn it off, for example if you use the Inim app on your network every day. It stays on, with the same end time, when Home Assistant restarts. If another app holds the board while Home Assistant starts, the integration cannot set up at first and tries again by itself a little later.</li>
+<li>To program the panel with the installer software with nothing in the way, you can also disable the integration until you have finished (the panel's entry, ⋮ menu, <strong>Disable</strong>), and enable it again afterwards.</li>
 <li>The thermostats are read together with the rest of the panel, on every read or every few reads: at the first multiple of the slow polling interval that is at least the <strong>Thermostats</strong> interval.</li>
 <li>When it turns off, every part of the panel is read at once, then at the intervals above.</li>
 <li>To have it on at set times, use an automation that turns the switch on and off.</li>
@@ -1092,42 +1093,42 @@
 </thead>
 <tbody>
 <tr>
-<td><strong>Number of Events to store in log</strong></td>
+<td><strong>Number of events to keep in the log</strong></td>
 <td>setup, General settings</td>
 <td>1 to 100</td>
 <td>50</td>
 <td>How many recent events the event log sensor keeps in its attributes.</td>
 </tr>
 <tr>
-<td><strong>Arm Home Scenario</strong></td>
+<td><strong>Arm home scenario</strong></td>
 <td>setup, General settings</td>
-<td><em>None (Do Not Assign)</em> or an imported scenario</td>
+<td><em>None (do not assign)</em> or an imported scenario</td>
 <td>none</td>
-<td>The scenario the alarm panel's Arm Home runs.</td>
+<td>The scenario the alarm panel's Arm home runs.</td>
 </tr>
 <tr>
-<td><strong>Arm Away Scenario</strong></td>
+<td><strong>Arm away scenario</strong></td>
 <td>setup, General settings</td>
 <td>as above</td>
 <td>proposed</td>
-<td>The scenario the alarm panel's Arm Away runs.</td>
+<td>The scenario the alarm panel's Arm away runs.</td>
 </tr>
 <tr>
-<td><strong>Arm Night Scenario</strong></td>
+<td><strong>Arm night scenario</strong></td>
 <td>setup, General settings</td>
 <td>as above</td>
 <td>none</td>
-<td>The scenario the alarm panel's Arm Night runs.</td>
+<td>The scenario the alarm panel's Arm night runs.</td>
 </tr>
 <tr>
-<td><strong>Arm Vacation Scenario</strong></td>
+<td><strong>Arm vacation scenario</strong></td>
 <td>setup, General settings</td>
 <td>as above</td>
 <td>none</td>
-<td>The scenario the alarm panel's Arm Vacation runs.</td>
+<td>The scenario the alarm panel's Arm vacation runs.</td>
 </tr>
 <tr>
-<td><strong>Disarm Scenario</strong></td>
+<td><strong>Disarm scenario</strong></td>
 <td>setup, General settings</td>
 <td>as above</td>
 <td>proposed</td>
@@ -1155,7 +1156,7 @@
 <td>What happens when zones are not ready at arming; see <a href="../actions-events/#zones-not-ready">Zones not ready</a>.</td>
 </tr>
 <tr>
-<td><strong>New PIN Code</strong></td>
+<td><strong>New PIN code</strong></td>
 <td>General settings</td>
 <td>1 to 6 digits, or empty</td>
 <td>empty</td>

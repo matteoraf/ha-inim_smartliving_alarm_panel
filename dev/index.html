@@ -360,6 +360,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#use-cases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What you can do with it
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#terms" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -762,6 +773,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#use-cases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What you can do with it
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#terms" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -883,6 +905,16 @@
 <td><a href="dashboard/">Dashboard</a></td>
 </tr>
 <tr>
+<td>The alarm cards</td>
+<td>The panel with its scenarios, an area, zones and the events, on any dashboard; every command asks first</td>
+<td><a href="alarm-cards/">Alarm cards</a></td>
+</tr>
+<tr>
+<td>A wall tablet</td>
+<td>Let a user disarm only from the alarm cards, with a code</td>
+<td><a href="options/#restricted-users">Options</a></td>
+</tr>
+<tr>
 <td>The panel's programming</td>
 <td>See its areas, zones, scenarios, outputs and devices at a glance, as the integration read them (administrators)</td>
 <td><a href="configuration-view/">Configuration view</a></td>
@@ -890,6 +922,15 @@
 </tbody>
 </table>
 <p>Before arming an area or running a scenario, the integration asks the panel which zones are not ready, and refuses or arms anyway with a warning, as you choose (see <a href="actions-events/#zones-not-ready">Zones not ready</a>).</p>
+<h2 id="use-cases">What you can do with it<a class="headerlink" href="#use-cases" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Arm for the night with one tap</strong>: a <em>Night</em> scenario on the <a href="alarm-cards/#panel-card">panel card</a>, or Home Assistant's alarm panel card with <em>Arm night</em> mapped to it.</li>
+<li><strong>Arm when the last person leaves</strong>: an automation on presence runs <a href="actions-events/#action-activate-scenario">Activate scenario</a> with <code>bypass_not_ready: true</code>, so a window left open is bypassed, and <a href="actions-events/#included-again-on-disarm">included again</a> when you come home and disarm.</li>
+<li><strong>Know at once what happened</strong>: a notification on your phone for each zone alarm, with the zone's name, from the <a href="actions-events/#automations-on-the-panels-events"><em>Alarms</em> event entity</a>, and one for a mains or battery failure from the <a href="entities/#faults">fault sensors</a>.</li>
+<li><strong>A tablet in the hall that disarms only with a code</strong>: the <a href="dashboard/">integration's dashboard</a> for a <a href="options/#restricted-users">restricted user</a>, who disarms from the alarm cards with a code and cannot switch outputs.</li>
+<li><strong>Lights and gates through the panel</strong>: switch the garden lights or open the gate wired to the panel's <a href="entities/#outputs">outputs</a>, or turn lights on from an automation when an area raises an alarm.</li>
+<li><strong>See how the panel is programmed</strong>: the areas' times, the zones' types and what each scenario does, in the <a href="configuration-view/">configuration view</a>, without the installer software.</li>
+</ul>
 <h2 id="terms">Words used on this site<a class="headerlink" href="#terms" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

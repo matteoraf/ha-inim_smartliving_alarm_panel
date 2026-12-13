@@ -476,6 +476,34 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#removing-a-panel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Removing a panel
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Removing a panel">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#removing-the-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Removing the integration's files
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -863,6 +891,34 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#removing-a-panel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Removing a panel
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Removing a panel">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#removing-the-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Removing the integration's files
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -881,7 +937,7 @@
 
 
 <h1 id="setup">Setup<a class="headerlink" href="#setup" title="Permanent link">&para;</a></h1>
-<p>This page shows how to add your panel to Home Assistant, how to change its connection details later, and how to read its configuration again after a change on the panel.</p>
+<p>This page shows how to add your panel to Home Assistant, how to change its connection details later, how to read its configuration again after a change on the panel, and how to remove it.</p>
 <h2 id="adding-a-panel">Adding a panel<a class="headerlink" href="#adding-a-panel" title="Permanent link">&para;</a></h2>
 <p>After <a href="../installation/#installing">installing</a> the integration and restarting Home Assistant:</p>
 <ol>
@@ -907,7 +963,7 @@
 <p><img alt="Choosing the areas, zones, scenarios, outputs and thermostats" src="../images/setup-items.webp" width="560" /></p>
 </li>
 <li>
-<p>Set the <strong>Initial Options</strong>: how many events to keep and which scenarios the alarm panel card uses. See <a href="../options/#initial-options">Options</a>.</p>
+<p>Set the <strong>Initial options</strong>: how many events to keep and which scenarios the alarm panel card uses. See <a href="../options/#initial-options">Options</a>.</p>
 <p><img alt="The initial options" src="../images/setup-initial-options.webp" width="480" /></p>
 </li>
 <li>
@@ -940,12 +996,12 @@
 <td>The user name and password of the board's web page. The board encrypts the connection with them.</td>
 </tr>
 <tr>
-<td><strong>PIN Code</strong></td>
+<td><strong>PIN code</strong></td>
 <td>both boards</td>
 <td>A user PIN of the panel, 1 to 6 digits. Commands are sent with it, so it needs the areas you want to control.</td>
 </tr>
 <tr>
-<td><strong>Panel Name</strong></td>
+<td><strong>Panel name</strong></td>
 <td>optional</td>
 <td>The name of the panel in Home Assistant, for example <code>Home</code>. Entity IDs start with it.</td>
 </tr>
@@ -1023,7 +1079,7 @@
 <ul>
 <li>If the panel cannot be reached, an error is shown and nothing is changed.</li>
 <li>An address already used by another configured panel is refused, and so is a PIN that does not match any user code of the panel.</li>
-<li>The board type (SmartLAN/SI or SmartLAN/G) cannot be changed here: remove the integration and add it again for that.</li>
+<li>The board type (SmartLAN/SI or SmartLAN/G) cannot be changed here: remove the panel (see <a href="#removing-a-panel">Removing a panel</a>) and add it again for that.</li>
 </ul>
 </details>
 <h2 id="reauthentication">When the PIN is no longer accepted<a class="headerlink" href="#reauthentication" title="Permanent link">&para;</a></h2>
@@ -1051,6 +1107,53 @@
 <li>If the panel cannot be reached, or it is in programming mode, an error is shown and the stored configuration is kept: in programming mode, try again when programming has ended.</li>
 </ul>
 </details>
+<h2 id="removing-a-panel">Removing a panel<a class="headerlink" href="#removing-a-panel" title="Permanent link">&para;</a></h2>
+<p>Removing a panel from Home Assistant sends nothing to the panel: it keeps its programming, and its areas stay armed or disarmed as they are.</p>
+<ol>
+<li><strong>Include the zones bypassed by <em>Arm with bypass</em></strong> first, if some are still bypassed: once the panel is removed, Home Assistant no longer includes them again on disarm. The panel card lists them under <em>Bypassed zones</em>, marked <em>included again on disarm</em>.</li>
+<li>Go to <strong>Settings</strong> → <strong>Devices &amp; services</strong> and open <strong>Inim SmartLiving Alarm</strong>.</li>
+<li>Open the menu (⋮) of your panel's entry and choose <strong>Delete</strong>. Do the same for each panel.</li>
+</ol>
+<p>What goes with it:</p>
+<ul>
+<li>The panel's device and its entities, with the names and entity IDs you gave them. Automations, scripts and dashboards that use them no longer find them.</li>
+<li>Its options, its restricted users and their code, and its repairs.</li>
+<li>The <strong>Inim SmartLiving</strong> page in the sidebar, once no panel is left.</li>
+</ul>
+<p>What stays until you remove it yourself:</p>
+<ul>
+<li><strong>The integration's dashboard</strong>: it shows that no panel is loaded, or that its panel is no longer set up. Delete it under <strong>Settings</strong> → <strong>Dashboards</strong>.</li>
+<li><strong>The alarm cards on your own dashboards</strong>: remove them from those dashboards.</li>
+<li><strong>Automations and scripts</strong> that use the integration's actions or events.</li>
+</ul>
+<h3 id="removing-the-files">Removing the integration's files<a class="headerlink" href="#removing-the-files" title="Permanent link">&para;</a></h3>
+<p>Once no panel is left, remove the integration itself:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:3"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Marketplace (2026.11 or later)</label><label for="__tabbed_1_2">HACS (2026.1 to 2026.10)</label><label for="__tabbed_1_3">Manual</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>When you delete the last panel, Home Assistant asks <em>Also uninstall Inim SmartLiving Alarm?</em>: choose <strong>Uninstall</strong>. Otherwise:</p>
+<ol>
+<li>Go to <strong>Settings</strong> → <strong>Marketplace</strong> and open <strong>Inim SmartLiving Alarm</strong>.</li>
+<li>Choose <strong>Uninstall</strong>.</li>
+<li>Restart Home Assistant.</li>
+</ol>
+</div>
+<div class="tabbed-block">
+<ol>
+<li>In HACS, open <strong>Inim SmartLiving Alarm</strong>.</li>
+<li>Open the menu (⋮) and choose <strong>Remove</strong>.</li>
+<li>Restart Home Assistant.</li>
+</ol>
+</div>
+<div class="tabbed-block">
+<ol>
+<li>Delete the <code>inim_smartliving_alarm</code> folder from your <code>config/custom_components</code> folder.</li>
+<li>Restart Home Assistant.</li>
+</ol>
+</div>
+</div>
+</div>
+<p>After the restart, the integration's dashboard, and any dashboard with its cards, shows an error until you remove them.</p>
 
 
 
