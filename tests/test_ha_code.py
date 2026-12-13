@@ -665,7 +665,7 @@ async def test_too_many_wrong_codes(
 
     assert len(events) == 5
     assert events[0].data == {
-        "entry_id": entry.entry_id,
+        "config_entry_id": entry.entry_id,
         "target": "Area 3",
         "source": "action",
         "user_id": tablet.id,

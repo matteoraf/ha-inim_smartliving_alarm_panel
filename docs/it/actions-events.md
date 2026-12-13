@@ -324,7 +324,7 @@ I motivi della centrale sono `invalid_code`, `open_zones`, `code_not_enabled`, `
 
 | Campo | Valori |
 |---|---|
-| `entry_id` | la voce di configurazione della centrale |
+| `config_entry_id` | la voce di configurazione della centrale |
 | `target` | a cosa era destinato il comando: aree, uno scenario, la centrale |
 | `source` | `alarm_cards`, `action` o `alarm_panel` |
 | `user_id` | l'ID dell'utente |
