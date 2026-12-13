@@ -1,7 +1,7 @@
 name: Beta report
 description: Report a problem, or how a beta works on your panel.
 title: "[Beta] "
-labels: ["beta v0.5"]
+labels: ["beta v0.6"]
 body:
   - type: markdown
     attributes:
@@ -14,7 +14,7 @@ body:
     attributes:
       label: Integration version
       description: On the integration's page in the Marketplace or HACS.
-      placeholder: 0.5.0b1
+      placeholder: 0.6.0b1
     validations:
       required: true
   - type: input
@@ -60,8 +60,9 @@ body:
     attributes:
       label: Installed over
       options:
+        - 0.5.x
+        - An earlier 0.6 preview or beta
         - 0.4.x
-        - An earlier 0.5 preview or beta
         - 0.3.x
         - Nothing (a new setup)
   - type: textarea
@@ -94,7 +95,7 @@ body:
     id: report
     attributes:
       label: System report
-      description: Download the integration's diagnostics and drag the file here. Attach the Redacted report (the default) or the encrypted file of a Full report as it is, never the readable copy. See [System report](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/0.5/system-report/) in the 0.5 documentation.
+      description: Download the integration's diagnostics and drag the file here. Attach the Redacted report (the default) or the encrypted file of a Full report as it is, never the readable copy. See [System report](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/0.6/system-report/) in the 0.6 documentation.
   - type: checkboxes
     id: secrets
     attributes:
