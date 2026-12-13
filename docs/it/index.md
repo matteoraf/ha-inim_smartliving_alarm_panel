@@ -35,9 +35,20 @@ Arrivi da una versione precedente? Leggi prima [Aggiornare la versione](upgradin
 | Registro eventi | Vedere gli eventi recenti della centrale, con i dettagli completi | [Entità](entities.md#sensors) |
 | Automazioni | Inserire aree, attivare scenari e fare il reset delle memorie allarmi con le azioni; reagire agli eventi | [Azioni ed eventi](actions-events.md) |
 | Una plancia | Aggiungere una plancia che dispone tutto ciò che hai importato e segue le opzioni | [Plancia](dashboard.md) |
+| Le schede di allarme | La centrale con i suoi scenari, un'area, le zone e gli eventi, in qualsiasi plancia; ogni comando chiede prima conferma | [Schede di allarme](alarm-cards.md) |
+| Un tablet a parete | Far disinserire un utente solo dalle schede di allarme, con un codice | [Opzioni](options.md#restricted-users) |
 | La programmazione della centrale | Vedere a colpo d'occhio aree, zone, scenari, uscite e dispositivi, come li ha letti l'integrazione (amministratori) | [Vista della configurazione](configuration-view.md) |
 
 Prima di inserire un'area o attivare uno scenario, l'integrazione chiede alla centrale quali zone non sono pronte, poi rifiuta il comando oppure inserisce comunque con un avviso, come scegli tu (vedi [Zone non pronte](actions-events.md#zones-not-ready)).
+
+## Cosa puoi fare con l'integrazione { #use-cases }
+
+*   **Inserire per la notte con un tocco**: uno scenario *Notte* nella [scheda della centrale](alarm-cards.md#panel-card), oppure la scheda *Pannello degli Allarmi* di Home Assistant con *Attiva notte* associato a quello scenario.
+*   **Inserire quando esce l'ultima persona**: un'automazione sulla presenza esegue [Attiva scenario](actions-events.md#action-activate-scenario) con `bypass_not_ready: true`, così una finestra rimasta aperta viene esclusa, e [reinclusa](actions-events.md#included-again-on-disarm) quando torni a casa e disinserisci.
+*   **Sapere subito cosa è successo**: una notifica sul telefono per ogni allarme di zona, con il nome della zona, dall'[entità evento *Allarmi*](actions-events.md#automations-on-the-panels-events), e una per una mancanza rete o una batteria inefficiente dai [sensori dei guasti](entities.md#faults).
+*   **Un tablet nell'ingresso che disinserisce solo con un codice**: la [plancia dell'integrazione](dashboard.md) per un [utente con restrizioni](options.md#restricted-users), che disinserisce dalle schede di allarme con un codice e non può comandare le uscite.
+*   **Luci e cancelli attraverso la centrale**: accendi le luci del giardino o apri il cancello collegati alle [uscite](entities.md#outputs) della centrale, oppure accendi delle luci da un'automazione quando un'area va in allarme.
+*   **Vedere come è programmata la centrale**: i tempi delle aree, i tipi delle zone e cosa fa ogni scenario, nella [vista della configurazione](configuration-view.md), senza il software dell'installatore.
 
 ## Termini usati in questo sito { #terms }
 

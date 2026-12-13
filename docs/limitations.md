@@ -21,3 +21,7 @@ Known limitations of this version, and what you can do about them:
 *   Analogue outputs are not offered. A terminal output on one of the panel's first three terminal positions cannot be switched remotely: the panel's output command cannot address those positions.
 
 *   Support for firmware 5.1 is experimental and limited: it has not been tested on a real panel on firmware 5.1; the panel's state flags (such as programming mode), its faults and supply voltage, and the results of commands are assumed to work as on firmware 6; the free events that only firmware 5.1 has are shown as *Free event 1* to *Free event 14*; and firmware 5.1 has no video sensors.
+
+*   Restricted users are limited only in what they do themselves in Home Assistant's interface: automations, voice assistants and bridges such as HomeKit act without a user, and Home Assistant cannot hide an entity from one user, so they still see the state of everything (see [Restricted users](entities.md#restricted-users)).
+
+*   The *Not ready* marks on the alarm cards are worked out from the states already read, so for a moment they can differ from the panel's own answer; the question before a command asks the panel itself (see [Not ready: a prediction](alarm-cards.md#not-ready-a-prediction)).

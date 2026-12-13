@@ -21,3 +21,7 @@ Le limitazioni note di questa versione, e cosa puoi fare:
 *   Le uscite analogiche non vengono proposte. Un'uscita su terminale in una delle prime tre posizioni di terminale della centrale non si può comandare a distanza: il comando delle uscite della centrale non può indirizzare quelle posizioni.
 
 *   Il supporto del firmware 5.1 è sperimentale e limitato: non è stato provato su una centrale reale con firmware 5.1; si presume che gli stati della centrale (come la modalità programmazione), i suoi guasti e la tensione di alimentazione, e i risultati dei comandi funzionino come con il firmware 6; gli eventi liberi che ha solo il firmware 5.1 sono mostrati come da *Evento libero 1* a *Evento libero 14*; e il firmware 5.1 non ha sensori video.
+
+*   Gli utenti con restrizioni sono limitati solo in ciò che fanno loro stessi nell'interfaccia di Home Assistant: automazioni, assistenti vocali e bridge come HomeKit agiscono senza un utente, e Home Assistant non può nascondere un'entità a un solo utente, quindi vedono comunque lo stato di tutto (vedi [Utenti con restrizioni](entities.md#restricted-users)).
+
+*   I segni *Non pronto* nelle schede di allarme sono calcolati dagli stati già letti, quindi per un momento possono differire dalla risposta della centrale; la domanda prima di un comando lo chiede alla centrale stessa (vedi [Non pronto: una previsione](alarm-cards.md#not-ready-a-prediction)).

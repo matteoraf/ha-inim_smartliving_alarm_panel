@@ -29,6 +29,12 @@ At a glance
 
 *   The panel's event log, with the names programmed on the panel.
 
+*   A dashboard that builds itself from what you import, and four alarm cards for your own dashboards.
+
+*   A page in the sidebar with the panel's programming at a glance, for administrators.
+
+*   Restricted users, for example a wall tablet's, who disarm only from the alarm cards with a code.
+
 *   Local connection through a SmartLAN/SI board, or a SmartLAN/G board.
 
 *   Supported panels: SmartLiving 1050, 10100, 515 and 505; see [Installation](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/installation/#requirements) for which are tested and the firmware needed.
@@ -75,13 +81,19 @@ Documentation
 
 *   [Installation](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/installation/): requirements, supported panels, installing, preview versions.
 
-*   [Setup](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/setup/): adding a panel, changing its connection details, re-reading its configuration.
+*   [Setup](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/setup/): adding a panel, changing its connection details, re-reading its configuration, removing it.
 
 *   [Options](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/options/)
 
 *   [Entities](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/entities/)
 
 *   [Actions and events](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/actions-events/)
+
+*   [Dashboard](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/dashboard/)
+
+*   [Alarm cards](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/alarm-cards/)
+
+*   [Configuration view](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/configuration-view/)
 
 *   [Troubleshooting](https://matteoraf.github.io/ha-inim_smartliving_alarm_panel/dev/troubleshooting/)
 

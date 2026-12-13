@@ -8,10 +8,12 @@ Start with the table: find your problem, then follow the link for the details.
 | Home Assistant cannot connect | Address, port, network, firewall: see [Cannot connect](#cannot-connect). |
 | **Search the network** finds no board | Same subnet, free UDP ports: see [Search finds no board](#search-finds-no-board). |
 | A command fails with a message | The message says why: see [When the panel refuses a command](#when-the-panel-refuses-a-command). |
+| A command is refused with *Not allowed for restricted users* | The user is a restricted user: see [Restricted users](options.md#restricted-users). |
+| A restricted user forgot the code, or typed too many wrong codes | See [Forgot the code](#forgot-the-code) and [Too many wrong codes](#too-many-wrong-codes). |
 | Arming is refused because zones are not ready | Close or bypass the zones, or arm anyway: see [Zones not ready](actions-events.md#zones-not-ready). |
 | Commands fail with "the panel is in programming mode" | Wait until programming has ended: see [Programming mode](#programming-mode). |
 | Names, zones or scenarios are out of date | Use **Re-read panel configuration**: see [Setup](setup.md#re-reading-the-panel-configuration). |
-| A repair says the panel's programming has changed, or its clock is off | See [Repairs](#repairs). |
+| A repair is listed: the panel's programming has changed, its clock is off, zones are still bypassed, a restricted user was removed | See [Repairs](#repairs). |
 | Home Assistant asks for the PIN, or for a SmartLAN/G board's user name and password | See [When the PIN is no longer accepted](setup.md#reauthentication). |
 | Entities are missing, too many, or not updating | See [Entities missing or not updating](#entities-missing-or-not-updating). |
 | The Inim app or the installer software cannot connect locally | Turn on slow polling mode: see [The Inim app](#the-inim-app-cannot-connect-locally). |
@@ -60,7 +62,7 @@ Some conditions need you to act. Home Assistant lists them in **Settings** → *
 
 The panel's programming differs from the configuration Home Assistant read earlier: the repair lists what differs (names, zones, scenarios, areas, outputs, the user code's permissions, enabled devices, general options or firmware). If the PIN no longer matches any user code, Home Assistant asks for the current one instead (see [When the PIN is no longer accepted](setup.md#reauthentication)). Until it is read again, names, zones, scenarios and outputs in Home Assistant may be out of date.
 
-The integration checks this by itself when it starts (unless it has just read the configuration), once a week, after programming mode ends and after the panel did not answer for a while (the panel restarts after a change made with the installer software). The check runs about a minute and a half later, reads the configuration as **Re-read panel configuration** does (about 50 requests, a couple of seconds on SmartLAN/SI) and writes nothing to the panel. While the entry's **Enable polling for updates** system option is off, it does not run when the integration starts or weekly.
+The integration checks this by itself when it starts (unless it has just read the configuration), once a week, after programming mode ends and after the panel did not answer for a while (the panel restarts after a change made with the installer software). The check runs about a minute and a half later, reads the configuration as **Re-read panel configuration** does (about 50 requests, a couple of seconds on SmartLAN/SI) and writes nothing to the panel. While the entry's **Enable polling for changes** system option is off, it does not run when the integration starts or weekly.
 
 *   **What to do:** open the repair and click **Submit**. Home Assistant reads the configuration again and reloads the integration, as **Re-read panel configuration** does (see [Re-reading the panel configuration](setup.md#re-reading-the-panel-configuration)): your options and entity IDs stay as they are, and areas, zones and scenarios added on the panel are listed, unticked, in the options.
 *   **When it goes away:** once the configuration is read again (from the repair, the button or the action, **Reconfigure**, or when Home Assistant asks for the PIN), or when a later check finds no difference. It stays after a restart until then.

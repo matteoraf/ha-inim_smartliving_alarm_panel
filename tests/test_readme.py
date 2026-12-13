@@ -162,3 +162,17 @@ def test_site_links_point_to_pages() -> None:
         assert page in nav, path
         if anchor:
             assert anchor in heading_ids(ROOT / "docs" / f"{page}.md"), (path, anchor)
+
+
+def test_documentation_lists_every_page() -> None:
+    """The Documentation section links every page of the site but the home
+    page, so a new page is not left out."""
+    nav = re.findall(
+        r"^  - [^:]+: (\S+)\.md$", MKDOCS.read_text(encoding="utf-8"), re.M
+    )
+    text = README.read_text(encoding="utf-8")
+    section = text.split("\nDocumentation\n-------------\n", 1)[1]
+    section = re.split(r"\n\S[^\n]*\n-{3,}\n", section, maxsplit=1)[0]
+    base = site_version(manifest_version()).url
+    linked = re.findall(rf"\]\({re.escape(base)}([^)#]*)/\)", section)
+    assert linked == [page for page in nav if page != "index"]

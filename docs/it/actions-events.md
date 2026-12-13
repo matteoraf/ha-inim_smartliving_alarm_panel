@@ -125,7 +125,7 @@ Home Assistant ricorda le zone escluse in questo modo, anche dopo un riavvio, e 
 
 ??? note "Se un'area viene disinserita e reinserita in un attimo"
 
-    Home Assistant vede un disinserimento quando legge le aree, ogni 2 secondi in modo predefinito (vedi [Aggiornamento](options.md#polling)), oppure una volta per intervallo di lettura in [modalità aggiornamento lento](options.md#slow-polling-mode). Se un'area viene disinserita e reinserita tra due letture, il disinserimento non viene visto. Una zona non viene mai reinclusa mentre tutte le sue aree sono inserite (una zona aperta inclusa in aree inserite potrebbe far scattare un allarme), quindi resta esclusa e viene reinclusa al disinserimento successivo che Home Assistant vede.
+    Home Assistant vede un disinserimento quando legge le aree, ogni 2 secondi per impostazione predefinita (vedi [Aggiornamento](options.md#polling)), oppure una volta per intervallo di lettura in [modalità aggiornamento lento](options.md#slow-polling-mode). Se un'area viene disinserita e reinserita tra due letture, il disinserimento non viene visto. Una zona non viene mai reinclusa mentre tutte le sue aree sono inserite (una zona aperta inclusa in aree inserite potrebbe far scattare un allarme), quindi resta esclusa e viene reinclusa al disinserimento successivo che Home Assistant vede.
 
 ## Il registro eventi in una plancia { #the-event-log-on-a-dashboard }
 

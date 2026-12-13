@@ -83,6 +83,51 @@ def test_no_empty_text() -> None:
             assert text.strip(), (name, path)
 
 
+def _flow_blocks(strings: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Every block of fields of the setup and options flows (the steps and
+    their sections), by dotted path."""
+    found = {}
+    for flow in ("config", "options"):
+        for name, step in strings[flow]["step"].items():
+            found[f"{flow}.step.{name}"] = step
+            for section, block in step.get("sections", {}).items():
+                found[f"{flow}.step.{name}.sections.{section}"] = block
+    return found
+
+
+def test_every_flow_field_is_described() -> None:
+    """Each field of the setup, reconfigure, reauthentication and options
+    forms has a description under it. The per-area arm mode step is the
+    exception: its fields are made at run time, one per area, and its step
+    description says what they do."""
+    blocks = _flow_blocks(load(COMPONENT / "strings.json"))
+    fields = 0
+    for path, block in blocks.items():
+        data = block.get("data", {})
+        fields += len(data)
+        assert set(block.get("data_description", {})) == set(data), path
+    assert "data" not in blocks["options.step.area_switches"]
+    assert fields > 50, "no fields found: the search is broken"
+
+
+def test_one_italian_text_per_english_text_in_the_forms() -> None:
+    """In the setup and options forms, an English text that appears in two
+    places has the same Italian text in both. Home Assistant ships each
+    step's texts written out in full, so the same text is repeated in the
+    file, and a translation changed in one place only would go unnoticed.
+    Only the forms: outside them, some event names differ from the sensor
+    names on purpose."""
+    english = leaves(load(COMPONENT / "strings.json"))
+    italian = leaves(load(COMPONENT / "translations" / "it.json"))
+    translations: dict[str, dict[str, str]] = {}
+    for path, text in english.items():
+        if path.startswith(("config.step.", "options.step.")):
+            translations.setdefault(text, {})[path] = italian[path]
+    assert len(translations) > 50, "no form texts found: the search is broken"
+    for text, places in translations.items():
+        assert len(set(places.values())) == 1, (text, places)
+
+
 def _literals(value: ast.expr) -> set[str]:
     """A literal string, or the literals of a conditional expression."""
     if isinstance(value, ast.Constant) and isinstance(value.value, str):

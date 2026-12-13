@@ -3,8 +3,8 @@
 The site is written in English and translated into Italian (``docs/it/``,
 built by ``mkdocs.it.yml``). The words are checked by people; these tests
 check the rest: the same pages in the same order, the same heading ids,
-images, links, identifiers and tables, and the same site configuration
-apart from the language.
+images, links, identifiers, tables, list items and boxes, and the same site
+configuration apart from the language.
 """
 
 from collections import Counter
@@ -26,6 +26,8 @@ HEADING_ID = re.compile(r"\{ #([\w-]+) \}$")
 IMAGE = re.compile(r"!\[[^\]]*\]\((images/[^)\s]+)\)(\{[^}]*\})?")
 LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)\)")
 CODE = re.compile(r"`([^`\n]+)`")
+LIST_ITEM = re.compile(r"^\s*(?:[*+-]|\d+\.)\s")
+BOX = re.compile(r"^\s*(?:!!!|\?\?\?\+?|===)\s")
 # Code that names something in Home Assistant or the panel, which stays the
 # same in every language: entity IDs, attributes and their values, events,
 # actions, options.
@@ -154,3 +156,18 @@ def test_the_same_identifiers(name: str) -> None:
 def test_the_same_tables(name: str) -> None:
     """The same tables, with the same rows and columns."""
     assert tables(ITALIAN / name) == tables(DOCS / name)
+
+
+@pytest.mark.parametrize("name", ENGLISH_PAGES)
+def test_the_same_lists(name: str) -> None:
+    """The same number of list items, notes and tabs, so a sentence added in
+    one language only is noticed."""
+
+    def counts(page: Path) -> tuple[int, int]:
+        found = lines(page)
+        return (
+            sum(1 for line in found if LIST_ITEM.match(line)),
+            sum(1 for line in found if BOX.match(line)),
+        )
+
+    assert counts(ITALIAN / name) == counts(DOCS / name)

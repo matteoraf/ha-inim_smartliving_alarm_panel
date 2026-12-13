@@ -72,6 +72,8 @@ The button opens the repository in the Marketplace on Home Assistant 2026.11 or 
 
 Then [add your panel](setup.md#adding-a-panel).
 
+To remove it later, see [Removing a panel](setup.md#removing-a-panel).
+
 ## Preview versions { #preview-versions }
 
 Versions such as `0.4.0a1` (preview) or `0.4.0b1` (beta) are published as GitHub *pre-releases*. They are offered only to users who ask for them.

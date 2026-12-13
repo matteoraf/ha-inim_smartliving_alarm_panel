@@ -6,14 +6,14 @@ Options set how the integration reads your panel and what it does when you arm. 
 
 When you add a panel, the last step asks for:
 
-*   **Number of Events to store in log**: how many recent events the event log sensor keeps.
-*   **Arm Home, Arm Away, Arm Night, Arm Vacation and Disarm Scenario**: which of your scenarios the alarm panel card runs for each button. An arm mode without a scenario is not offered; Disarm without a scenario fails with a message.
+*   **Number of events to keep in the log**: how many recent events the event log sensor keeps.
+*   **Arm home, Arm away, Arm night, Arm vacation and Disarm scenario**: which of your scenarios the alarm panel card runs for each button. An arm mode without a scenario is not offered; Disarm without a scenario fails with a message.
 
-The setup proposes **Arm Away** and **Disarm** from what your scenarios do to the areas you import. Check the proposal and change it if you like.
+The setup proposes **Arm away** and **Disarm** from what your scenarios do to the areas you import. Check the proposal and change it if you like.
 
-??? note "How Arm Away and Disarm are proposed"
+??? note "How Arm away and Disarm are proposed"
 
-    *   **Arm Away**: an imported scenario that arms every imported area (one that arms them all in total mode first, then the lowest number).
+    *   **Arm away**: an imported scenario that arms every imported area (one that arms them all in total mode first, then the lowest number).
     *   **Disarm**: the lowest-numbered imported scenario that disarms every imported area.
 
     What a scenario does to areas you do not import, or that your user code may not operate, does not matter. If no scenario fits, the mode stays without a scenario. Only the scenarios you import are offered, and not those that change areas, none of them your user code's (they would be refused); the mapping fields are shown only when at least one scenario can be offered.
@@ -54,7 +54,7 @@ Each area's switch arms in the mode chosen here when you turn it on. *Use the de
 
 ![The general settings](images/options-general.webp){ width="480" }
 
-The step names the user code the current PIN belongs to and the areas it controls. Leave **New PIN Code** empty to keep the current PIN; a new PIN is checked with the panel as at setup. The alarm panel modes can be mapped to the imported scenarios that change one of your user code's areas; a scenario mapped already stays listed.
+The step names the user code the current PIN belongs to and the areas it controls. Leave **New PIN code** empty to keep the current PIN; a new PIN is checked with the panel as at setup. The alarm panel modes can be mapped to the imported scenarios that change one of your user code's areas; a scenario mapped already stays listed.
 
 ### Polling { #polling }
 
@@ -90,6 +90,7 @@ With a SmartLAN/SI board, the panel's device page has a **Slow polling mode** sw
 *   While another app is connected, Home Assistant cannot reach the board: the entities are unavailable until the app disconnects, and commands sent from Home Assistant fail with a message that the board can't be reached or is in use by another app. While the installer software reads the panel's programming, this can last about a minute; the log may then say how long the panel did not answer.
 *   Home Assistant's own read can now and then take the board between two connections of the installer software. If the installer software then reports a connection error, try again.
 *   The mode turns itself off after **Turn off slow polling mode after** (60 minutes by default). Set it to 0 to keep it on until you turn it off, for example if you use the Inim app on your network every day. It stays on, with the same end time, when Home Assistant restarts. If another app holds the board while Home Assistant starts, the integration cannot set up at first and tries again by itself a little later.
+*   To program the panel with the installer software with nothing in the way, you can also disable the integration until you have finished (the panel's entry, ⋮ menu, **Disable**), and enable it again afterwards.
 *   The thermostats are read together with the rest of the panel, on every read or every few reads: at the first multiple of the slow polling interval that is at least the **Thermostats** interval.
 *   When it turns off, every part of the panel is read at once, then at the intervals above.
 *   To have it on at set times, use an automation that turns the switch on and off.
@@ -144,16 +145,16 @@ Everyone else works as before and never needs the code: your own account, other 
 
 | Option | Where | Values | Default | What it does |
 |---|---|---|---|---|
-| **Number of Events to store in log** | setup, General settings | 1 to 100 | 50 | How many recent events the event log sensor keeps in its attributes. |
-| **Arm Home Scenario** | setup, General settings | *None (Do Not Assign)* or an imported scenario | none | The scenario the alarm panel's Arm Home runs. |
-| **Arm Away Scenario** | setup, General settings | as above | proposed | The scenario the alarm panel's Arm Away runs. |
-| **Arm Night Scenario** | setup, General settings | as above | none | The scenario the alarm panel's Arm Night runs. |
-| **Arm Vacation Scenario** | setup, General settings | as above | none | The scenario the alarm panel's Arm Vacation runs. |
-| **Disarm Scenario** | setup, General settings | as above | proposed | The scenario the alarm panel's Disarm runs. |
+| **Number of events to keep in the log** | setup, General settings | 1 to 100 | 50 | How many recent events the event log sensor keeps in its attributes. |
+| **Arm home scenario** | setup, General settings | *None (do not assign)* or an imported scenario | none | The scenario the alarm panel's Arm home runs. |
+| **Arm away scenario** | setup, General settings | as above | proposed | The scenario the alarm panel's Arm away runs. |
+| **Arm night scenario** | setup, General settings | as above | none | The scenario the alarm panel's Arm night runs. |
+| **Arm vacation scenario** | setup, General settings | as above | none | The scenario the alarm panel's Arm vacation runs. |
+| **Disarm scenario** | setup, General settings | as above | proposed | The scenario the alarm panel's Disarm runs. |
 | **Area switches default arm mode** | General settings | *Total*, *Partial*, *Instant* | *Total* | The mode an area switch arms in when turned on. The arming mode select of each area offers every mode. |
 | **Area switches arm mode per area** | its own step | *Use the default*, *Total*, *Partial*, *Instant*, for each area | *Use the default* | A different mode for single areas' switches. |
 | **When zones are not ready** | General settings | *Refuse*, *Arm anyway and warn* | *Refuse* | What happens when zones are not ready at arming; see [Zones not ready](actions-events.md#zones-not-ready). |
-| **New PIN Code** | General settings | 1 to 6 digits, or empty | empty | A new PIN, checked with the panel. Empty keeps the current PIN. |
+| **New PIN code** | General settings | 1 to 6 digits, or empty | empty | A new PIN, checked with the panel. Empty keeps the current PIN. |
 | **Ask restricted users for the code** | Restricted users | *Off*, *Before disarming*, *Before disarming and arming* | *Off* | When the [restricted users](#restricted-users) type a code on the alarm cards. |
 | **Restricted users** | Restricted users | active users that are not administrators | none | The users who need the code; outputs are not available to them. |
 | **New code** | Restricted users | 4 to 16 characters, or empty | empty | The code, stored as a salted hash. Empty keeps the current code. |

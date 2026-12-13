@@ -67,7 +67,7 @@ async def test_english_texts_are_unchanged(
     assert t("notification_armed_not_ready_title", target="Area 3") == (
         "Inim Alarm - Area 3 armed with zones not ready"
     )
-    assert t("choice_none") == "None (Do Not Assign)"
+    assert t("choice_none") == "None (do not assign)"
     assert t("choice_scenario", number=3, name="Night") == "Scenario 3: Night"
     assert t("choice_unnamed_scenario", number=3) == "Unnamed Scenario 3"
     # English keeps the action and error texts as the code gives them

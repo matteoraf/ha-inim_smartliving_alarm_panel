@@ -1,11 +1,11 @@
 # Schede di allarme { #alarm-cards }
 
-L'integrazione include quattro schede per le tue plance, per ciò che le schede di Home Assistant non sanno fare con questa centrale: ogni scenario con l'indicazione se ora può inserire, un modo per ogni area inviato con un solo comando, una spunta *Inclusa* su ogni zona, e gli eventi della centrale con ogni dettaglio. La [plancia](dashboard.md) dell'integrazione è fatta con queste schede, e puoi aggiungerle a qualsiasi tua plancia. È l'integrazione stessa a caricarle: non c'è altro da installare.
+L'integrazione include quattro schede per le tue plance, per ciò che le schede di Home Assistant non sanno fare con questa centrale: ogni scenario con l'indicazione se ora può inserire, una modalità per ogni area inviata con un solo comando, una spunta *Inclusa* su ogni zona, e gli eventi della centrale con ogni dettaglio. La [plancia](dashboard.md) dell'integrazione è fatta con queste schede, e puoi aggiungerle a qualsiasi tua plancia. È l'integrazione stessa a caricarle: non c'è altro da installare.
 
 ![La scheda della centrale](images/cards-panel-light.webp#only-light){ width="800" }
 ![La scheda della centrale](images/cards-panel-dark.webp#only-dark){ width="800" }
 
-Ogni inserimento o disinserimento dalle schede chiede prima conferma, e la domanda dice quali zone non sono pronte (vedi [Prima chiede](#asking-first)). Le schede seguono il tuo tema, chiaro o scuro, e la lingua del tuo profilo di Home Assistant, italiano o inglese.
+Ogni inserimento o disinserimento dalle schede chiede prima conferma, e la domanda dice quali zone non sono pronte (vedi [La conferma prima di un comando](#asking-first)). Le schede seguono il tuo tema, chiaro o scuro, e la lingua del tuo profilo di Home Assistant, italiano o inglese.
 
 ## La scheda della centrale { #panel-card }
 
@@ -19,9 +19,9 @@ type: custom:inim-smartliving-alarm-card
 | Scenari | un pulsante per ogni scenario che il tuo codice utente può eseguire, nell'ordine della centrale, con ciò che fa a ogni area. Quello attivo è evidenziato e segnato *Attivo*; uno che le zone non pronte bloccherebbero è segnato *Non pronto*, con i nomi delle zone. Un pulsante chiede conferma prima di attivare lo scenario |
 | Zone non pronte | mentre un'area è disinserita: le zone che ne impedirebbero l'inserimento totale, con le loro aree; altrimenti *Ogni zona è pronta* |
 | Guasti | *Nessun guasto*, oppure ogni guasto che la centrale segnala |
-| Zone escluse | ogni zona esclusa, con *Includi*; quelle che Home Assistant ha escluso per inserire sono segnate *reinclusa al disinserimento* (vedi [Reinclusa al disinserimento](actions-events.md#included-again-on-disarm)) |
+| Zone escluse | ogni zona esclusa, con *Includi*; quelle che Home Assistant ha escluso per inserire sono segnate *reinclusa al disinserimento* (vedi [Reincluse al disinserimento](actions-events.md#included-again-on-disarm)) |
 | Sirene e chiamate | *Stop sirene e reset allarmi* e *Cancella coda telefonica*, che chiedono conferma prima dell'invio (vedi [Sirene e chiamate](entities.md#sirens-and-calls)) |
-| Scenario personalizzato | chiuso all'inizio: un modo per ogni area (*Nessuna modifica*, *Disinserita*, *Totale*, *Parziale*, *Immediata*), inviati insieme con un solo comando con *Invia a … aree*. Le zone non pronte per le tue scelte sono elencate mentre scegli, ognuna con la sua spunta *Inclusa* |
+| Scenario personalizzato | chiuso all'inizio: una modalità per ogni area (*Nessuna modifica*, *Disinserita*, *Totale*, *Parziale*, *Immediata*), inviate insieme con un solo comando con *Invia a … aree*. Le zone non pronte per le tue scelte sono elencate mentre scegli, ognuna con la sua spunta *Inclusa* |
 
 ![Scenario personalizzato](images/cards-custom-light.webp#only-light){ width="800" }
 ![Scenario personalizzato](images/cards-custom-dark.webp#only-dark){ width="800" }
@@ -33,7 +33,7 @@ type: custom:inim-smartliving-area-card
 area: 1
 ```
 
-Un'area: il suo nome e il suo stato, i segni *Allarme*, *Manomissione* e *Memoria allarmi* mentre sono attivi, e un pulsante per ogni modo, con quello attuale evidenziato. Mentre l'area è disinserita, sotto i pulsanti sono indicate le zone che ne impedirebbero l'inserimento totale.
+Un'area: il suo nome e il suo stato, i segni *Allarme*, *Manomissione* e *Memoria allarmi* mentre sono attivi, e un pulsante per ogni modalità, con quella attuale evidenziata. Mentre l'area è disinserita, sotto i pulsanti sono indicate le zone che ne impedirebbero l'inserimento totale.
 
 ![La scheda dell'area](images/cards-area-light.webp#only-light){ width="400" }
 ![La scheda dell'area](images/cards-area-dark.webp#only-dark){ width="400" }
@@ -68,7 +68,7 @@ Seleziona un evento per ogni dettaglio: la data e l'ora al secondo, il suo grupp
 ![I dettagli di un evento](images/cards-event-details-light.webp#only-light){ width="500" }
 ![I dettagli di un evento](images/cards-event-details-dark.webp#only-dark){ width="500" }
 
-## Prima chiede { #asking-first }
+## La conferma prima di un comando { #asking-first }
 
 Prima di inviare un comando la scheda chiede conferma, e chiede alla centrale quali zone non sono pronte per quel preciso comando:
 
@@ -78,12 +78,12 @@ Prima di inviare un comando la scheda chiede conferma, e chiede alla centrale qu
 | Cosa | La domanda | Pulsanti |
 |---|---|---|
 | Disinserimento | quali aree, e il loro stato attuale | *Annulla*, *Disinserisci* |
-| Inserimento, ogni zona pronta | quali aree e in quale modo, o cosa fa lo scenario | *Annulla*, *Inserisci* (o *Attiva*, *Invia*) |
+| Inserimento, ogni zona pronta | quali aree e in quale modalità, o cosa fa lo scenario | *Annulla*, *Inserisci* (o *Attiva*, *Invia*) |
 | Inserimento, zone non pronte | ogni zona con la sua area, il suo stato e cosa le fa *Inserisci con esclusione* | *Annulla*, *Inserisci comunque*, *Inserisci con esclusione* |
 | *Stop sirene e reset allarmi*, *Cancella coda telefonica* | la domanda del pulsante | *Annulla*, *Ferma sirene* (o *Cancella*) |
 
 *   **Inserisci comunque** invia il comando con le zone come sono (il campo `force` delle azioni). La centrale può comunque rifiutare, se è impostata per non consentire l'inserimento con zone non pronte.
-*   **Inserisci con esclusione** esclude le zone non pronte, poi inserisce (vedi [Inserisci con esclusione](actions-events.md#arm-with-bypass)): le zone ritardate, ritardate visualizzabili e di percorso restano come sono, e Home Assistant reinclude le zone escluse quando una delle loro aree viene disinserita, ovunque venga disinserita. È in grigio, con il motivo, quando una zona non può essere esclusa o non è in nessuna delle aree del tuo codice utente, quando non sono pronte solo zone ritardate, e quando una zona ritardata è in un'area inserita in modo **immediato**: il modo immediato non ha tempo di uscita, quindi quella zona bloccherebbe l'inserimento.
+*   **Inserisci con esclusione** esclude le zone non pronte, poi inserisce (vedi [Inserisci con esclusione](actions-events.md#arm-with-bypass)): le zone ritardate, ritardate visualizzabili e di percorso restano come sono, e Home Assistant reinclude le zone escluse quando una delle loro aree viene disinserita, ovunque venga disinserita. È in grigio, con il motivo, quando una zona non può essere esclusa o non è in nessuna delle aree del tuo codice utente, quando non sono pronte solo zone ritardate, e quando una zona ritardata è in un'area inserita in modalità **immediata**: la modalità immediata non ha tempo di uscita, quindi quella zona bloccherebbe l'inserimento.
 
 Il comando controlla di nuovo le zone quando viene inviato. Se la centrale rifiuta, la scheda mostra il motivo dato dalla centrale e lascia aperta la domanda.
 
