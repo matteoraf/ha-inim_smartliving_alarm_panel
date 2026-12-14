@@ -4,7 +4,6 @@ Assistant and never sent to the panel; everyone else as before."""
 import asyncio
 import json
 import logging
-import re
 from typing import Any
 
 from homeassistant.auth.models import User
@@ -43,6 +42,7 @@ from custom_components.inim_smartliving_alarm.ha_code import (
 from custom_components.inim_smartliving_alarm.protocol.commands import ArmMode
 from custom_components.inim_smartliving_alarm.stored_config import stored_zone
 
+from .conftest import shows
 from .fake_panel import FakePanel, const as c
 from .test_config_flow import open_options, unload_all
 from .test_init_baseline import (
@@ -103,12 +103,6 @@ async def restrict(
     result = await hass.config_entries.options.async_configure(result["flow_id"], data)
     await hass.async_block_till_done()
     return result
-
-
-def shows(code: str, text: str) -> bool:
-    """Whether a text holds a code as a value of its own: not inside a
-    longer number or a hex string (a salt, a hash, a timestamp)."""
-    return re.search(rf"(?<![0-9a-f]){code}(?![0-9a-f])", text) is not None
 
 
 def writes(panel: FakePanel) -> list[Any]:

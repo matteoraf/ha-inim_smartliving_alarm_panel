@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import AsyncGenerator, Awaitable, Callable, Iterable, Iterator
+import re
 import socket
 from typing import Any
 
@@ -144,6 +145,14 @@ def fresh_reconnect_pauses(monkeypatch: pytest.MonkeyPatch) -> None:
 def label_block(names: Iterable[str]) -> str:
     """A label table as stored: 16 bytes per name, space padded, as hex."""
     return b"".join(name.encode("ascii").ljust(16) for name in names).hex()
+
+
+def shows(value: str, text: str) -> bool:
+    """Whether a text holds a value (a PIN, a code) as a value of its own: on
+    its own or in a sentence, not inside a longer run of letters and digits
+    (a device ID, an entry ID, a port, a hash)."""
+    pattern = rf"(?<![0-9A-Za-z]){re.escape(value)}(?![0-9A-Za-z])"
+    return re.search(pattern, text) is not None
 
 
 async def accepted(command: Awaitable[CommandResult]) -> bool:
