@@ -24,6 +24,7 @@ from custom_components.inim_smartliving_alarm.coordinator import (
 )
 from custom_components.inim_smartliving_alarm.stored_config import area_names
 
+from .conftest import shows
 from .fake_panel import FakePanel, const as c
 from .fake_panel.server import TRANSPORT_G
 from .test_config_flow import (
@@ -94,7 +95,7 @@ async def test_pin_matching_no_code_at_setup(
     (flow,) = reauth_flows(hass, entry)
     assert flow["step_id"] == "reauth_pin"
     assert reauth_issue(hass, entry) is not None
-    assert "1234" not in caplog.text
+    assert not shows("1234", caplog.text)
 
     # A PIN of no user code is refused in the form
     result = await hass.config_entries.flow.async_configure(
@@ -144,7 +145,7 @@ async def test_pin_changed_while_running(
     assert coordinator.pin_check_reason == "refused_command"
     assert not coordinator.panel.user_code_found
     assert "no longer matches any user code" in caplog.text
-    assert "1234" not in caplog.text
+    assert not shows("1234", caplog.text)
     assert len(panel.requests) > reads
 
     # Another refusal within the minute: no new lookup, no second request

@@ -74,7 +74,7 @@ from custom_components.inim_smartliving_alarm.protocol.model import (
 from custom_components.inim_smartliving_alarm.selection import SCENARIO_MAPPING_KEYS
 from custom_components.inim_smartliving_alarm.stored_config import BLOCKS
 
-from .conftest import add_entry, items_form
+from .conftest import add_entry, items_form, shows
 from .fake_panel import FakePanel, panel_demo
 from .test_config_flow import open_options
 
@@ -620,10 +620,32 @@ async def test_no_secret_in_the_reply(
     await hass.async_block_till_done()
     [panel] = await panels(hass, hass_ws_client)
     text = json.dumps(panel)
-    for secret in (*DEMO_PINS, "board-user-x7", "board-secret-q9"):
+    for pin in DEMO_PINS:  # the reply also holds random IDs
+        assert not shows(pin, text), pin
+    for secret in ("board-user-x7", "board-secret-q9"):
         assert secret not in text
     for phone in panel["devices"]["phone_numbers"]:
         assert set(phone) == {"number", "label"}
+
+
+@pytest.mark.parametrize(
+    ("text", "found"),
+    [
+        (json.dumps({"pin": "1234"}), True),
+        (json.dumps({"pin": 1234}), True),
+        (json.dumps({"error": "PIN 1234 refused"}), True),
+        ("1234", True),
+        (json.dumps({"id": "a1234b"}), False),
+        (json.dumps({"entry_id": "01M9R31234QD"}), False),
+        (json.dumps({"device": "4044193df6fe1234a86000c8bbf076eb"}), False),
+        (json.dumps({"port": 41234}), False),
+        (json.dumps({"pin": "12345"}), False),
+    ],
+)
+def test_a_pin_is_found_as_a_value_of_its_own(text: str, found: bool) -> None:
+    """A PIN on its own or in a sentence is found; inside a longer ID or
+    number it is not."""
+    assert shows("1234", text) is found
 
 
 @pytest.mark.real_http
