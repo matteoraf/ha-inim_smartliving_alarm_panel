@@ -1541,6 +1541,7 @@
 <span class="w">  </span><span class="nt">config_entry_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">your_config_entry_id</span>
 </code></pre></div>
 <p>It fails, and keeps the stored configuration, when the panel cannot be reached, is in programming mode, or returns an incomplete configuration.</p>
+<p>Only administrators can run this action or press the button of the same name: for any other user both are refused and nothing is read. Automations can always use them; a script uses them as the user who started it.</p>
 <h2 id="events">Events<a class="headerlink" href="#events" title="Permanent link">&para;</a></h2>
 <p>Automations can react to these events with an event trigger. They come from the integration's own commands; what the panel logs comes through the <a href="../entities/#panel-events">event entities</a>.</p>
 <h3 id="event-zones-not-ready">Zones not ready<a class="headerlink" href="#event-zones-not-ready" title="Permanent link">&para;</a></h3>
