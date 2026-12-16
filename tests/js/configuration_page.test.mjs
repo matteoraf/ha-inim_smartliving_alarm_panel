@@ -63,7 +63,15 @@ function paths(object, prefix = "") {
 
 test("the command and the tabs", () => {
   assert.equal(WS_TYPE, "inim_smartliving_alarm/configuration");
-  assert.deepEqual(TABS, ["overview", "areas", "zones", "scenarios", "outputs", "devices"]);
+  assert.deepEqual(TABS, [
+    "overview",
+    "areas",
+    "zones",
+    "scenarios",
+    "outputs",
+    "devices",
+    "private",
+  ]);
 });
 
 test("English and Italian have the same texts", () => {

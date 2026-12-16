@@ -25,8 +25,9 @@ from .const import (
     BOARD_SMARTLAN_G,
 )
 from .panel_view import configuration_view
+from .private_data import PIN_TABLE, installer_code, installer_code_index
 from .protocol import registers as reg
-from .protocol.commands import decode_pin, encode_pin
+from .protocol.commands import encode_pin
 from .protocol.events import (
     EVENT_RECORD_LENGTH,
     decode_event_pointers,
@@ -82,7 +83,6 @@ _CACHED: dict[str, str] = {
     "physical_map_keypads": stored_config.PHYSICAL_MAP,
 }
 _PHYSICAL_MAP = "physical_map"
-PIN_TABLE = "pin_table"  # the report block of the PIN table
 
 
 @dataclass(frozen=True, slots=True)
@@ -302,48 +302,10 @@ def _panel(data: ReportInput) -> dict[str, Any]:
     if data.user_code is not None:
         section["user_code"] = dict(data.user_code)
     if reads is not None and shown(Privacy.SECRET, level):
-        installer = _installer_code(reads)
+        installer = installer_code(reads)
         if installer is not None:
             section["installer_code"] = installer
     return section
-
-
-# The firmware families whose PIN table is known to hold the installer code
-# after the user codes
-_INSTALLER_CODE_FAMILIES = frozenset({"5.1", "6"})
-
-
-def _installer_code_index(reads: ReportReads) -> int | None:
-    """The installer code's index in the PIN table block read for the report.
-
-    None when the panel is read with another model's profile, or with a
-    layout whose PIN table is not known to hold it, or when the block does
-    not reach that entry.
-    """
-    if reads.fallback or reads.table.family not in _INSTALLER_CODE_FAMILIES:
-        return None
-    block = reads.table.block(PIN_TABLE)
-    index = reads.model.installer_code_index
-    if block is None or block.length < (index + 1) * reads.model.pin_length:
-        return None
-    return index
-
-
-def _installer_code(reads: ReportReads) -> dict[str, Any] | None:
-    """The installer code from the PIN table read for the report.
-
-    Its entry number (1-based) and its digits (None when empty); None when
-    it is not known (see _installer_code_index) or the table was not read.
-    """
-    index = _installer_code_index(reads)
-    read = _by_name(reads).get(PIN_TABLE)
-    if index is None or read is None or read.data is None:
-        return None
-    size = reads.model.pin_length
-    entry = read.data[index * size : (index + 1) * size]
-    if len(entry) < size:
-        return None
-    return {"entry": index + 1, "pin": decode_pin(entry)}
 
 
 def _si_reply_fields(raw: bytes, level: Level) -> dict[str, Any] | None:
@@ -821,7 +783,7 @@ def build_report(data: ReportInput) -> dict[str, Any]:
             )
             for read in data.reads.reads
         ]
-        installer = _installer_code_index(data.reads)
+        installer = installer_code_index(data.reads)
         if installer is not None and shown(Privacy.SECRET, level):
             # Which entry of the PIN table is the installer code
             for block in blocks:

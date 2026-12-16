@@ -49,6 +49,7 @@ from custom_components.inim_smartliving_alarm.const import (
 )
 from custom_components.inim_smartliving_alarm.issues import ISSUES, issue_id
 from custom_components.inim_smartliving_alarm.polling import PollGroup
+from custom_components.inim_smartliving_alarm.private_data import BOARD_FIELDS, ERRORS
 from custom_components.inim_smartliving_alarm.protocol.config import (
     ZONE_OPTION_FLAGS,
     Balancing,
@@ -744,6 +745,8 @@ def all_keys() -> dict[str, list[str]]:
         "pollGroup": [member.value for member in PollGroup],
         "issue": list(ISSUES),
         "deviceClass": [member.value for member in BinarySensorDeviceClass],
+        "boardField": list(BOARD_FIELDS),
+        "privateError": list(ERRORS),
     }
 
 

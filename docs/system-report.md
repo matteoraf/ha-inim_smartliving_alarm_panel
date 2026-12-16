@@ -43,14 +43,7 @@ At **Redacted**, one download gives a plain file you can attach to a GitHub issu
 
     The board's own details (its network settings and firmware) are read from the board itself. A SmartLAN/SI board is asked directly, so they are included even when Home Assistant is on another subnet; if the board is in use by another app at that moment, the report falls back to a search of Home Assistant's own network. A SmartLAN/G board's details are included only when Home Assistant is on the same network as the board. What is never read, at any level: the panel's cloud keys, account ID and address, and the board's internal keys.
 
-### Finding the installer code { #finding-the-installer-code }
-
-If you don't have your panel's installer code, a **Full confidential** report shows it (panel firmware 5.1 or newer):
-
-1.  Set the *Diagnostics level* to *Full confidential* and download diagnostics twice, as described above.
-2.  Open the second file, the readable copy, with the viewer: `python3 scripts/inim_report.py show REPORT.json`. The summary's **Installer code** row shows it, with its entry in the panel's PIN table. In the file itself it is under `panel` → `installer_code`.
-
-The readable copy holds every PIN of your panel: keep it private, and delete it once you have the code. Reports at other levels never show the installer code.
+If you don't have your panel's installer code, see [Finding the installer code](configuration-view.md#finding-the-installer-code).
 
 ## Reading a report { #reading-a-report }
 

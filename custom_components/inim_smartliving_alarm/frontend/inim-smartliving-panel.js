@@ -5,12 +5,19 @@
 // integration for it once when the page opens (the admins-only
 // inim_smartliving_alarm/configuration websocket command): nothing is read
 // from the panel. Only the "Now" column follows the entities' states.
+// The Private data tab reads the codes, phone numbers, key serials and the
+// board's passwords from the panel only when Show is selected (the
+// admins-only inim_smartliving_alarm/private_data command), and drops them
+// when the tab, the panel or the page is left. Download saves the page as a
+// JSON file, with the private data only while it is shown.
 // Plain JavaScript without a build step or imports; loaded by Home
 // Assistant only when the page is opened.
 
 export const WS_TYPE = "inim_smartliving_alarm/configuration";
+export const PRIVATE_WS_TYPE = "inim_smartliving_alarm/private_data";
 export const ELEMENT = "inim-smartliving-panel";
-export const TABS = ["overview", "areas", "zones", "scenarios", "outputs", "devices"];
+export const TABS = ["overview", "areas", "zones", "scenarios", "outputs", "devices", "private"];
+export const PRIVATE_TAB = "private";
 const DASH = "—";
 
 // --------------------------------------------------------------- texts
@@ -26,8 +33,12 @@ export const TEXTS = {
       scenarios: "Scenarios",
       outputs: "Outputs",
       devices: "Devices",
+      private: "Private data",
     },
     panelPicker: "Panel",
+    download: "Download",
+    downloadHint:
+      "Save this page as a JSON file. The private data is in it only while it is shown.",
     loading: "Loading…",
     noPanels:
       "No Inim SmartLiving panel is loaded. Add the integration, or check that it is set up, then open this page again.",
@@ -154,6 +165,34 @@ export const TEXTS = {
     devicesUnknown:
       "Not known: read the panel configuration again to store the enabled devices.",
     nothing: "Nothing to show.",
+    // Private data
+    privateIntro:
+      "The user codes with their PINs, the installer code, the phone numbers, the key serials and the board's passwords, read from the panel when you select Show. Home Assistant does not keep them: they are cleared when you leave this tab or this page.",
+    privateShow: "Show",
+    privateReadAgain: "Read again",
+    privateHide: "Hide",
+    privateReading: "Reading from the panel…",
+    privateError: "The private data could not be read: {error}",
+    privateFallback:
+      "The panel is read with the layout of another model: these values may be wrong.",
+    privateKeepSafe:
+      "If you download this page now, the file holds these values: keep it private.",
+    userCodes: "User codes",
+    itemName: "Name",
+    pin: "PIN",
+    empty: "Empty",
+    haCode: "Used by Home Assistant",
+    codesWithoutPin: "No PIN: {numbers}",
+    installerCode: "Installer code",
+    notAvailable: "Not available",
+    notAvailableModel: "Not available for this panel's model and firmware",
+    phonesWithout: "No number: {numbers}",
+    keysWithout: "No serial number: {numbers}",
+    serial: "Serial number",
+    panelAndBoard: "Panel and board",
+    panelSerial: "Panel serial number",
+    boardNoReply:
+      "The board did not answer: Home Assistant may not be on its network, or another app is using it.",
     units: {
       area: ["area", "areas"],
       zone: ["zone", "zones"],
@@ -320,6 +359,28 @@ export const TEXTS = {
         vibration: "Vibration",
         window: "Window",
       },
+      boardField: {
+        mac: "MAC address",
+        ip: "IP address",
+        subnet_mask: "Subnet mask",
+        gateway: "Gateway",
+        dns: "DNS",
+        port: "Port",
+        board_firmware: "Board firmware",
+        dynamic_dns_host: "Dynamic DNS host",
+        dynamic_dns_user: "Dynamic DNS user name",
+        dynamic_dns_password: "Dynamic DNS password",
+        lan_password_enabled: "LAN password on",
+        lan_password: "LAN password",
+      },
+      privateError: {
+        private_data_unavailable:
+          "The panel did not answer, so its private data was not read. Try again later.",
+        private_data_programming:
+          "The panel is in programming mode, so its private data was not read. Try again when programming has ended.",
+        private_data_debug_log:
+          "Home Assistant's debug log records every message sent to the browser, so the private data was not read. Set the log level of homeassistant.components.websocket_api to info, then try again.",
+      },
     },
   },
   it: {
@@ -332,8 +393,12 @@ export const TEXTS = {
       scenarios: "Scenari",
       outputs: "Uscite",
       devices: "Dispositivi",
+      private: "Dati riservati",
     },
     panelPicker: "Centrale",
+    download: "Scarica",
+    downloadHint:
+      "Salva questa pagina in un file JSON. I dati riservati ci sono solo mentre sono mostrati.",
     loading: "Caricamento…",
     noPanels:
       "Nessuna centrale Inim SmartLiving è caricata. Aggiungi l'integrazione, o controlla che sia configurata, poi apri di nuovo questa pagina.",
@@ -454,6 +519,33 @@ export const TEXTS = {
     devicesUnknown:
       "Non noto: rileggi la configurazione della centrale per memorizzare i dispositivi abilitati.",
     nothing: "Niente da mostrare.",
+    privateIntro:
+      "I codici utente con i loro codici PIN, il codice installatore, i numeri di telefono, i numeri di serie delle chiavi e le password della scheda SmartLAN, letti dalla centrale quando selezioni Mostra. Home Assistant non li tiene: vengono cancellati quando apri un'altra scheda o lasci questa pagina.",
+    privateShow: "Mostra",
+    privateReadAgain: "Leggi di nuovo",
+    privateHide: "Nascondi",
+    privateReading: "Lettura dalla centrale…",
+    privateError: "Non è stato possibile leggere i dati riservati: {error}",
+    privateFallback:
+      "La centrale è letta con la struttura di un altro modello: questi valori potrebbero essere sbagliati.",
+    privateKeepSafe:
+      "Se scarichi questa pagina ora, il file contiene questi valori: tienilo per te.",
+    userCodes: "Codici utente",
+    itemName: "Nome",
+    pin: "Codice PIN",
+    empty: "Vuoto",
+    haCode: "Usato da Home Assistant",
+    codesWithoutPin: "Senza codice PIN: {numbers}",
+    installerCode: "Codice installatore",
+    notAvailable: "Non disponibile",
+    notAvailableModel: "Non disponibile per il modello e il firmware di questa centrale",
+    phonesWithout: "Senza numero: {numbers}",
+    keysWithout: "Senza numero di serie: {numbers}",
+    serial: "Numero di serie",
+    panelAndBoard: "Centrale e scheda",
+    panelSerial: "Numero di serie della centrale",
+    boardNoReply:
+      "La scheda non ha risposto: Home Assistant potrebbe non essere sulla sua rete, o un'altra app la sta usando.",
     units: {
       area: ["area", "aree"],
       zone: ["zona", "zone"],
@@ -618,6 +710,28 @@ export const TEXTS = {
         update: "Aggiornamento",
         vibration: "Vibrazione",
         window: "Finestra",
+      },
+      boardField: {
+        mac: "Indirizzo MAC",
+        ip: "Indirizzo IP",
+        subnet_mask: "Subnet mask",
+        gateway: "Gateway",
+        dns: "DNS",
+        port: "Porta",
+        board_firmware: "Firmware della scheda",
+        dynamic_dns_host: "Host del DNS dinamico",
+        dynamic_dns_user: "Nome utente del DNS dinamico",
+        dynamic_dns_password: "Password del DNS dinamico",
+        lan_password_enabled: "Password LAN attiva",
+        lan_password: "Password LAN",
+      },
+      privateError: {
+        private_data_unavailable:
+          "La centrale non ha risposto, quindi i suoi dati riservati non sono stati letti. Riprova più tardi.",
+        private_data_programming:
+          "La centrale è in programmazione, quindi i suoi dati riservati non sono stati letti. Riprova al termine della programmazione.",
+        private_data_debug_log:
+          "Il log di debug di Home Assistant registra ogni messaggio inviato al browser, quindi i dati riservati non sono stati letti. Imposta il livello di log di homeassistant.components.websocket_api su info, poi riprova.",
       },
     },
   },
@@ -1131,6 +1245,157 @@ export function nowState(hass, entityId) {
   return { text, active: state.state === "on" };
 }
 
+// ----------------------------------------------------- the private data
+
+/** The Private data tab: cards of rows, from the private_data command's
+ * reply. Only the items with a value are listed; the others are named by
+ * their numbers in a note. A list the panel's model and firmware do not
+ * have (null) is "not available". */
+export function privateCards(data, panel, t) {
+  const named = (item, fallback) => item.label || `${fallback} ${item.number}`;
+  const listCard = (key, title, items, valueKey, nameWord, valueTitle, without, chips) => {
+    const card = { key, title, columns: ["#", t.itemName, valueTitle], rows: [] };
+    if (!items) {
+      card.note = t.notAvailableModel;
+      return card;
+    }
+    const missing = [];
+    for (const item of items) {
+      if (item[valueKey] === null || item[valueKey] === undefined) {
+        missing.push(item.number);
+        continue;
+      }
+      card.rows.push({
+        number: item.number,
+        name: named(item, nameWord),
+        value: item[valueKey],
+        chips: chips ? chips(item) : [],
+      });
+    }
+    if (missing.length) card.note = fill(without, { numbers: ranges(missing) });
+    return card;
+  };
+  const haCode = panel?.user_code?.number;
+  const codes = listCard(
+    "user_codes",
+    t.userCodes,
+    data.user_codes,
+    "pin",
+    t.code,
+    t.pin,
+    t.codesWithoutPin,
+    (item) => (item.number === haCode ? [{ text: t.haCode, tone: "on" }] : []),
+  );
+  let installer = t.notAvailableModel;
+  if (data.installer_code) installer = data.installer_code.pin ?? t.empty;
+  const installerCard = { key: "installer_code", title: t.installerCode, rows: [[t.code, installer]] };
+  const phones = listCard(
+    "phone_numbers",
+    t.phoneNumbers,
+    data.phone_numbers,
+    "phone",
+    t.phoneNumber,
+    t.phoneNumber,
+    t.phonesWithout,
+  );
+  const keys = listCard("keys", t.keys, data.keys, "serial", t.key, t.serial, t.keysWithout);
+  const board = data.board || {};
+  const rows = [
+    [t.panelSerial, data.panel_serial ?? t.notAvailable],
+    [t.board, word(t, "board", board.type)],
+  ];
+  const boardCard = { key: "board", title: t.panelAndBoard, rows };
+  if (board.fields) {
+    for (const [field, found] of Object.entries(board.fields)) {
+      let shown = found;
+      if (found === null || found === undefined) shown = t.notAvailable;
+      else if (found === "") shown = t.empty;
+      else if (typeof found === "boolean") shown = found ? t.yes : t.no;
+      rows.push([word(t, "boardField", field), String(shown)]);
+    }
+  } else {
+    boardCard.note = t.boardNoReply;
+  }
+  return { fallback: Boolean(data.fallback), cards: [codes, installerCard, phones, keys, boardCard] };
+}
+
+/** A failed read's text: the page's own for the integration's errors. */
+export function privateErrorText(err, t) {
+  const own = t.words.privateError[err?.translation_key];
+  if (own) return own;
+  return fill(t.privateError, { error: err?.message || String(err) });
+}
+
+/** The private data of one read at a time, for the panel it was read for.
+ *
+ * clear() drops it, and makes a read still running drop its reply when it
+ * comes: the page clears it when the tab, the panel or the page is left. */
+export class PrivateData {
+  constructor() {
+    this._read = 0;
+    this.clear();
+  }
+
+  /** A read starts for a panel: what was shown goes; its token. */
+  start(entryId) {
+    this.clear();
+    this.entryId = entryId;
+    this.loading = true;
+    return this._read;
+  }
+
+  /** The reply of a read; kept only if it is the latest read's. */
+  finish(token, data) {
+    if (token !== this._read) return false;
+    this.data = data;
+    this.loading = false;
+    return true;
+  }
+
+  /** A read failed; the error is kept only if it is the latest read's. */
+  fail(token, error) {
+    if (token !== this._read) return false;
+    this.error = error;
+    this.loading = false;
+    return true;
+  }
+
+  clear() {
+    this._read += 1;
+    this.entryId = null;
+    this.data = null;
+    this.error = null;
+    this.loading = false;
+  }
+
+  /** The data shown for a panel; null when none is. */
+  shown(entryId) {
+    return this.data && this.entryId === entryId ? this.data : null;
+  }
+}
+
+/** The content of a download: the panel's page, and its private data only
+ * when given (it is on screen). */
+export function downloadContent(panel, shown, now = new Date()) {
+  const content = { created: now.toISOString(), configuration: panel };
+  if (shown) content.private_data = shown;
+  return content;
+}
+
+/** A download's file name, with the panel's name and the local date. */
+export function downloadFileName(panel, now = new Date()) {
+  const slug =
+    String(panel?.title || "")
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "panel";
+  const pad = (n) => String(n).padStart(2, "0");
+  const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  return `inim-smartliving-${slug}-${date}.json`;
+}
+
 // ------------------------------------------------------------ the page
 
 const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -1231,6 +1496,22 @@ button[data-entity]:hover, button[data-entity]:focus-visible { color: var(--prim
 .item { display: flex; justify-content: space-between; gap: 12px; align-items: center; border-top: 1px solid var(--divider-color); padding-top: 8px; margin-top: 8px; font-size: 14px; }
 .item .k { text-align: right; }
 .message { padding: 32px 16px; text-align: center; color: var(--secondary-text-color); }
+.bar button.download, .actions button {
+  font: inherit; font-size: 14px; font-weight: 500; color: var(--primary-color); background: transparent;
+  border: 1px solid var(--divider-color); border-radius: 18px; padding: 6px 14px; min-height: 36px; cursor: pointer;
+}
+.actions button.primary { background: var(--primary-color); color: var(--text-primary-color, #fff); border-color: transparent; }
+.actions button:disabled { opacity: 0.6; cursor: default; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.intro p { margin: 0; font-size: 14px; }
+.intro .note { margin-top: 12px; }
+.note.warn { color: var(--warning-color, #a34700); }
+.spinner {
+  width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--divider-color);
+  border-top-color: var(--primary-color); animation: spin 0.8s linear infinite; display: inline-block;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+td.secret { font-family: var(--code-font-family, monospace); }
 `;
 
 // The element exists only in a browser (the tests import the functions above)
@@ -1246,6 +1527,14 @@ function defineElement() {
       this._panels = null;
       this._error = null;
       this._requested = false;
+      this._private = new PrivateData();
+    }
+
+    // Leaving the page drops the private data, from the page's content too:
+    // the element may be shown again later
+    disconnectedCallback() {
+      this._private.clear();
+      if (this._tab === PRIVATE_TAB) this._render();
     }
 
     set hass(hass) {
@@ -1320,7 +1609,11 @@ function defineElement() {
       const title = panel && this._panels.length === 1 ? `${t.title} · ${panel.title}` : t.title;
       this.shadowRoot.innerHTML = `<style>${STYLE}</style>
         <header>
-          <div class="bar"><span class="menu"></span><h1>${esc(title)}</h1>${picker}</div>
+          <div class="bar"><span class="menu"></span><h1>${esc(title)}</h1>${picker}${
+            panel
+              ? `<button class="download" title="${esc(t.downloadHint)}">${esc(t.download)}</button>`
+              : ""
+          }</div>
           ${panel ? `<div class="sub">${esc(t.subtitle)}</div>` : ""}
           ${tabs}
         </header>
@@ -1354,6 +1647,8 @@ function defineElement() {
           return this._outputs(t, panel);
         case "devices":
           return this._devices(t, panel);
+        case PRIVATE_TAB:
+          return this._privateData(t, panel);
         default:
           return this._overview(t, panel);
       }
@@ -1492,20 +1787,108 @@ function defineElement() {
         .join("")}</div>`;
     }
 
+    _privateData(t, panel) {
+      const state = this._private;
+      const shown = state.shown(panel.entry_id);
+      const loading = state.loading && state.entryId === panel.entry_id;
+      const actions = [
+        `<button class="primary" data-private="show"${loading ? " disabled" : ""}>${esc(
+          shown ? t.privateReadAgain : t.privateShow,
+        )}</button>`,
+        shown ? `<button data-private="hide">${esc(t.privateHide)}</button>` : "",
+        loading ? `<span class="spinner" aria-hidden="true"></span><span class="k">${esc(t.privateReading)}</span>` : "",
+      ].join("");
+      const error = state.error && state.entryId === panel.entry_id ? state.error : null;
+      let body = "";
+      if (shown) {
+        const { fallback, cards } = privateCards(shown, panel, t);
+        body = `${fallback ? `<p class="note warn">${esc(t.privateFallback)}</p>` : ""}
+          <div class="grid">${cards.map((card) => this._privateCard(card)).join("")}</div>`;
+      }
+      return `<section class="card intro"><p>${esc(t.privateIntro)}</p>
+          <div class="actions">${actions}</div>
+          ${error ? `<p class="note warn" role="alert">${esc(error)}</p>` : ""}
+          ${shown ? `<p class="note">${esc(t.privateKeepSafe)}</p>` : ""}</section>${body}`;
+    }
+
+    _privateCard(card) {
+      let content = "";
+      if (card.columns) {
+        content = card.rows.length
+          ? `<div class="scroll"><table><thead><tr>${card.columns
+              .map((h) => `<th scope="col">${esc(h)}</th>`)
+              .join("")}</tr></thead><tbody>${card.rows
+              .map(
+                (row) => `<tr><td>${row.number}</td><td class="name">${esc(row.name)}${row.chips
+                  .map((item) => ` ${chip(item)}`)
+                  .join("")}</td><td class="secret">${esc(row.value)}</td></tr>`,
+              )
+              .join("")}</tbody></table></div>`
+          : "";
+      } else {
+        content = `<div class="kv">${card.rows
+          .map(([k, v]) => `<span class="k">${esc(k)}</span><span class="secret">${esc(v)}</span>`)
+          .join("")}</div>`;
+      }
+      return `<section class="card"><h2>${esc(card.title)}</h2>${content}${
+        card.note ? `<p class="note">${esc(card.note)}</p>` : ""
+      }</section>`;
+    }
+
+    async _showPrivate() {
+      const panel = this._current;
+      if (!panel) return;
+      const token = this._private.start(panel.entry_id);
+      this._render();
+      try {
+        const data = await this._hass.callWS({ type: PRIVATE_WS_TYPE, entry_id: panel.entry_id });
+        this._private.finish(token, data);
+      } catch (err) {
+        this._private.fail(token, privateErrorText(err, texts(this._language)));
+      }
+      this._render();
+    }
+
+    _download() {
+      const panel = this._current;
+      if (!panel) return;
+      // The private data only while it is on screen
+      const shown = this._tab === PRIVATE_TAB ? this._private.shown(panel.entry_id) : null;
+      const text = JSON.stringify(downloadContent(panel, shown), null, 2);
+      const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = downloadFileName(panel);
+      this.shadowRoot.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 0);
+    }
+
     _bind() {
       const root = this.shadowRoot;
       root.querySelector("select")?.addEventListener("change", (ev) => {
         this._entryId = ev.target.value;
         this._area = null;
         this._open.clear();
+        this._private.clear();
         this._render();
       });
       for (const button of root.querySelectorAll("nav button")) {
         button.addEventListener("click", () => {
+          if (button.dataset.tab !== this._tab) this._private.clear();
           this._tab = button.dataset.tab;
           this._render();
         });
       }
+      root.querySelector("button.download")?.addEventListener("click", () => this._download());
+      root.querySelector('button[data-private="show"]')?.addEventListener("click", () =>
+        this._showPrivate(),
+      );
+      root.querySelector('button[data-private="hide"]')?.addEventListener("click", () => {
+        this._private.clear();
+        this._render();
+      });
       for (const button of root.querySelectorAll(".filters button")) {
         button.addEventListener("click", () => {
           this._area = button.dataset.area === "" ? null : Number(button.dataset.area);

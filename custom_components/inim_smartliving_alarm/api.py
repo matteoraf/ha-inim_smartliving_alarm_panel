@@ -1328,6 +1328,47 @@ class SmartLivingPanel:
         reads.seconds = round(time.monotonic() - started, 3)
         return reads
 
+    async def read_report_blocks(
+        self,
+        names: Iterable[str],
+        *,
+        session_size: int = REPORT_SESSION_REQUESTS,
+        time_budget: float = REPORT_TIME_BUDGET,
+    ) -> ReportReads:
+        """Read some blocks of the panel's report table, all or none.
+
+        The blocks of the table that fits the panel (see read_report) whose
+        names are given; the others are left out, as are names the table
+        does not have. The reads go as a report's do (short sessions at poll
+        priority, the replies of private blocks never logged), but any error
+        is raised: ProgrammingModeError if the panel is in programming mode
+        before or after the reads, TransportError or ProtocolError when a
+        block cannot be read, TimeoutError past the time budget.
+        """
+        started = time.monotonic()
+        wanted = frozenset(names)
+        firmware, model_string, model, known = await self._report_identification()
+        table = table_for(firmware, model)
+        reads = ReportReads(firmware, model_string, model, table, fallback=not known)
+        reader = _ReportReader(self, reads, session_size, time_budget, known)
+        try:
+            if await reader.programming():
+                raise ProgrammingModeError
+            for block in _report_order(table):
+                if block.name not in wanted:
+                    continue
+                if reader.out_of_time:
+                    raise TimeoutError("time limit")
+                read = BlockRead(block)
+                reads.reads.append(read)
+                await self._read_report_block(reader, table, read, None)
+            if await reader.programming():
+                raise ProgrammingModeError
+        finally:
+            await reader.close()
+        reads.seconds = round(time.monotonic() - started, 3)
+        return reads
+
     async def _report_identification(
         self,
     ) -> tuple[FirmwareInfo, bytes, PanelModel, bool]:
