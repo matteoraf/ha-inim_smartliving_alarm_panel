@@ -1491,7 +1491,7 @@
       },
       "reread_panel_configuration": {
         "name": "Re-read panel configuration",
-        "description": "Reads the configuration of the Inim panel again (names, zone setup, scenarios) and reloads the integration. Options are kept.",
+        "description": "Reads the configuration of the Inim panel again (names, zone setup, scenarios) and reloads the integration. Options are kept. Administrators only.",
         "fields": {
           "config_entry_id": {
             "name": "Panel",

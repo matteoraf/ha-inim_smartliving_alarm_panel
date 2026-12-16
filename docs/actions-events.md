@@ -277,6 +277,8 @@ data:
 
 It fails, and keeps the stored configuration, when the panel cannot be reached, is in programming mode, or returns an incomplete configuration.
 
+Only administrators can run this action or press the button of the same name: for any other user both are refused and nothing is read. Automations can always use them; a script uses them as the user who started it.
+
 ## Events { #events }
 
 Automations can react to these events with an event trigger. They come from the integration's own commands; what the panel logs comes through the [event entities](entities.md#panel-events).

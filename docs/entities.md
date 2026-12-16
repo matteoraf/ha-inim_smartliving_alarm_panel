@@ -328,7 +328,7 @@ These are shown in the *Diagnostic* and *Configuration* sections of the device p
 
 | ID ends with | Name | State |
 |---|---|---|
-| `button.…_reread_panel_configuration` | Re-read panel configuration | reads the panel configuration again and reloads (see [Setup](setup.md#re-reading-the-panel-configuration)) |
+| `button.…_reread_panel_configuration` | Re-read panel configuration | reads the panel configuration again and reloads; administrators only (see [Setup](setup.md#re-reading-the-panel-configuration)) |
 | `sensor.…_firmware_version` | Firmware version | the panel's firmware, for example `6.07`; created when the panel reports it |
 | `sensor.…_system_type` | System type | the panel's model, for example `01050`; created when the panel reports it |
 | `sensor.…_user_code` | User code | the name of the user code the PIN belongs to (never the PIN) |
