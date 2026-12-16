@@ -567,6 +567,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#private-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Private data
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Private data">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#finding-the-installer-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Finding the installer code
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#downloading-the-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Downloading the page
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#after-a-change-on-the-panel" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -753,6 +792,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#private-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Private data
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Private data">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#finding-the-installer-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Finding the installer code
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#downloading-the-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Downloading the page
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#after-a-change-on-the-panel" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -803,7 +881,7 @@
 
 
 <h1 id="configuration-view">Configuration view<a class="headerlink" href="#configuration-view" title="Permanent link">&para;</a></h1>
-<p>The <strong>Inim SmartLiving</strong> page in the sidebar shows your panel's programming at a glance: its areas, zones, scenarios, outputs and devices, as the integration read them from the panel, together with what the integration knows about them. It only shows: nothing can be changed on it, and nothing is read from the panel when you open it.</p>
+<p>The <strong>Inim SmartLiving</strong> page in the sidebar shows your panel's programming at a glance: its areas, zones, scenarios, outputs and devices, as the integration read them from the panel, together with what the integration knows about them. It only shows: nothing can be changed on it, and nothing is read from the panel when you open it. Your codes and other <a href="#private-data">private data</a> are on a tab of their own, read from the panel only when you ask.</p>
 <p><img alt="The Overview tab of the configuration view" src="../images/config-view-overview-light.webp#only-light" width="800" />
 <img alt="The Overview tab of the configuration view" src="../images/config-view-overview-dark.webp#only-dark" width="800" /></p>
 <p>The page is in the sidebar for Home Assistant's administrators only, while at least one panel is set up. Its words follow the language of your Home Assistant profile (English or Italian); areas, zones and the other items are named as on the panel, and one without a name there is shown by number, for example <em>Zone 3</em>.</p>
@@ -840,12 +918,48 @@
 <td>Devices</td>
 <td>the keypads (and whether their thermostat is imported), readers, expanders (with their zones and outputs) and sirens enabled on the panel; the keys, timers (with the areas they arm and disarm) and phone numbers that have a name, phone numbers by name only; whether a GSM or power supply module is enrolled</td>
 </tr>
+<tr>
+<td>Private data</td>
+<td>the PINs, the installer code, the phone numbers, the key serials and the board's network details and passwords, once you select <strong>Show</strong> (see <a href="#private-data">Private data</a>)</td>
+</tr>
 </tbody>
 </table>
 <p>An area, zone or scenario is <em>in use</em> when the panel's programming uses it (a zone in an area, an area with such a zone, a scenario that changes an area) or when you imported it. The Zones tab can show the zones of one area only: pick it above the table.</p>
 <p><img alt="The Zones tab, with a zone opened" src="../images/config-view-zones-light.webp#only-light" width="800" />
 <img alt="The Zones tab, with a zone opened" src="../images/config-view-zones-dark.webp#only-dark" width="800" /></p>
 <p>Rows with an entity have a link at the end: it opens the entity's dialog, as on a dashboard. The <em>Now</em> column of the Zones tab follows the zones' states; everything else is the programming as read.</p>
+<h2 id="private-data">Private data<a class="headerlink" href="#private-data" title="Permanent link">&para;</a></h2>
+<p>The <strong>Private data</strong> tab is empty until you select <strong>Show</strong>: the integration then reads the data from the panel, which takes a few seconds. The tab shows:</p>
+<ul>
+<li><strong>User codes</strong>: the name and PIN of each user code that has a PIN, with a mark on the one Home Assistant uses.</li>
+<li><strong>Installer code</strong>: see <a href="#finding-the-installer-code">Finding the installer code</a>.</li>
+<li><strong>Phone numbers</strong>: the numbers programmed on the panel, with their names.</li>
+<li><strong>Keys</strong>: each key's serial number, as the installer software shows it, for example to find a lost key on the panel.</li>
+<li><strong>Panel and board</strong>: the panel's serial number (firmware 6) and what the SmartLAN board says about itself. A SmartLAN/SI board gives its MAC address, network settings, firmware, dynamic DNS account and LAN password, unless another app is using it at that moment. A SmartLAN/G board gives only its port and firmware, and only when Home Assistant is on the same network as the board.</li>
+</ul>
+<p>What your panel or board does not give is shown as <em>Not available</em>: the installer code, the phone numbers and the key serials need panel firmware 5.1 or newer.</p>
+<p>The data is cleared when you select <strong>Hide</strong>, open another tab, pick another panel or leave the page. Home Assistant does not store it, and the integration does not write it to the log.</p>
+<div class="admonition note">
+<p class="admonition-title">When the data cannot be read</p>
+<p>The tab says why, and you can try again:</p>
+<ul>
+<li>the panel is in programming mode, or did not answer;</li>
+<li>Home Assistant's own debug log is on. It records every message sent to the browser, so the data would end up in the log. This happens with <code>default: debug</code> under <code>logger:</code>, or with <code>homeassistant.components.websocket_api</code> at <code>debug</code>; the integration's own <a href="../troubleshooting/#debug-log">debug log</a> is not a problem.</li>
+</ul>
+</div>
+<h3 id="finding-the-installer-code">Finding the installer code<a class="headerlink" href="#finding-the-installer-code" title="Permanent link">&para;</a></h3>
+<p>If you don't have your panel's installer code, the page shows it (panel firmware 5.1 or newer):</p>
+<ol>
+<li>As an administrator, open <strong>Inim SmartLiving</strong> in the sidebar and select the <strong>Private data</strong> tab.</li>
+<li>Select <strong>Show</strong>. The code is under <em>Installer code</em>.</li>
+</ol>
+<h2 id="downloading-the-page">Downloading the page<a class="headerlink" href="#downloading-the-page" title="Permanent link">&para;</a></h2>
+<p><strong>Download</strong>, at the top of the page, saves the panel's page as a JSON file: all the tabs, in a file named after the panel and the date.</p>
+<p>The private data is in the file only if it is on screen when you select <strong>Download</strong>. From any other tab, or before you select <strong>Show</strong>, the file holds no PIN, phone number, key serial or password.</p>
+<div class="admonition warning">
+<p class="admonition-title">Keep the file private</p>
+<p>A file saved while the private data is shown holds every PIN of your panel: do not share it, and delete it when you no longer need it. To report a problem, attach a <a href="../system-report/">system report</a> instead.</p>
+</div>
 <h2 id="after-a-change-on-the-panel">After a change on the panel<a class="headerlink" href="#after-a-change-on-the-panel" title="Permanent link">&para;</a></h2>
 <p>The page shows the programming as the integration last read it. After a change on the panel (from a keypad or the installer software), read the configuration again with <strong>Re-read panel configuration</strong> (see <a href="../setup/#re-reading-the-panel-configuration">Re-reading the panel configuration</a>), then open the page again. The integration's own check tells you when the programming has changed, with a repair.</p>
 <p>A value shown as <em>Not known</em> is one the stored configuration does not have, for example after an update from an earlier version: reading the configuration again fills it in.</p>
@@ -853,10 +967,8 @@
 <p>With several panels, pick one in the list at the top of the page.</p>
 <h2 id="what-it-does-not-show">What it does not show<a class="headerlink" href="#what-it-does-not-show" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Other user codes</strong>: the integration reads only the user code of its PIN.</li>
 <li><strong>The keypads' areas and the timers' programs</strong>: the integration does not read them.</li>
 <li><strong>The event log</strong>: it is on the <a href="../dashboard/">dashboard</a> and in the <a href="../entities/#sensors">event log sensor</a>.</li>
-<li><strong>Phone numbers</strong>: only their names, as the integration reads them.</li>
 </ul>
 
 
