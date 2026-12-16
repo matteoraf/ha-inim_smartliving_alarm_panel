@@ -328,7 +328,7 @@ Compaiono nelle sezioni *Diagnostica* e *Configurazione* della pagina del dispos
 
 | L'ID finisce con | Nome | Stato |
 |---|---|---|
-| `button.…_reread_panel_configuration` | Rileggi la configurazione della centrale | rilegge la configurazione della centrale e ricarica l'integrazione (vedi [Configurazione](setup.md#re-reading-the-panel-configuration)) |
+| `button.…_reread_panel_configuration` | Rileggi la configurazione della centrale | rilegge la configurazione della centrale e ricarica l'integrazione; solo per gli amministratori (vedi [Configurazione](setup.md#re-reading-the-panel-configuration)) |
 | `sensor.…_firmware_version` | Versione firmware | il firmware della centrale, per esempio `6.07`; creato quando la centrale lo riporta |
 | `sensor.…_system_type` | Tipo di centrale | il modello della centrale, per esempio `01050`; creato quando la centrale lo riporta |
 | `sensor.…_user_code` | Codice utente | il nome del codice utente a cui appartiene il PIN (mai il PIN) |

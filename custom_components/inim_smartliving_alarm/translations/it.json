@@ -1491,7 +1491,7 @@
       },
       "reread_panel_configuration": {
         "name": "Rileggi la configurazione della centrale",
-        "description": "Rilegge la configurazione della centrale Inim (nomi, impostazioni delle zone, scenari) e ricarica l'integrazione. Le opzioni vengono mantenute.",
+        "description": "Rilegge la configurazione della centrale Inim (nomi, impostazioni delle zone, scenari) e ricarica l'integrazione. Le opzioni vengono mantenute. Solo per gli amministratori.",
         "fields": {
           "config_entry_id": {
             "name": "Centrale",

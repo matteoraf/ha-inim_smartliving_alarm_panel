@@ -277,6 +277,8 @@ data:
 
 Non riesce, e mantiene la configurazione salvata, quando la centrale non è raggiungibile, è in programmazione o restituisce una configurazione incompleta.
 
+Solo gli amministratori possono eseguire questa azione o premere il pulsante con lo stesso nome: per qualsiasi altro utente entrambi vengono rifiutati e non viene letto nulla. Le automazioni possono sempre usarli; uno script li usa come l'utente che l'ha avviato.
+
 ## Eventi { #events }
 
 Le automazioni possono reagire a questi eventi con un attivatore di tipo evento. Nascono dai comandi dell'integrazione stessa; quello che la centrale registra arriva tramite le [entità evento](entities.md#panel-events).

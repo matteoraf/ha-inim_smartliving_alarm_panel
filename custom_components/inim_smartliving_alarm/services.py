@@ -16,6 +16,7 @@ from homeassistant.helpers import entity_registry as er
 import homeassistant.helpers.config_validation as cv
 from homeassistant.helpers.service import (
     async_extract_entity_ids,
+    async_register_admin_service,
     async_set_service_schema,
 )
 from homeassistant.util.yaml import load_yaml_dict
@@ -256,7 +257,9 @@ def async_register_services(hass: HomeAssistant) -> None:
         async_alarm_reset_service,
         schema=ALARM_RESET_SCHEMA,
     )
-    hass.services.async_register(
+    # Re-reading reloads the entry: only administrators may run it
+    async_register_admin_service(
+        hass,
         DOMAIN,
         SERVICE_REREAD_PANEL_CONFIGURATION,
         async_reread_service,
