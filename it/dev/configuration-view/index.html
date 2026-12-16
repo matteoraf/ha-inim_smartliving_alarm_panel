@@ -567,6 +567,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#private-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dati riservati
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Dati riservati">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#finding-the-installer-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Trovare il codice installatore
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#downloading-the-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scaricare la pagina
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#after-a-change-on-the-panel" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -753,6 +792,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#private-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dati riservati
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Dati riservati">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#finding-the-installer-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Trovare il codice installatore
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#downloading-the-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scaricare la pagina
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#after-a-change-on-the-panel" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -803,7 +881,7 @@
 
 
 <h1 id="configuration-view">Vista della configurazione<a class="headerlink" href="#configuration-view" title="Permanent link">&para;</a></h1>
-<p>La pagina <strong>Inim SmartLiving</strong> nella barra laterale mostra a colpo d'occhio la programmazione della tua centrale: aree, zone, scenari, uscite e dispositivi, come l'integrazione li ha letti dalla centrale, insieme a ciò che l'integrazione sa di loro. Mostra soltanto: non si può cambiare nulla, e quando la apri non viene letto nulla dalla centrale.</p>
+<p>La pagina <strong>Inim SmartLiving</strong> nella barra laterale mostra a colpo d'occhio la programmazione della tua centrale: aree, zone, scenari, uscite e dispositivi, come l'integrazione li ha letti dalla centrale, insieme a ciò che l'integrazione sa di loro. Mostra soltanto: non si può cambiare nulla, e quando la apri non viene letto nulla dalla centrale. I tuoi codici e gli altri <a href="#private-data">dati riservati</a> sono in una scheda a parte, letti dalla centrale solo quando lo chiedi.</p>
 <p><img alt="La scheda Panoramica della vista della configurazione" src="../images/config-view-overview-light.webp#only-light" width="800" />
 <img alt="La scheda Panoramica della vista della configurazione" src="../images/config-view-overview-dark.webp#only-dark" width="800" /></p>
 <p>La pagina è nella barra laterale solo per gli amministratori di Home Assistant, finché almeno una centrale è configurata. Le sue parole seguono la lingua del tuo profilo di Home Assistant (italiano o inglese); aree, zone e le altre voci hanno il nome programmato sulla centrale, e una senza nome è mostrata con il suo numero, per esempio <em>Zona 3</em>.</p>
@@ -840,12 +918,48 @@
 <td>Dispositivi</td>
 <td>le tastiere (e se il loro termostato è importato), i lettori, le espansioni (con le loro zone e uscite) e le sirene abilitati sulla centrale; le chiavi, i timer (con le aree che inseriscono e disinseriscono) e i numeri di telefono che hanno un nome, i numeri di telefono solo per nome; se è presente un modulo GSM o un modulo alimentatore</td>
 </tr>
+<tr>
+<td>Dati riservati</td>
+<td>i PIN, il codice installatore, i numeri di telefono, i numeri di serie delle chiavi e i dati di rete e le password della scheda SmartLAN, dopo che selezioni <strong>Mostra</strong> (vedi <a href="#private-data">Dati riservati</a>)</td>
+</tr>
 </tbody>
 </table>
 <p>Un'area, una zona o uno scenario sono <em>in uso</em> quando la programmazione della centrale li usa (una zona in un'area, un'area con una di queste zone, uno scenario che cambia un'area) o quando li hai importati. La scheda Zone può mostrare le zone di una sola area: sceglila sopra la tabella.</p>
 <p><img alt="La scheda Zone, con una zona aperta" src="../images/config-view-zones-light.webp#only-light" width="800" />
 <img alt="La scheda Zone, con una zona aperta" src="../images/config-view-zones-dark.webp#only-dark" width="800" /></p>
 <p>Le righe con un'entità hanno un collegamento alla fine: apre la finestra dell'entità, come su una plancia. La colonna <em>Ora</em> della scheda Zone segue lo stato delle zone; tutto il resto è la programmazione come è stata letta.</p>
+<h2 id="private-data">Dati riservati<a class="headerlink" href="#private-data" title="Permanent link">&para;</a></h2>
+<p>La scheda <strong>Dati riservati</strong> è vuota finché non selezioni <strong>Mostra</strong>: l'integrazione legge allora i dati dalla centrale, in pochi secondi. La scheda mostra:</p>
+<ul>
+<li><strong>Codici utente</strong>: il nome e il PIN di ogni codice utente che ha un PIN, con un'indicazione su quello usato da Home Assistant.</li>
+<li><strong>Codice installatore</strong>: vedi <a href="#finding-the-installer-code">Trovare il codice installatore</a>.</li>
+<li><strong>Numeri di telefono</strong>: i numeri programmati sulla centrale, con i loro nomi.</li>
+<li><strong>Chiavi</strong>: il numero di serie di ogni chiave, come lo mostra il software dell'installatore, per esempio per trovare sulla centrale una chiave persa.</li>
+<li><strong>Centrale e scheda</strong>: il numero di serie della centrale (firmware 6) e ciò che la scheda SmartLAN dice di sé. Una scheda SmartLAN/SI dà il suo indirizzo MAC, le impostazioni di rete, il firmware, l'account del DNS dinamico e la password LAN, a meno che in quel momento la stia usando un'altra app. Una scheda SmartLAN/G dà solo la porta e il firmware, e solo quando Home Assistant è nella stessa rete della scheda.</li>
+</ul>
+<p>Ciò che la tua centrale o la tua scheda non dà è indicato come <em>Non disponibile</em>: il codice installatore, i numeri di telefono e i numeri di serie delle chiavi richiedono il firmware della centrale 5.1 o successivo.</p>
+<p>I dati vengono cancellati dalla pagina quando selezioni <strong>Nascondi</strong>, apri un'altra scheda, scegli un'altra centrale o lasci la pagina. Home Assistant non li memorizza, e l'integrazione non li scrive nel log.</p>
+<div class="admonition note">
+<p class="admonition-title">Quando i dati non si possono leggere</p>
+<p>La scheda dice perché, e puoi riprovare:</p>
+<ul>
+<li>la centrale è in programmazione, o non ha risposto;</li>
+<li>il log di debug di Home Assistant stesso è attivo. Registra ogni messaggio inviato al browser, quindi i dati finirebbero nel log. Succede con <code>default: debug</code> sotto <code>logger:</code>, o con <code>homeassistant.components.websocket_api</code> a <code>debug</code>; il <a href="../troubleshooting/#debug-log">log di debug</a> dell'integrazione non è un problema.</li>
+</ul>
+</div>
+<h3 id="finding-the-installer-code">Trovare il codice installatore<a class="headerlink" href="#finding-the-installer-code" title="Permanent link">&para;</a></h3>
+<p>Se non hai il codice installatore della tua centrale, la pagina lo mostra (firmware della centrale 5.1 o successivo):</p>
+<ol>
+<li>Come amministratore, apri <strong>Inim SmartLiving</strong> nella barra laterale e seleziona la scheda <strong>Dati riservati</strong>.</li>
+<li>Seleziona <strong>Mostra</strong>. Il codice è sotto <em>Codice installatore</em>.</li>
+</ol>
+<h2 id="downloading-the-page">Scaricare la pagina<a class="headerlink" href="#downloading-the-page" title="Permanent link">&para;</a></h2>
+<p><strong>Scarica</strong>, in cima alla pagina, salva la pagina della centrale in un file JSON: tutte le schede, in un file con il nome della centrale e la data.</p>
+<p>I dati riservati sono nel file solo se sono sullo schermo quando selezioni <strong>Scarica</strong>. Da qualsiasi altra scheda, o prima di selezionare <strong>Mostra</strong>, il file non contiene nessun PIN, numero di telefono, numero di serie delle chiavi o password.</p>
+<div class="admonition warning">
+<p class="admonition-title">Tieni privato il file</p>
+<p>Un file salvato mentre i dati riservati sono mostrati contiene tutti i PIN della tua centrale: non condividerlo, ed eliminalo quando non ti serve più. Per segnalare un problema, allega invece un <a href="../system-report/">report di sistema</a>.</p>
+</div>
 <h2 id="after-a-change-on-the-panel">Dopo una modifica sulla centrale<a class="headerlink" href="#after-a-change-on-the-panel" title="Permanent link">&para;</a></h2>
 <p>La pagina mostra la programmazione come l'integrazione l'ha letta l'ultima volta. Dopo una modifica sulla centrale (da una tastiera o dal software dell'installatore), rileggi la configurazione con <strong>Rileggi la configurazione della centrale</strong> (vedi <a href="../setup/#re-reading-the-panel-configuration">Rileggere la configurazione della centrale</a>), poi apri di nuovo la pagina. Il controllo dell'integrazione ti avvisa con una riparazione quando la programmazione è cambiata.</p>
 <p>Un valore indicato come <em>Non noto</em> è uno che la configurazione memorizzata non ha, per esempio dopo l'aggiornamento da una versione precedente: rileggere la configurazione lo completa.</p>
@@ -853,10 +967,8 @@
 <p>Con più centrali, scegline una nell'elenco in cima alla pagina.</p>
 <h2 id="what-it-does-not-show">Cosa non mostra<a class="headerlink" href="#what-it-does-not-show" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Gli altri codici utente</strong>: l'integrazione legge solo il codice utente del suo PIN.</li>
 <li><strong>Le aree delle tastiere e i programmi dei timer</strong>: l'integrazione non li legge.</li>
 <li><strong>Il registro eventi</strong>: è nella <a href="../dashboard/">plancia</a> e nel <a href="../entities/#sensors">sensore del registro eventi</a>.</li>
-<li><strong>I numeri di telefono</strong>: solo i loro nomi, come li legge l'integrazione.</li>
 </ul>
 
 

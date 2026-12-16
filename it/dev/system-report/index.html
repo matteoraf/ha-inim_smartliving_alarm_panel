@@ -632,17 +632,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#finding-the-installer-code" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Trovare il codice installatore
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -770,17 +759,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#finding-the-installer-code" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Trovare il codice installatore
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -871,13 +849,7 @@
 <summary>Cosa viene letto e cosa no</summary>
 <p>I dati della scheda (le sue impostazioni di rete e il firmware) vengono letti dalla scheda stessa. A una scheda SmartLAN/SI vengono chiesti direttamente, quindi sono inclusi anche quando Home Assistant è in un'altra sottorete; se in quel momento la scheda è usata da un'altra app, il report ripiega su una ricerca nella rete di Home Assistant. I dati di una scheda SmartLAN/G sono inclusi solo quando Home Assistant è nella stessa rete della scheda. Cosa non viene mai letto, a nessun livello: le chiavi cloud della centrale, l'ID e l'indirizzo dell'account, e le chiavi interne della scheda.</p>
 </details>
-<h3 id="finding-the-installer-code">Trovare il codice installatore<a class="headerlink" href="#finding-the-installer-code" title="Permanent link">&para;</a></h3>
-<p>Se non hai il codice installatore della tua centrale, un report <strong>Completo riservato</strong> lo mostra (firmware della centrale 5.1 o successivo):</p>
-<ol>
-<li>Imposta <em>Livello diagnostica</em> su <em>Completo riservato</em> e scarica la diagnostica due volte, come descritto sopra.</li>
-<li>Apri il secondo file, la copia leggibile, con il visualizzatore: <code>python3 scripts/inim_report.py show REPORT.json</code>. La riga <strong>Installer code</strong> del riepilogo lo mostra, con la sua posizione nella tabella dei PIN della centrale. Nel file stesso è in <code>panel</code> → <code>installer_code</code>.</li>
-</ol>
-<p>La copia leggibile contiene tutti i PIN della tua centrale: tienila privata ed eliminala quando hai il codice. I report degli altri livelli non mostrano mai il codice installatore.</p>
+<p>Se non hai il codice installatore della tua centrale, vedi <a href="../configuration-view/#finding-the-installer-code">Trovare il codice installatore</a>.</p>
 <h2 id="reading-a-report">Leggere un report<a class="headerlink" href="#reading-a-report" title="Permanent link">&para;</a></h2>
 <p>Il repository contiene un visualizzatore per i report, <code>scripts/inim_report.py</code> (Python 3.13 o successivo; per leggere non serve installare nulla). Scarica il repository da GitHub, poi:</p>
 <ul>
