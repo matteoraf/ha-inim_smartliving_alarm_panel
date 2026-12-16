@@ -768,6 +768,15 @@
       "panel_programming_config": {
         "message": "La centrale è in programmazione, quindi la configurazione non è stata letta. Riprova al termine della programmazione. La configurazione della centrale non è stata modificata."
       },
+      "private_data_unavailable": {
+        "message": "La centrale non ha risposto, quindi i suoi dati riservati non sono stati letti. Riprova più tardi."
+      },
+      "private_data_programming": {
+        "message": "La centrale è in programmazione, quindi i suoi dati riservati non sono stati letti. Riprova al termine della programmazione."
+      },
+      "private_data_debug_log": {
+        "message": "Il log di debug di Home Assistant registra ogni messaggio inviato al browser, quindi i dati riservati non sono stati letti. Imposta il livello di log di homeassistant.components.websocket_api su info, poi riprova."
+      },
       "auth_failed_config": {
         "message": "La scheda SmartLAN/G non ha accettato nome utente e password, quindi la configurazione della centrale non è stata letta. Inserisci quelli attuali con Riconfigura. La configurazione della centrale non è stata modificata."
       },

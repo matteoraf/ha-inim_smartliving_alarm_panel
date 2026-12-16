@@ -1,0 +1,857 @@
+{
+ "entry_id": "demo_entry",
+ "fallback": false,
+ "user_codes": [
+  {
+   "number": 1,
+   "label": "Master",
+   "pin": "1234"
+  },
+  {
+   "number": 2,
+   "label": "Family",
+   "pin": "5678"
+  },
+  {
+   "number": 3,
+   "label": "User 3",
+   "pin": null
+  },
+  {
+   "number": 4,
+   "label": "User 4",
+   "pin": null
+  },
+  {
+   "number": 5,
+   "label": "User 5",
+   "pin": null
+  },
+  {
+   "number": 6,
+   "label": "User 6",
+   "pin": null
+  },
+  {
+   "number": 7,
+   "label": "User 7",
+   "pin": null
+  },
+  {
+   "number": 8,
+   "label": "User 8",
+   "pin": null
+  },
+  {
+   "number": 9,
+   "label": "User 9",
+   "pin": null
+  },
+  {
+   "number": 10,
+   "label": "User 10",
+   "pin": null
+  },
+  {
+   "number": 11,
+   "label": "User 11",
+   "pin": null
+  },
+  {
+   "number": 12,
+   "label": "User 12",
+   "pin": null
+  },
+  {
+   "number": 13,
+   "label": "User 13",
+   "pin": null
+  },
+  {
+   "number": 14,
+   "label": "User 14",
+   "pin": null
+  },
+  {
+   "number": 15,
+   "label": "User 15",
+   "pin": null
+  },
+  {
+   "number": 16,
+   "label": "User 16",
+   "pin": null
+  },
+  {
+   "number": 17,
+   "label": "User 17",
+   "pin": null
+  },
+  {
+   "number": 18,
+   "label": "User 18",
+   "pin": null
+  },
+  {
+   "number": 19,
+   "label": "User 19",
+   "pin": null
+  },
+  {
+   "number": 20,
+   "label": "User 20",
+   "pin": null
+  },
+  {
+   "number": 21,
+   "label": "User 21",
+   "pin": null
+  },
+  {
+   "number": 22,
+   "label": "User 22",
+   "pin": null
+  },
+  {
+   "number": 23,
+   "label": "User 23",
+   "pin": null
+  },
+  {
+   "number": 24,
+   "label": "User 24",
+   "pin": null
+  },
+  {
+   "number": 25,
+   "label": "User 25",
+   "pin": null
+  },
+  {
+   "number": 26,
+   "label": "User 26",
+   "pin": null
+  },
+  {
+   "number": 27,
+   "label": "User 27",
+   "pin": null
+  },
+  {
+   "number": 28,
+   "label": "User 28",
+   "pin": null
+  },
+  {
+   "number": 29,
+   "label": "User 29",
+   "pin": null
+  },
+  {
+   "number": 30,
+   "label": "User 30",
+   "pin": null
+  },
+  {
+   "number": 31,
+   "label": "User 31",
+   "pin": null
+  },
+  {
+   "number": 32,
+   "label": "User 32",
+   "pin": null
+  },
+  {
+   "number": 33,
+   "label": "User 33",
+   "pin": null
+  },
+  {
+   "number": 34,
+   "label": "User 34",
+   "pin": null
+  },
+  {
+   "number": 35,
+   "label": "User 35",
+   "pin": null
+  },
+  {
+   "number": 36,
+   "label": "User 36",
+   "pin": null
+  },
+  {
+   "number": 37,
+   "label": "User 37",
+   "pin": null
+  },
+  {
+   "number": 38,
+   "label": "User 38",
+   "pin": null
+  },
+  {
+   "number": 39,
+   "label": "User 39",
+   "pin": null
+  },
+  {
+   "number": 40,
+   "label": "User 40",
+   "pin": null
+  },
+  {
+   "number": 41,
+   "label": "User 41",
+   "pin": null
+  },
+  {
+   "number": 42,
+   "label": "User 42",
+   "pin": null
+  },
+  {
+   "number": 43,
+   "label": "User 43",
+   "pin": null
+  },
+  {
+   "number": 44,
+   "label": "User 44",
+   "pin": null
+  },
+  {
+   "number": 45,
+   "label": "User 45",
+   "pin": null
+  },
+  {
+   "number": 46,
+   "label": "User 46",
+   "pin": null
+  },
+  {
+   "number": 47,
+   "label": "User 47",
+   "pin": null
+  },
+  {
+   "number": 48,
+   "label": "User 48",
+   "pin": null
+  },
+  {
+   "number": 49,
+   "label": "User 49",
+   "pin": null
+  },
+  {
+   "number": 50,
+   "label": "User 50",
+   "pin": null
+  }
+ ],
+ "installer_code": {
+  "entry": 51,
+  "pin": "908172"
+ },
+ "phone_numbers": [
+  {
+   "number": 1,
+   "label": "",
+   "phone": "+390000111222"
+  },
+  {
+   "number": 2,
+   "label": "",
+   "phone": null
+  },
+  {
+   "number": 3,
+   "label": "",
+   "phone": null
+  },
+  {
+   "number": 4,
+   "label": "",
+   "phone": null
+  },
+  {
+   "number": 5,
+   "label": "",
+   "phone": null
+  },
+  {
+   "number": 6,
+   "label": "",
+   "phone": null
+  },
+  {
+   "number": 7,
+   "label": "",
+   "phone": null
+  },
+  {
+   "number": 8,
+   "label": "",
+   "phone": null
+  },
+  {
+   "number": 9,
+   "label": "",
+   "phone": null
+  },
+  {
+   "number": 10,
+   "label": "",
+   "phone": null
+  },
+  {
+   "number": 11,
+   "label": "",
+   "phone": null
+  },
+  {
+   "number": 12,
+   "label": "",
+   "phone": null
+  },
+  {
+   "number": 13,
+   "label": "",
+   "phone": null
+  },
+  {
+   "number": 14,
+   "label": "",
+   "phone": null
+  },
+  {
+   "number": 15,
+   "label": "",
+   "phone": null
+  }
+ ],
+ "keys": [
+  {
+   "number": 1,
+   "label": "Key 1",
+   "serial": "12345678"
+  },
+  {
+   "number": 2,
+   "label": "Key 2",
+   "serial": null
+  },
+  {
+   "number": 3,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 4,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 5,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 6,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 7,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 8,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 9,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 10,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 11,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 12,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 13,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 14,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 15,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 16,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 17,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 18,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 19,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 20,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 21,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 22,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 23,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 24,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 25,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 26,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 27,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 28,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 29,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 30,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 31,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 32,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 33,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 34,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 35,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 36,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 37,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 38,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 39,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 40,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 41,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 42,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 43,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 44,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 45,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 46,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 47,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 48,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 49,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 50,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 51,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 52,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 53,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 54,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 55,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 56,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 57,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 58,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 59,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 60,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 61,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 62,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 63,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 64,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 65,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 66,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 67,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 68,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 69,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 70,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 71,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 72,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 73,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 74,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 75,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 76,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 77,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 78,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 79,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 80,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 81,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 82,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 83,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 84,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 85,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 86,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 87,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 88,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 89,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 90,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 91,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 92,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 93,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 94,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 95,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 96,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 97,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 98,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 99,
+   "label": "",
+   "serial": null
+  },
+  {
+   "number": 100,
+   "label": "",
+   "serial": null
+  }
+ ],
+ "panel_serial": "1234567890125678",
+ "board": {
+  "type": "smartlan_si",
+  "fields": {
+   "mac": "00:08:dc:12:34:56",
+   "ip": "192.168.1.90",
+   "subnet_mask": "255.255.255.0",
+   "gateway": "192.168.1.1",
+   "dns": "0.0.0.0",
+   "port": 5004,
+   "board_firmware": "0.00",
+   "dynamic_dns_host": "home.ddns.test",
+   "dynamic_dns_user": "ddns-user-xyz",
+   "dynamic_dns_password": "ddns-pass-xyz",
+   "lan_password_enabled": true,
+   "lan_password": "lanpw123"
+  }
+ }
+}

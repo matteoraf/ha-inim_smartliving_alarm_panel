@@ -34,18 +34,30 @@ configuration read (see configuration_page.py) and what the integration
 knows about it: the last configuration check and the next one, the panel
 clock's offset, the polling intervals and the open repairs. Only admins
 may call it. Nothing is read from the panel.
+
+`inim_smartliving_alarm/private_data` reads, for one loaded panel and only
+when asked, the user codes with their PINs, the installer code, the phone
+numbers, the key serials, the panel's serial number and what the board
+says about itself (see private_data.py), for the configuration page's
+private data tab. Only admins may call it. The reply is sent and dropped:
+nothing of it is stored or logged, and an error says what went wrong
+without any of it. While Home Assistant logs its websocket messages (debug
+level), which would put the reply in the log, the command is refused and
+nothing is read.
 """
 
 from collections.abc import Mapping
+import logging
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 import voluptuous as vol
 
-from .api import PANEL_ERRORS, SmartLivingPanel
+from .api import PANEL_ERRORS, ProgrammingModeError, SmartLivingPanel
 from .attribute_values import ARM_MODE_TEXT
 from .card_readiness import PanelChecks, predict, shared_not_ready, snapshot
 from .configuration_page import RegisteredEntity, configuration_page
@@ -56,6 +68,7 @@ from .const import (
     BOARD_SMARTLAN_SI,
     CONF_AREAS,
     CONF_BOARD,
+    CONF_HOST,
     CONF_PANEL_NAME,
     CONF_SCENARIOS,
     CONF_ZONES,
@@ -64,9 +77,17 @@ from .const import (
     DATA_PANEL,
     DOMAIN,
 )
+from .discovery import async_board_reply
 from .ha_code import guards_for_scenario, is_restricted, viewer_code
 from .issues import active_issues
 from .polling import SLOW_POLLING_INTERVAL, option_value
+from .private_data import (
+    ERROR_DEBUG_LOG,
+    ERROR_PROGRAMMING,
+    ERROR_UNAVAILABLE,
+    PRIVATE_BLOCKS,
+    private_data,
+)
 from .protocol.event_types import EVENT_GROUPS
 from .protocol.status import Fault
 from .selection import (
@@ -101,6 +122,7 @@ if TYPE_CHECKING:
 
 WS_TYPE_DASHBOARD = f"{DOMAIN}/dashboard"
 WS_TYPE_CONFIGURATION = f"{DOMAIN}/configuration"
+WS_TYPE_PRIVATE_DATA = f"{DOMAIN}/private_data"
 WS_TYPE_READINESS_SUBSCRIBE = f"{DOMAIN}/readiness/subscribe"
 WS_TYPE_READINESS_PREDICT = f"{DOMAIN}/readiness/predict"
 WS_TYPE_READINESS_CHECK = f"{DOMAIN}/readiness/check"
@@ -126,6 +148,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     """Register the integration's websocket commands."""
     websocket_api.async_register_command(hass, ws_dashboard)
     websocket_api.async_register_command(hass, ws_configuration)
+    websocket_api.async_register_command(hass, ws_private_data)
     websocket_api.async_register_command(hass, ws_readiness_subscribe)
     websocket_api.async_register_command(hass, ws_readiness_predict)
     websocket_api.async_register_command(hass, ws_readiness_check)
@@ -526,6 +549,65 @@ def _integration(
         },
     }
     return found
+
+
+# --------------------------------------------------------------- private data
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): WS_TYPE_PRIVATE_DATA,
+        vol.Required("entry_id"): str,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_private_data(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """One panel's private data, read from the panel now."""
+    entry = _loaded(hass, connection, msg)
+    if entry is None:
+        return
+    if connection.logger.isEnabledFor(logging.DEBUG):
+        # Home Assistant would log the reply with every message it sends
+        raise HomeAssistantError(
+            translation_domain=DOMAIN, translation_key=ERROR_DEBUG_LOG
+        )
+    panel: SmartLivingPanel = hass.data[DOMAIN][entry.entry_id][DATA_PANEL]
+    try:
+        reads = await panel.read_report_blocks(PRIVATE_BLOCKS)
+    except ProgrammingModeError:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN, translation_key=ERROR_PROGRAMMING
+        ) from None
+    except (*PANEL_ERRORS, TimeoutError, OSError):
+        raise HomeAssistantError(
+            translation_domain=DOMAIN, translation_key=ERROR_UNAVAILABLE
+        ) from None
+    board = entry.data.get(CONF_BOARD, BOARD_SMARTLAN_SI)
+    reply = await _board_reply(panel, entry.data[CONF_HOST], board)
+    connection.send_result(
+        msg["id"],
+        {
+            "entry_id": entry.entry_id,
+            **private_data(reads, panel_config(entry.data), board, reply),
+        },
+    )
+
+
+async def _board_reply(panel: SmartLivingPanel, host: str, board: str) -> bytes | None:
+    """The board's own reply: over TCP from a SmartLAN/SI board, which
+    answers from anywhere; else (or when it is in use) the broadcast search,
+    which only reaches the board's own network."""
+    reply = None
+    if board == BOARD_SMARTLAN_SI:
+        reply = await panel.board_reply()
+    if reply is None:
+        reply = await async_board_reply(host, board)
+    return reply
 
 
 # ------------------------------------------------------------------ readiness

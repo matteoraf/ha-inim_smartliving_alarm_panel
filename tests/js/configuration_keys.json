@@ -177,5 +177,24 @@
   "update",
   "vibration",
   "window"
+ ],
+ "boardField": [
+  "mac",
+  "ip",
+  "subnet_mask",
+  "gateway",
+  "dns",
+  "port",
+  "board_firmware",
+  "dynamic_dns_host",
+  "dynamic_dns_user",
+  "dynamic_dns_password",
+  "lan_password_enabled",
+  "lan_password"
+ ],
+ "privateError": [
+  "private_data_unavailable",
+  "private_data_programming",
+  "private_data_debug_log"
  ]
 }

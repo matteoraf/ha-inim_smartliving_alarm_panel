@@ -43,14 +43,7 @@ Con **Oscurato**, un solo download dà un file in chiaro che puoi allegare così
 
     I dati della scheda (le sue impostazioni di rete e il firmware) vengono letti dalla scheda stessa. A una scheda SmartLAN/SI vengono chiesti direttamente, quindi sono inclusi anche quando Home Assistant è in un'altra sottorete; se in quel momento la scheda è usata da un'altra app, il report ripiega su una ricerca nella rete di Home Assistant. I dati di una scheda SmartLAN/G sono inclusi solo quando Home Assistant è nella stessa rete della scheda. Cosa non viene mai letto, a nessun livello: le chiavi cloud della centrale, l'ID e l'indirizzo dell'account, e le chiavi interne della scheda.
 
-### Trovare il codice installatore { #finding-the-installer-code }
-
-Se non hai il codice installatore della tua centrale, un report **Completo riservato** lo mostra (firmware della centrale 5.1 o successivo):
-
-1.  Imposta *Livello diagnostica* su *Completo riservato* e scarica la diagnostica due volte, come descritto sopra.
-2.  Apri il secondo file, la copia leggibile, con il visualizzatore: `python3 scripts/inim_report.py show REPORT.json`. La riga **Installer code** del riepilogo lo mostra, con la sua posizione nella tabella dei PIN della centrale. Nel file stesso è in `panel` → `installer_code`.
-
-La copia leggibile contiene tutti i PIN della tua centrale: tienila privata ed eliminala quando hai il codice. I report degli altri livelli non mostrano mai il codice installatore.
+Se non hai il codice installatore della tua centrale, vedi [Trovare il codice installatore](configuration-view.md#finding-the-installer-code).
 
 ## Leggere un report { #reading-a-report }
 

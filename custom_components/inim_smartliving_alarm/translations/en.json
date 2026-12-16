@@ -768,6 +768,15 @@
       "panel_programming_config": {
         "message": "The panel is in programming mode, so its configuration was not read. Try again when programming has ended. The panel configuration was not changed."
       },
+      "private_data_unavailable": {
+        "message": "The panel did not answer, so its private data was not read. Try again later."
+      },
+      "private_data_programming": {
+        "message": "The panel is in programming mode, so its private data was not read. Try again when programming has ended."
+      },
+      "private_data_debug_log": {
+        "message": "Home Assistant's debug log records every message sent to the browser, so the private data was not read. Set the log level of homeassistant.components.websocket_api to info, then try again."
+      },
       "auth_failed_config": {
         "message": "The SmartLAN/G board did not accept the user name and password, so the panel configuration was not read. Enter the current ones with Reconfigure. The panel configuration was not changed."
       },
